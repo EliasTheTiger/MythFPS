@@ -1,0 +1,176 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "MythCharacter.generated.h"
+
+class UCameraComponent;
+class UMythHealthComponent;
+class UMythSparkPowerComponent;
+class UMythInteractionComponent;
+class UMythInputConfig;
+class AMythWeapon;
+struct FInputActionValue;
+
+/**
+ * The heroine. Fast FPS movement (sprint, slide, dash), two weapons,
+ * the Spark power, interaction and hooks for the HUD.
+ */
+UCLASS()
+class MYTHFPS_API AMythCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	AMythCharacter();
+
+	virtual void Tick(float DeltaSeconds) override;
+	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+	virtual void NotifyControllerChanged() override;
+
+	// --- Accessors for weapons, powers and HUD ---
+	UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }
+	UMythHealthComponent* GetHealth() const { return Health; }
+	UMythSparkPowerComponent* GetSparkPower() const { return SparkPower; }
+	UMythInteractionComponent* GetInteraction() const { return Interaction; }
+	AMythWeapon* GetCurrentWeapon() const;
+	const TArray<TObjectPtr<AMythWeapon>>& GetWeapons() const { return Weapons; }
+	bool IsDead() const { return bIsDead; }
+	bool IsUpgradeMenuOpen() const { return bUpgradeMenuOpen; }
+	float GetDashReadiness() const;
+
+	/** Hit marker feedback. */
+	void NotifyDamageDealt(bool bWeakPoint, bool bKilled);
+	float GetLastHitMarkerTime() const { return LastHitMarkerTime; }
+	bool WasLastHitWeakPoint() const { return bLastHitWeak; }
+	bool WasLastHitKill() const { return bLastHitKill; }
+
+	/** Damage direction indicator. */
+	float GetLastDamageTakenTime() const { return LastDamageTakenTime; }
+	FVector GetLastDamageSourceLocation() const { return LastDamageSource; }
+
+	/** Kicks the view up; called by weapons and powers. */
+	void AddRecoil(float PitchDegrees, float YawDegrees);
+
+	/** Ammo from fallen enemies, ichor springs. */
+	void GiveAmmoFraction(float Fraction);
+	void RefillAllAmmo();
+
+	/** Re-reads upgrade levels from the progression subsystem. */
+	UFUNCTION()
+	void ApplyProgression();
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+	UMythInputConfig* GetOrCreateInputConfig();
+
+	// Input handlers
+	void Input_Move(const FInputActionValue& Value);
+	void Input_Look(const FInputActionValue& Value);
+	void Input_LookGamepad(const FInputActionValue& Value);
+	void Input_JumpStarted();
+	void Input_JumpCompleted();
+	void Input_SprintStarted();
+	void Input_SprintCompleted();
+	void Input_CrouchStarted();
+	void Input_CrouchCompleted();
+	void Input_Dash();
+	void Input_FireStarted();
+	void Input_FireCompleted();
+	void Input_AltFire();
+	void Input_Reload();
+	void Input_Interact();
+	void Input_Power();
+	void Input_NextWeapon(const FInputActionValue& Value);
+	void Input_ToggleUpgrades();
+	void Input_Slot1() { HandleSlot(0); }
+	void Input_Slot2() { HandleSlot(1); }
+	void Input_Slot3() { HandleSlot(2); }
+	void Input_Slot4() { HandleSlot(3); }
+	void HandleSlot(int32 SlotIndex);
+
+	void EquipWeapon(int32 Index);
+	void SpawnWeapons();
+	void EndSlide();
+	void UpdateMovementSpeed();
+	void UpdateViewBob(float DeltaSeconds);
+
+	UFUNCTION()
+	void HandleDeath(UMythHealthComponent* HealthComponent, AController* Killer);
+
+	void RestartAfterDeath();
+
+	// --- Components ---
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UCameraComponent> FirstPersonCamera;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USceneComponent> WeaponAnchor;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UMythHealthComponent> Health;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UMythSparkPowerComponent> SparkPower;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UMythInteractionComponent> Interaction;
+
+	// --- Tuning ---
+	UPROPERTY(EditAnywhere, Category = "Movement") float WalkSpeed = 620.f;
+	UPROPERTY(EditAnywhere, Category = "Movement") float SprintSpeed = 960.f;
+	UPROPERTY(EditAnywhere, Category = "Movement") float DashStrength = 1700.f;
+	UPROPERTY(EditAnywhere, Category = "Movement") float DashCooldown = 1.1f;
+	UPROPERTY(EditAnywhere, Category = "Movement") float SlideBoost = 750.f;
+	UPROPERTY(EditAnywhere, Category = "Movement") float SlideDuration = 0.7f;
+
+	UPROPERTY(EditAnywhere, Category = "Camera") float MouseSensitivity = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Camera") float GamepadLookRate = 70.f;
+	UPROPERTY(EditAnywhere, Category = "Camera") bool bInvertLookY = false;
+	UPROPERTY(EditAnywhere, Category = "Camera") float BobAmplitude = 1.6f;
+
+	UPROPERTY(EditAnywhere, Category = "Weapons")
+	TArray<TSubclassOf<AMythWeapon>> StartingWeapons;
+
+	UPROPERTY(EditAnywhere, Category = "Health") float VitalityHealthPerLevel = 20.f;
+	UPROPERTY(EditAnywhere, Category = "Health") float BaseMaxHealth = 100.f;
+
+private:
+	UPROPERTY(Transient)
+	TObjectPtr<UMythInputConfig> InputConfig;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<AMythWeapon>> Weapons;
+
+	int32 CurrentWeaponIndex = INDEX_NONE;
+
+	bool bIsDead = false;
+	bool bWantsSprint = false;
+	bool bSliding = false;
+	bool bFireHeld = false;
+	bool bUpgradeMenuOpen = false;
+	float LastDashTime = -1000.f;
+	float LastWeaponSwitchTime = -1000.f;
+	FVector2D LastMoveInput = FVector2D::ZeroVector;
+
+	float LastHitMarkerTime = -1000.f;
+	bool bLastHitWeak = false;
+	bool bLastHitKill = false;
+
+	float LastDamageTakenTime = -1000.f;
+	FVector LastDamageSource = FVector::ZeroVector;
+
+	float BobPhase = 0.f;
+	FVector CameraBaseLocation = FVector::ZeroVector;
+	FVector WeaponAnchorBaseLocation = FVector::ZeroVector;
+	FRotator LastControlRotation = FRotator::ZeroRotator;
+	FRotator WeaponSway = FRotator::ZeroRotator;
+
+	float DefaultGroundFriction = 8.f;
+	float DefaultBrakingDeceleration = 2048.f;
+	FTimerHandle SlideTimer;
+	FTimerHandle RestartTimer;
+};

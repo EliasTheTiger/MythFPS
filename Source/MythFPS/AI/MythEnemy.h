@@ -1,0 +1,106 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "Core/MythTypes.h"
+#include "MythEnemy.generated.h"
+
+class UMythHealthComponent;
+class UStaticMeshComponent;
+class UPointLightComponent;
+class UMaterialInstanceDynamic;
+
+/**
+ * Enemy with a squad role. Three archetypes from the bestiary:
+ *  - Chaser  "Изъеденный рабочий" (ichor mutant): fast melee, explodes on death.
+ *  - Shooter "Часовой Гильдии" (bronze automaton): ranged, keeps distance.
+ *  - Tank    "Слепой страж" (chthonian): armored, blind but hears everything,
+ *            weak point on its back.
+ * Every enemy has a glowing weak point; hitting it staggers and interrupts attacks.
+ */
+UCLASS()
+class MYTHFPS_API AMythEnemy : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	AMythEnemy();
+
+	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy", meta = (ExposeOnSpawn = true))
+	EMythEnemyRole Role = EMythEnemyRole::Chaser;
+
+	// --- Stats (filled from Role in BeginPlay, can be tweaked per instance) ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float MoveSpeed = 500.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float AttackRange = 170.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float PreferredDistance = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float AttackDamage = 14.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float AttackWindup = 0.45f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float AttackRecovery = 0.6f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float AttackCooldown = 1.1f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float Knockback = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float ProjectileSpeed = 2600.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float SightRadius = 2600.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float HearingRange = 3000.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float WeakPointBonus = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") bool bExplodesOnDeath = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Rewards") int32 ExperienceReward = 25;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Rewards") int32 IchorReward = 10;
+
+	UMythHealthComponent* GetHealth() const { return Health; }
+	bool IsDead() const;
+	bool IsAttacking() const { return bAttacking; }
+	bool IsStaggered() const;
+	bool CanStartAttack() const;
+	FText GetDisplayName() const;
+
+	/** Starts the telegraphed attack against the target. */
+	void BeginAttack(AActor* Target);
+
+	/** Cancels the current attack (stagger, death). */
+	void InterruptAttack();
+
+	/** Movement direction for direct steering when no navmesh exists. */
+	FVector GetHeadLocation() const;
+
+protected:
+	virtual void PostInitializeComponents() override;
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	void ApplyRoleDefaults();
+	void ExecuteAttack();
+	void FinishAttack();
+	void Stagger(float Duration);
+	void DeathExplosion();
+
+	UFUNCTION()
+	void HandleDeath(UMythHealthComponent* HealthComponent, AController* Killer);
+
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UMythHealthComponent> Health;
+
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> BodyMesh;
+
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> HeadMesh;
+
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> WeakPoint;
+
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UPointLightComponent> WeakPointGlow;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> HeadMaterial;
+
+	FLinearColor HeadColor = FLinearColor::White;
+	TWeakObjectPtr<AActor> AttackTarget;
+	bool bAttacking = false;
+	float LastAttackEndTime = -1000.f;
+	float StaggerUntil = -1000.f;
+	float AttackStartTime = 0.f;
+	FTimerHandle AttackTimer;
+};
