@@ -54,6 +54,7 @@ public:
 	UPROPERTY() TObjectPtr<UInputAction> Reload;
 	UPROPERTY() TObjectPtr<UInputAction> Interact;
 	UPROPERTY() TObjectPtr<UInputAction> Power;
+	UPROPERTY() TObjectPtr<UInputAction> UseFlask;
 	UPROPERTY() TObjectPtr<UInputAction> NextWeapon;
 	UPROPERTY() TObjectPtr<UInputAction> Slot1;
 	UPROPERTY() TObjectPtr<UInputAction> Slot2;

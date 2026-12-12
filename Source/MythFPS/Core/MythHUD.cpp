@@ -12,6 +12,8 @@
 #include "Core/MythSettingsSubsystem.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "World/Exploration/MythExplorationHUD.h"
+#include "World/Interaction/MythInteractionHUD.h"
+#include "Core/MythTutorialSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/Canvas.h"
@@ -324,13 +326,14 @@ void AMythHUD::DrawObjective()
 
 void AMythHUD::DrawInteractionPrompt(const AMythCharacter* Hero)
 {
-	FText Prompt;
-	bool bCanInteract = false;
-	if (Hero->GetInteraction() && Hero->GetInteraction()->GetFocusPrompt(Prompt, bCanInteract))
+	// Focus brackets, key caps, carry controls, flasks and tutorial cards live in
+	// World/Interaction/MythInteractionHUD.cpp; the lessons are picked by UMythTutorialSubsystem.
+	const float DeltaSeconds = GetWorld()->GetDeltaSeconds();
+	if (UMythTutorialSubsystem* Tutorial = UMythTutorialSubsystem::Get(this))
 	{
-		UFont* Small = GEngine->GetSmallFont();
-		DrawLabel(Prompt.ToString(), Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f + 60.f * UIScale, bCanInteract ? HudText : HudDim, Small, 1.2f, true);
+		Tutorial->Update(Hero, DeltaSeconds);
 	}
+	MythInteractionHUD::Draw(this, Canvas, UIScale, Hero, DeltaSeconds);
 }
 
 void AMythHUD::DrawDamageFeedback(const AMythCharacter* Hero)

@@ -1,5 +1,6 @@
 ﻿#include "World/MythBreakable.h"
 #include "World/MythIchorPool.h"
+#include "World/Interaction/MythPickup.h"
 #include "Combat/MythHealthComponent.h"
 #include "Combat/MythDamageTypes.h"
 #include "Core/MythFx.h"
@@ -171,6 +172,10 @@ void AMythBreakable::HandleBroken(UMythHealthComponent* HealthComponent, AContro
 
 	UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetActorLocation(), 0.8f, Killer ? Killer->GetPawn() : nullptr, 2500.f);
 
+	if (Kind != EMythBreakableKind::Column && !bContainsIchor)
+	{
+		MythLoot::SpawnBreakableLoot(GetWorld(), GetActorLocation(), Kind == EMythBreakableKind::Crate);
+	}
 	if (bContainsIchor)
 	{
 		FActorSpawnParameters Params;
