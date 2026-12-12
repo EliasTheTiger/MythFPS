@@ -97,6 +97,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Fx")
 	TObjectPtr<UPointLightComponent> Light;
 
+	/** Smoke quads above the fire (only with the procedural flame material). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> SmokeQuads;
+
+	/** True when the tongues are crossed quads with M_MythFire instead of glowing cones. */
+	bool bQuadFire = false;
+
 	float Size = 60.f;
 	float Age = 0.f;
 	float Seed = 0.f;

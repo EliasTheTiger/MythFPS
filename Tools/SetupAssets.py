@@ -331,11 +331,65 @@ def make_world_parameters():
     return mpc
 
 
+def make_flame(name, smoke):
+    """Volumetric-looking flame (or smoke) for crossed vertical quads: the shape comes from
+    the quad's own bounds (bottom = base, top = tip) and rising 3D noise, so it needs no UVs
+    or textures and works for any size."""
+    m = new_asset(name, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT if smoke else unreal.BlendMode.BLEND_ADDITIVE)
+    try_set(m, "two_sided", True)
+    set_usage(m, skeletal=False, instanced=True)
+    g = Graph(m)
+    wp = g.node(unreal.MaterialExpressionWorldPosition, -1600)
+    op = g.node(unreal.MaterialExpressionObjectPositionWS, -1600)
+    bounds = g.node(unreal.MaterialExpressionObjectBounds, -1600)
+    time = g.node(unreal.MaterialExpressionTime, -1600)
+    seed = g.scalar("Seed", 0.0)
+    rise = g.scalar("RiseSpeed", 60.0 if smoke else 140.0)
+
+    # Height along the quad (0 at the base, 1 at the tip) and distance from its axis (0..1).
+    dz = g.sub(g.mask(wp, b=True), g.mask(op, b=True))
+    height = g.mask(bounds, b=True)
+    h = g.sat(g.add(g.binary(unreal.MaterialExpressionDivide, dz, height), 0.5))
+    half_w = g.mul(g.binary(unreal.MaterialExpressionMax, g.mask(bounds, r=True), g.mask(bounds, g=True)), 0.5)
+    dist = g.node(unreal.MaterialExpressionDistance)
+    g.link(g.mask(wp, r=True, g=True), dist, "A")
+    g.link(g.mask(op, r=True, g=True), dist, "B")
+    rad = g.binary(unreal.MaterialExpressionDivide, dist, half_w)
+
+    # Noise that rises with time (world space, so neighbouring flames differ).
+    scroll = g.mul(g.const3((0.0, 0.0, 1.0)), g.mul(time, rise))
+    npos = g.add(g.sub(wp, scroll), g.mul(g.const3((13.1, 7.7, 3.3)), seed))
+    n = g.noise(g.mul(npos, 0.012 if smoke else 0.02), levels=4)
+    n2 = g.noise(g.mul(npos, 0.05), levels=3)
+
+    taper = g.one_minus(h)
+    if smoke:
+        body = g.sub(g.add(g.mul(n, 0.9), g.mul(taper, 0.4)), g.add(g.mul(rad, 0.8), 0.35))
+        shape = g.sat(g.mul(body, 2.0))
+        fade = g.mul(g.sat(g.mul(h, 3.0)), g.sat(g.mul(taper, 2.5)))
+        opacity = g.mul(g.mul(shape, fade), g.scalar("Opacity", 0.45))
+        color = g.mul(g.vector("Color", (0.06, 0.055, 0.05)), g.add(g.mul(n2, 0.5), 0.75))
+        g.out(color, MP.MP_EMISSIVE_COLOR)
+        g.out(opacity, MP.MP_OPACITY)
+    else:
+        body = g.sub(g.add(g.mul(taper, 1.15), g.sub(g.mul(n, 0.7), 0.35)), rad)
+        shape = g.sat(g.mul(body, 3.0))
+        base_fade = g.sat(g.mul(h, 10.0))
+        flame = g.mul(g.mul(shape, base_fade), g.add(g.mul(n2, 0.5), 0.5))
+        core = g.sat(g.mul(g.sub(flame, 0.45), 2.5))
+        tint = g.lerp(g.vector("Color", (1.0, 0.32, 0.06)), g.const3((1.0, 0.82, 0.5)), core)
+        g.out(g.mul(g.mul(tint, flame), g.scalar("Intensity", 12.0)), MP.MP_EMISSIVE_COLOR)
+    return m
+
+
 def main():
     if not EAL.does_directory_exist(ROOT):
         EAL.make_directory(ROOT)
     world = make_world_parameters()
-    built = [make_surface(world), make_creature(world), make_glow(), make_foliage(world)]
+    built = [make_surface(world), make_creature(world), make_glow(), make_foliage(world),
+             make_flame("M_MythFire", False), make_flame("M_MythSmoke", True)]
     for material in built:
         MEL.layout_material_expressions(material)
         MEL.recompile_material(material)
