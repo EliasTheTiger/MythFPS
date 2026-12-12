@@ -33,12 +33,12 @@ public:
 	int32 GetPhase() const { return Phase; }
 	int32 GetPhaseCount() const { return PhaseThresholds.Num() + 1; }
 	bool IsTransitioning() const { return bTransitioning; }
-	float GetPoiseFraction() const { return FMath::Clamp(Poise / MaxPoise, 0.f, 1.f); }
+	float GetBossPoiseFraction() const { return FMath::Clamp(BossPoise / BossMaxPoise, 0.f, 1.f); }
 
 	/** Health fractions at which the next phase begins, descending (e.g. 0.66, 0.33). */
 	UPROPERTY(EditAnywhere, Category = "Boss") TArray<float> PhaseThresholds;
 	UPROPERTY(EditAnywhere, Category = "Boss") float PhaseTransitionTime = 2.6f;
-	UPROPERTY(EditAnywhere, Category = "Boss") float MaxPoise = 100.f;
+	UPROPERTY(EditAnywhere, Category = "Boss") float BossMaxPoise = 100.f;
 	UPROPERTY(EditAnywhere, Category = "Boss") float PoiseStaggerTime = 2.2f;
 
 	/** Where the boss fights (set by the arena): hazards and summons stay inside it. */
@@ -66,7 +66,7 @@ protected:
 	int32 Phase = 1;
 	int32 PendingPhase = 1;
 	bool bTransitioning = false;
-	float Poise = 0.f;
+	float BossPoise = 0.f;
 	float LastPoiseHitTime = -1000.f;
 	FTimerHandle PhaseTimer;
 };

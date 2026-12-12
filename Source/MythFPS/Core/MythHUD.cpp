@@ -450,7 +450,7 @@ void AMythHUD::DrawBossBar()
 		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.9f), X + W * Threshold - 1.f, Y, 3.f, H);
 	}
 	// Poise: fill it with weak point hits to stagger the boss.
-	DrawBar(X, Y + H + 3.f * UIScale, W, 3.f * UIScale, Boss->GetPoiseFraction(), FLinearColor(0.9f, 0.85f, 0.6f), FLinearColor(0.f, 0.f, 0.f, 0.35f));
+	DrawBar(X, Y + H + 3.f * UIScale, W, 3.f * UIScale, Boss->GetBossPoiseFraction(), FLinearColor(0.9f, 0.85f, 0.6f), FLinearColor(0.f, 0.f, 0.f, 0.35f));
 	DrawLabel(FString::Printf(TEXT("%s %d / %d"), *LOCTEXT("BossPhase", "Фаза").ToString(), Boss->GetPhase(), Boss->GetPhaseCount()),
 		X + W, Y + H + 8.f * UIScale, HudDim, Small, 0.9f);
 }

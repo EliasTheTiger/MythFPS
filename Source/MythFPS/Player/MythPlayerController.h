@@ -159,6 +159,10 @@ public:
 	UFUNCTION(Exec)
 	void MythTab();
 
+	/** Console: melee / finisher (V). */
+	UFUNCTION(Exec)
+	void MythMelee();
+
 	/** Console: run any console command after Delay seconds, e.g. "MythLater 5 ProfileGPU". */
 	UFUNCTION(Exec)
 	void MythLater(float Delay, const FString& Command);

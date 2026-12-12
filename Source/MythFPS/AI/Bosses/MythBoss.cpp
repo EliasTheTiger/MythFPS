@@ -59,7 +59,7 @@ void AMythBoss::BeginPhaseTransition(int32 NewPhase)
 {
 	bTransitioning = true;
 	PendingPhase = NewPhase;
-	Poise = 0.f;
+	BossPoise = 0.f;
 	InterruptAttack();
 	GetCharacterMovement()->StopMovementImmediately();
 
@@ -96,11 +96,11 @@ void AMythBoss::Stagger(float Duration)
 		return;
 	}
 	// Bosses shrug off single hits: weak point hits (longer stagger requests) build more poise.
-	Poise += Duration >= 0.5f ? 25.f : 10.f;
+	BossPoise += Duration >= 0.5f ? 25.f : 10.f;
 	LastPoiseHitTime = GetWorld()->GetTimeSeconds();
-	if (Poise >= MaxPoise)
+	if (BossPoise >= BossMaxPoise)
 	{
-		Poise = 0.f;
+		BossPoise = 0.f;
 		AMythBurst::Spawn(GetWorld(), GetHeadLocation(), MythPalette::DivineGold, 160.f, 0.4f, 20000.f);
 		Super::Stagger(PoiseStaggerTime);
 	}
@@ -113,10 +113,10 @@ void AMythBoss::Tick(float DeltaSeconds)
 	{
 		return;
 	}
-	// Poise recovers if the heroine stops hitting the weak point.
+	// BossPoise recovers if the heroine stops hitting the weak point.
 	if (GetWorld()->GetTimeSeconds() - LastPoiseHitTime > 3.f)
 	{
-		Poise = FMath::Max(0.f, Poise - 12.f * DeltaSeconds);
+		BossPoise = FMath::Max(0.f, BossPoise - 12.f * DeltaSeconds);
 	}
 	if (bTransitioning)
 	{

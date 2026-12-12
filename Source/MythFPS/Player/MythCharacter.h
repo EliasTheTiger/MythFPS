@@ -36,6 +36,7 @@ public:
 	void DebugFire(bool bPressed) { if (bPressed) { Input_FireStarted(); } else { Input_FireCompleted(); } }
 	void DebugInteract() { Input_Interact(); }
 	void DebugPower() { Input_Power(); }
+	void DebugMelee() { Input_Melee(); }
 
 	AMythCharacter();
 

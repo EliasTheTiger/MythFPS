@@ -578,4 +578,12 @@ void AMythPlayerController::MythLater(float Delay, const FString& Command)
 	}), FMath::Max(0.01f, Delay), false);
 }
 
+void AMythPlayerController::MythMelee()
+{
+	if (AMythCharacter* Hero = Cast<AMythCharacter>(GetPawn()))
+	{
+		Hero->DebugMelee();
+	}
+}
+
 #undef LOCTEXT_NAMESPACE
