@@ -45,6 +45,8 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Heroine") FTransform HeroHandLeftTransform;
 	UPROPERTY(Config, EditAnywhere, Category = "Heroine") FTransform HeroHandRightTransform;
 	UPROPERTY(Config, EditAnywhere, Category = "Heroine") bool bShowHeroHands = true;
+	/** Hand-built gauntlets that actually grip the weapon (used when skeletal hands are off). */
+	UPROPERTY(Config, EditAnywhere, Category = "Heroine") bool bProceduralGauntlets = true;
 	/** Bracer placement relative to each hand mesh (forearm). */
 	UPROPERTY(Config, EditAnywhere, Category = "Heroine") FVector BracerOffset = FVector(-14.f, 0.f, 0.f);
 	UPROPERTY(Config, EditAnywhere, Category = "Heroine") FRotator BracerRotation = FRotator(90.f, 0.f, 0.f);

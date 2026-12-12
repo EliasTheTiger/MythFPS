@@ -661,6 +661,12 @@ void AMythCharacter::SetupHeroLook()
 
 	if (!Assets.bShowHeroHands)
 	{
+		if (Assets.bProceduralGauntlets)
+		{
+			BuildGauntlet(true);
+			BuildGauntlet(false);
+			LastSparkEnergy = SparkPower->GetEnergy();
+		}
 		return;
 	}
 
@@ -714,6 +720,97 @@ void AMythCharacter::SetupHeroLook()
 	HandRight = MakeHand(Assets.HeroHandRight, Assets.HeroHandRightTransform, TEXT("HandRight"));
 	HandLeft = MakeHand(Assets.HeroHandLeft, Assets.HeroHandLeftTransform, TEXT("HandLeft"));
 	LastSparkEnergy = SparkPower->GetEnergy();
+}
+
+UStaticMeshComponent* AMythCharacter::AddHandPart(USceneComponent* Parent, UStaticMesh* Mesh, const FVector& Center, const FVector& SizeCm, const FRotator& Rotation, int32 Look)
+{
+	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+	Part->SetStaticMesh(Mesh);
+	Part->SetupAttachment(Parent);
+	Part->SetRelativeTransform(FTransform(Rotation, Center, SizeCm / 100.f));
+	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Part->SetCastShadow(false);
+	Part->SetOnlyOwnerSee(true);
+	Part->RegisterComponent();
+	AddInstanceComponent(Part);
+	switch (Look)
+	{
+	case 0: // dark oiled leather
+		MythVisuals::Paint(Part, EMythSurface::Wood, FLinearColor(0.11f, 0.065f, 0.04f));
+		break;
+	case 1: // bronze armor with Spark engraving
+		MythVisuals::Paint(Part, EMythSurface::HeroArmor, MythPalette::Bronze);
+		break;
+	case 2: // skin of the forearm
+		MythVisuals::Paint(Part, EMythSurface::HeroSkin, FLinearColor(0.52f, 0.36f, 0.26f));
+		break;
+	default: // glowing Spark ring
+		if (UMaterialInstanceDynamic* Glow = MythVisuals::Paint(Part, EMythSurface::Glow, MythPalette::DivineGold * 3.f))
+		{
+			BracerGlowMaterials.Add(Glow);
+		}
+		break;
+	}
+	return Part;
+}
+
+void AMythCharacter::BuildGauntlet(bool bRightHand)
+{
+	// Frame of the weapon anchor: X along the weapon, Y to the right, Z up.
+	// Weapon bodies are centred on the anchor, about 9 cm wide and 11 cm tall.
+	UStaticMesh* Cube = MythVisuals::Cube();
+	UStaticMesh* Cylinder = MythVisuals::Cylinder();
+	UStaticMesh* Sphere = MythVisuals::Sphere();
+	enum { Leather = 0, Bronze = 1, Skin = 2, Glow = 3 };
+
+	FVector Wrist;
+	FVector Forearm;
+	if (bRightHand)
+	{
+		// Right hand around the rear grip: palm on the right side, fingers wrapped under
+		// the weapon and up its left side, thumb resting on top.
+		const FVector G(-17.f, 0.f, 0.f);
+		AddHandPart(WeaponAnchor, Cube, G + FVector(0.f, 6.2f, -1.5f), FVector(9.5f, 3.4f, 9.f), FRotator::ZeroRotator, Leather);
+		AddHandPart(WeaponAnchor, Cube, G + FVector(0.5f, 7.6f, 1.f), FVector(8.f, 1.2f, 5.f), FRotator::ZeroRotator, Bronze); // back plate
+		for (int32 Finger = 0; Finger < 4; ++Finger)
+		{
+			const float X = -3.3f + Finger * 2.25f;
+			AddHandPart(WeaponAnchor, Cube, G + FVector(X, 1.2f, -7.f), FVector(2.1f, 10.f, 2.6f), FRotator::ZeroRotator, Leather);
+			AddHandPart(WeaponAnchor, Cube, G + FVector(X, -5.6f, -3.6f), FVector(2.1f, 2.4f, 5.2f), FRotator(0.f, 0.f, -8.f), Leather);
+			AddHandPart(WeaponAnchor, Sphere, G + FVector(X, 6.8f, -6.4f), FVector(2.6f, 2.6f, 2.6f), FRotator::ZeroRotator, Bronze); // knuckle studs
+		}
+		AddHandPart(WeaponAnchor, Cube, G + FVector(4.5f, -2.f, 6.2f), FVector(7.f, 2.4f, 2.4f), FRotator(0.f, -18.f, 0.f), Leather); // thumb
+		Wrist = G + FVector(-4.f, 6.f, -3.f);
+		Forearm = FVector(-1.f, 0.38f, -0.5f).GetSafeNormal();
+	}
+	else
+	{
+		// Left hand cradling the front from below: palm under the weapon,
+		// fingers up the right side, thumb along the left.
+		const FVector G(13.f, 0.f, 0.f);
+		AddHandPart(WeaponAnchor, Cube, G + FVector(0.f, 0.f, -7.6f), FVector(10.f, 8.5f, 3.2f), FRotator::ZeroRotator, Leather);
+		AddHandPart(WeaponAnchor, Cube, G + FVector(0.f, -0.5f, -9.6f), FVector(8.f, 7.f, 1.2f), FRotator::ZeroRotator, Bronze);
+		for (int32 Finger = 0; Finger < 4; ++Finger)
+		{
+			const float X = -3.3f + Finger * 2.25f;
+			AddHandPart(WeaponAnchor, Cube, G + FVector(X, 5.7f, -3.f), FVector(2.1f, 2.4f, 7.f), FRotator(0.f, 0.f, 10.f), Leather);
+		}
+		AddHandPart(WeaponAnchor, Cube, G + FVector(2.f, -5.8f, -3.5f), FVector(7.f, 2.4f, 2.4f), FRotator(0.f, 12.f, 20.f), Leather);
+		Wrist = G + FVector(-3.f, -2.f, -9.5f);
+		Forearm = FVector(-1.f, -0.6f, -0.65f).GetSafeNormal();
+	}
+
+	// Forearm with the bronze bracer: three Spark rings light up as the Spark refills.
+	const FRotator Along = FRotationMatrix::MakeFromZ(Forearm).Rotator();
+	const float Length = bRightHand ? 38.f : 46.f;
+	AddHandPart(WeaponAnchor, Cylinder, Wrist + Forearm * (Length * 0.5f), FVector(8.5f, 8.5f, Length), Along, Skin);
+	AddHandPart(WeaponAnchor, Cylinder, Wrist + Forearm * 1.5f, FVector(8.f, 8.f, 4.f), Along, Leather); // cuff
+	AddHandPart(WeaponAnchor, Cylinder, Wrist + Forearm * 11.f, FVector(10.f, 10.f, 15.f), Along, Bronze);
+	AddHandPart(WeaponAnchor, Cube, Wrist + Forearm * 11.f + FVector(0.f, bRightHand ? 4.6f : -4.6f, 1.f), FVector(9.f, 1.2f, 4.f), Along, Bronze); // ridge
+	for (int32 Ring = 0; Ring < 3; ++Ring)
+	{
+		AddHandPart(WeaponAnchor, Cylinder, Wrist + Forearm * (5.5f + Ring * 5.5f), FVector(10.4f, 10.4f, 0.9f), Along, Glow);
+	}
 }
 
 void AMythCharacter::UpdateHeroLook(float DeltaSeconds)
