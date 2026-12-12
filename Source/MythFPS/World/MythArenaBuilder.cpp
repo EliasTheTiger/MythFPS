@@ -447,7 +447,8 @@ void AMythArenaBuilder::BuildHorizon()
 {
 	// A petrified god the size of a mountain: the constant reminder of the Twilight.
 	const FLinearColor Petrified = FLinearColor(0.16f, 0.15f, 0.17f);
-	CurrentSurface = EMythSurface::Basalt;
+	// Rock, not Basalt: at this size the basalt crack emission mip-averages into a cyan glow over the whole giant.
+	CurrentSurface = EMythSurface::Rock;
 	AddShape(MythVisuals::Cylinder(), FVector(22000.f, 14000.f, 5000.f), FVector(5000.f, 5000.f, 14000.f), Petrified, FRotator(0.f, 0.f, 8.f), false);
 	AddShape(MythVisuals::Sphere(), FVector(22600.f, 13200.f, 13500.f), FVector(4200.f, 4200.f, 4200.f), Petrified, FRotator::ZeroRotator, false);
 	// One arm raised to the sky, one shattered on the ground.

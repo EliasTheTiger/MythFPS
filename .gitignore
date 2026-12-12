@@ -18,3 +18,7 @@ Content/Myth/
 
 # UAT staging output
 Build/
+
+# Python bytecode
+__pycache__/
+*.pyc
