@@ -505,7 +505,7 @@ void AMythArenaBuilder::SpawnEnemies()
 {
 	// Courtyard: ichor-mutated workers wandering among the columns.
 	SpawnEnemy(EMythEnemyRole::Chaser, FVector(-1300.f, 350.f, 110.f), 180.f);
-	SpawnEnemy(EMythEnemyRole::Chaser, FVector(-900.f, -450.f, 110.f), 160.f);
+	SpawnEnemy(EMythEnemyRole::Chaser, FVector(-650.f, -700.f, 110.f), 160.f);  // clear of the amphorae at (-950,-420)/(-880,-470)
 	SpawnEnemy(EMythEnemyRole::Chaser, FVector(-500.f, 150.f, 110.f), 200.f);
 	// Guild sentinels on the platforms.
 	SpawnEnemy(EMythEnemyRole::Shooter, FVector(450.f, 1700.f, 360.f), 200.f);

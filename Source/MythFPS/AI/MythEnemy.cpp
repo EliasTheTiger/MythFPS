@@ -603,10 +603,10 @@ void AMythEnemy::AttachToBone(USceneComponent* Component, FName Bone, const FVec
 	Component->SetRelativeTransform(Desired.GetRelativeTransform(BoneInCharacter));
 }
 
-UStaticMeshComponent* AMythEnemy::AddDecoration(UStaticMesh* Mesh, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color)
+UStaticMeshComponent* AMythEnemy::AddDecoration(UStaticMesh* InMesh, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color)
 {
 	UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
-	Piece->SetStaticMesh(Mesh);
+	Piece->SetStaticMesh(InMesh);
 	Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Piece->SetGenerateOverlapEvents(false);
 	Piece->SetupAttachment(GetMesh());

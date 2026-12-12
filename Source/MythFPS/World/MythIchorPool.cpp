@@ -66,14 +66,14 @@ float AMythIchorPool::TakeDamage(float DamageAmount, const FDamageEvent& DamageE
 	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 }
 
-void AMythIchorPool::Ignite(AController* Instigator)
+void AMythIchorPool::Ignite(AController* InInstigator)
 {
 	if (bIgnited)
 	{
 		return;
 	}
 	bIgnited = true;
-	IgnitedBy = Instigator;
+	IgnitedBy = InInstigator;
 	IgniteTime = Age;
 	GetWorldTimerManager().SetTimer(FuseTimer, this, &AMythIchorPool::Explode, FuseTime, false);
 }

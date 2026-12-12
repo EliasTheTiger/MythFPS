@@ -3,7 +3,7 @@
 parameter collection the C++ code looks for (see UMythAssetSettings).
 
 Run once from the project folder (idempotent: existing assets are rebuilt):
-  UnrealEditor-Cmd.exe MythFPS.uproject -run=pythonscript -script="<abs path>/Tools/SetupAssets.py" -unattended -nop4 -nosplash
+  UnrealEditor-Cmd.exe MythFPS.uproject -run=pythonscript -script="<abs path>/Tools/SetupAssets.py" -unattended -nop4 -nosplash -AllowCommandletRendering
 or in the editor: Tools > Execute Python Script.
 
 Everything is generated from math nodes and engine noise: no imported textures,
@@ -35,7 +35,12 @@ def try_set(obj, prop, value):
 def new_asset(name, asset_class, factory):
     path = "%s/%s" % (ROOT, name)
     if EAL.does_asset_exist(path):
-        EAL.delete_asset(path)
+        # Rebuild in place: deleting and re-creating fails while the package is still loaded.
+        asset = EAL.load_asset(path)
+        if isinstance(asset, unreal.Material):
+            MEL.delete_all_material_expressions(asset)
+        if asset is not None:
+            return asset
     asset = ASSETS.create_asset(name, ROOT, asset_class, factory)
     if asset is None:
         raise RuntimeError("could not create " + path)
@@ -100,9 +105,9 @@ class Graph(object):
     def sub(self, a, b):
         return self.binary(unreal.MaterialExpressionSubtract, a, b)
 
-    def unary(self, cls, a, **props):
+    def unary(self, cls, src, **props):
         expr = self.node(cls, **props)
-        self.link(a, expr, "")
+        self.link(src, expr, "")
         return expr
 
     def sat(self, a):
@@ -133,6 +138,13 @@ class Graph(object):
         self.link(b, expr, "B")
         return expr
 
+    def vs_position(self):
+        """Pre-skinned local position passed to the pixel shader (the node itself is vertex-shader only)."""
+        pre_skinned = self.node(unreal.MaterialExpressionPreSkinnedPosition, -1600)
+        interp = self.node(unreal.MaterialExpressionVertexInterpolator, -1400)
+        self.link(pre_skinned, interp, "VS")
+        return interp
+
     def noise(self, position, levels=4, turbulence=False, out_min=0.0, out_max=1.0, function=None):
         expr = self.node(unreal.MaterialExpressionNoise, -900, scale=1.0, quality=1, levels=levels,
                          turbulence=turbulence, output_min=out_min, output_max=out_max, level_scale=2.0)
@@ -140,7 +152,7 @@ class Graph(object):
             try_set(expr, "noise_function", function)
         else:
             try_set(expr, "noise_function", unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_TEX)
-        self.link(position, expr, "Position")
+        self.link(position, expr, "World Position")  # pin is "World Position" in UE 5.9
         return expr
 
 
@@ -224,7 +236,7 @@ def make_creature(world_params):
     set_usage(m, skeletal=True, instanced=False)
     g = Graph(m)
     # Pre-skinned local position: the pattern sticks to the body while it animates.
-    position = g.node(unreal.MaterialExpressionPreSkinnedPosition, -1400)
+    position = g.vs_position()
     base, rough, metal, emissive, normal = build_surface_layers(g, position, world_params, creature=True)
 
     rim_color = g.vector("RimColor", (0.0, 0.0, 0.0))
@@ -265,9 +277,15 @@ def make_foliage(world_params):
     set_usage(m, skeletal=False, instanced=True)
     g = Graph(m)
     color = g.vector("Color", (0.42, 0.36, 0.16))
-    burn = g.node(unreal.MaterialExpressionPerInstanceCustomData, -1400, data_index=0)
-    local = g.node(unreal.MaterialExpressionPreSkinnedPosition, -1400)
+    burn_vs = g.node(unreal.MaterialExpressionPerInstanceCustomData, -1600, data_index=0)
+    burn = g.node(unreal.MaterialExpressionVertexInterpolator, -1400)  # custom data is vertex-shader only
+    g.link(burn_vs, burn, "VS")
+    local = g.vs_position()
     world = g.node(unreal.MaterialExpressionWorldPosition, -1400)
+    # The vertex-shader path (world position offset) cannot read interpolator outputs,
+    # so it uses the raw vertex-only nodes directly.
+    local_vs = g.node(unreal.MaterialExpressionPreSkinnedPosition, -1600)
+    height_vs = g.sat(g.add(g.mul(g.mask(local_vs, b=True), 0.01), 0.5))
 
     # Color: dry stalks with variation, charred black as they burn, glowing embers mid-burn.
     n = g.noise(g.mul(world, 0.004), levels=2)
@@ -285,8 +303,8 @@ def make_foliage(world_params):
     phase = g.add(g.mul(time, 2.2), g.mul(g.add(g.mask(world, r=True), g.mask(world, g=True)), 0.004))
     gust = g.add(g.mul(g.sine(phase), 0.45), 0.75)
     flutter = g.mul(g.sine(g.add(g.mul(time, 7.0), g.mul(g.mask(world, r=True), 0.05))), 0.15)
-    sway = g.mul(g.mul(g.mul(height, height), g.add(gust, flutter)), g.mul(strength, 38.0))
-    sway = g.mul(sway, g.one_minus(burn))
+    sway = g.mul(g.mul(g.mul(height_vs, height_vs), g.add(gust, flutter)), g.mul(strength, 38.0))
+    sway = g.mul(sway, g.one_minus(burn_vs))
     wpo = g.append(g.mul(g.mask(direction, r=True, g=True), sway), g.const(0.0))
 
     g.out(base, MP.MP_BASE_COLOR)

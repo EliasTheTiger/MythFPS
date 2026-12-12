@@ -26,6 +26,6 @@ Copy-Pack (Join-Path $Templates "Standard\XRMannequins\Content") (Join-Path $Pro
 
 $Editor = Join-Path $EngineDir "Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $Script = Join-Path $PSScriptRoot "SetupAssets.py"
-& $Editor $Uproject -run=pythonscript -script="$Script" -unattended -nop4 -nosplash -stdout -FullStdOutLogOutput
+& $Editor $Uproject -run=pythonscript -script="$Script" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
 if ($LASTEXITCODE -ne 0) { throw "SetupAssets.py failed ($LASTEXITCODE)" }
 Write-Host "Content installed."

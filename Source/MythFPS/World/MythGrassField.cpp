@@ -95,11 +95,11 @@ FVector AMythGrassField::CellCenter(int32 Index) const
 	return GetActorTransform().TransformPosition(FVector(-HalfExtent.X + (X + 0.5f) * CellSize, -HalfExtent.Y + (Y + 0.5f) * CellSize, 0.f));
 }
 
-void AMythGrassField::IgniteSphere(const FVector& Location, float Radius, AController* Instigator)
+void AMythGrassField::IgniteSphere(const FVector& Location, float Radius, AController* InInstigator)
 {
-	if (Instigator)
+	if (InInstigator)
 	{
-		LastInstigator = Instigator;
+		LastInstigator = InInstigator;
 	}
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{

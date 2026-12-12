@@ -687,10 +687,10 @@ void AMythCharacter::SetupHeroLook()
 		}
 
 		// Bronze bracer with glowing Spark lines on the forearm: a diegetic gauge.
-		auto AddBracerPart = [this, Hand, &Assets](UStaticMesh* Mesh, const FVector& Offset, const FVector& Scale, EMythSurface Surface, const FLinearColor& Color)
+		auto AddBracerPart = [this, Hand, &Assets](UStaticMesh* InMesh, const FVector& Offset, const FVector& Scale, EMythSurface Surface, const FLinearColor& Color)
 		{
 			UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
-			Part->SetStaticMesh(Mesh);
+			Part->SetStaticMesh(InMesh);
 			Part->SetupAttachment(Hand);
 			Part->SetRelativeTransform(FTransform(Assets.BracerRotation, Assets.BracerOffset + Offset, Scale));
 			Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);

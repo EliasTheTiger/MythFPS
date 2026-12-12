@@ -30,7 +30,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ichor") float ExplosionRadius = 520.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ichor") float FuseTime = 0.5f;
 
-	void Ignite(AController* Instigator);
+	void Ignite(AController* InInstigator);
 	bool IsIgnited() const { return bIgnited; }
 
 protected:

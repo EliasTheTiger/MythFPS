@@ -34,7 +34,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fire") float DamagePerSecond = 14.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fire") int32 MaxFlames = 36;
 
-	void IgniteSphere(const FVector& Location, float Radius, AController* Instigator);
+	void IgniteSphere(const FVector& Location, float Radius, AController* InInstigator);
 	int32 GetBurningCellCount() const { return BurningCount; }
 
 protected:
