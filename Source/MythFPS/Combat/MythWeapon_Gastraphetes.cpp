@@ -71,7 +71,7 @@ AMythProjectile* AMythWeapon_Gastraphetes::SpawnBolt(bool bExplosive)
 	Bolt->bExplosive = bExplosive;
 	if (bExplosive)
 	{
-		Bolt->ExplosionDamage = ExplosionDamage * (1.f + 0.22f * UpgradeLevel);
+		Bolt->ExplosionDamage = ExplosionDamage * (1.f + 0.22f * UpgradeLevel) * FMath::Max(0.1f, 1.f + Bonus.ExplosionDamageMultiplier);
 		Bolt->ExplosionRadius = ExplosionRadius;
 		Bolt->FuseTime = 2.f;
 		Bolt->SetVisual(MythPalette::Ichor, FVector(0.45f, 0.06f, 0.06f));
@@ -95,7 +95,7 @@ void AMythWeapon_Gastraphetes::FireShot()
 void AMythWeapon_Gastraphetes::AltFire()
 {
 	const float Now = GetWorld()->GetTimeSeconds();
-	if (!CanFire() || Now - LastAltFireTime < AltFireCooldown)
+	if (!CanFire() || Now - LastAltFireTime < GetAltFireCooldown())
 	{
 		return;
 	}

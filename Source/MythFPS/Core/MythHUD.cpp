@@ -7,6 +7,8 @@
 #include "Combat/MythWeapon.h"
 #include "Player/MythCharacter.h"
 #include "Player/MythInteractionComponent.h"
+#include "Player/MythPlayerController.h"
+#include "Core/MythSettingsSubsystem.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -115,10 +117,20 @@ void AMythHUD::DrawHUD()
 	{
 		return;
 	}
-	UIScale = Canvas->ClipY / 1080.f;
+	const UMythSettingsSubsystem* Settings = UMythSettingsSubsystem::Get(this);
+	UIScale = Canvas->ClipY / 1080.f * (Settings ? Settings->GetSettings().HudScale : 1.f);
 	const float Now = GetWorld()->GetRealTimeSeconds();
 	const float DeltaSeconds = FMath::Clamp(Now - LastDrawTime, 0.f, 0.1f);
 	LastDrawTime = Now;
+
+	// Full-screen menus replace the gameplay HUD (the world stays visible behind them).
+	AMythPlayerController* MythPC = Cast<AMythPlayerController>(PlayerOwner);
+	if (MythPC && MythPC->IsMenuOpen())
+	{
+		DrawToasts(DeltaSeconds);
+		DrawMenus(MythPC);
+		return;
+	}
 
 	const AMythCharacter* Hero = Cast<AMythCharacter>(GetOwningPawn());
 	if (Hero)
@@ -126,7 +138,10 @@ void AMythHUD::DrawHUD()
 		DrawDamageFeedback(Hero);
 		if (!Hero->IsDead())
 		{
-			DrawEnemyBars();
+			if (!Settings || Settings->GetSettings().bShowEnemyHealthBars)
+			{
+				DrawEnemyBars();
+			}
 			DrawCrosshair(Hero);
 			DrawVitals(Hero);
 			DrawWeaponInfo(Hero);
@@ -137,14 +152,26 @@ void AMythHUD::DrawHUD()
 	DrawObjective();
 	DrawCodexPopup(DeltaSeconds);
 	DrawToasts(DeltaSeconds);
-	if (Hero && Hero->IsUpgradeMenuOpen())
-	{
-		DrawUpgradeMenu();
-	}
 	if (Hero && Hero->IsDead())
 	{
 		DrawDeathScreen();
 	}
+	if (Settings && Settings->GetSettings().bShowFps)
+	{
+		DrawFps(DeltaSeconds);
+	}
+}
+
+void AMythHUD::DrawFps(float DeltaSeconds)
+{
+	if (DeltaSeconds > KINDA_SMALL_NUMBER)
+	{
+		SmoothedFps = FMath::Lerp(SmoothedFps, 1.f / DeltaSeconds, 0.1f);
+	}
+	const FString Text = FString::Printf(TEXT("%d FPS"), FMath::RoundToInt(SmoothedFps));
+	float W = 0.f, H = 0.f;
+	GetTextSize(Text, W, H, GEngine->GetSmallFont(), UIScale);
+	DrawLabel(Text, Canvas->ClipX - W - 12.f * UIScale, 8.f * UIScale, HudDim, GEngine->GetSmallFont(), 1.f);
 }
 
 void AMythHUD::DrawCrosshair(const AMythCharacter* Hero)
@@ -200,11 +227,14 @@ void AMythHUD::DrawVitals(const AMythCharacter* Hero)
 	const bool bReady = Spark->CanUseForgeHeat();
 	DrawLabel(FString::Printf(TEXT("%s  [Q] %s"), *LOCTEXT("Spark", "ИСКРА").ToString(), *LOCTEXT("ForgeHeat", "Кузнечный жар").ToString()), X, EY + 14.f * UIScale, bReady ? MythPalette::DivineGold : HudDim, Small, 1.f);
 	DrawBar(X, EY, W, 10.f * UIScale, Spark->GetEnergyFraction(), MythPalette::DivineGold);
-	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.8f), X + W * (Spark->GetForgeHeatCost() / Spark->MaxEnergy), EY, 2.f, 10.f * UIScale);
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.8f), X + W * (Spark->GetForgeHeatCost() / Spark->GetMaxEnergy()), EY, 2.f, 10.f * UIScale);
 
 	// Dash pips.
 	const float Dash = Hero->GetDashReadiness();
-	DrawLabel(LOCTEXT("Dash", "[F] Рывок").ToString(), X + W + 20.f * UIScale, EY + 14.f * UIScale, Dash >= 1.f ? HudText : HudDim, Small, 1.f);
+	const FString DashLabel = Hero->GetMaxDashCharges() > 1
+		? FString::Printf(TEXT("%s  %d/%d"), *LOCTEXT("Dash", "[F] Рывок").ToString(), Hero->GetDashCharges(), Hero->GetMaxDashCharges())
+		: LOCTEXT("Dash", "[F] Рывок").ToString();
+	DrawLabel(DashLabel, X + W + 20.f * UIScale, EY + 14.f * UIScale, Dash >= 1.f ? HudText : HudDim, Small, 1.f);
 	DrawBar(X + W + 20.f * UIScale, EY, 80.f * UIScale, 10.f * UIScale, Dash, FLinearColor(0.7f, 0.85f, 1.f));
 }
 
@@ -261,15 +291,16 @@ void AMythHUD::DrawProgression()
 
 	DrawLabel(FString::Printf(TEXT("%s %d"), *LOCTEXT("Level", "Уровень").ToString(), Progression->GetLevel()), X, Y, HudText, Small, 1.2f);
 	DrawBar(X, Y + 26.f * UIScale, W, 6.f * UIScale, static_cast<float>(Progression->GetExperience()) / FMath::Max(1, Progression->GetExperienceToNextLevel()), FLinearColor(0.9f, 0.85f, 0.7f));
-	DrawLabel(FString::Printf(TEXT("%s: %d    %s: %d"),
+	DrawLabel(FString::Printf(TEXT("%s: %d    %s: %d    %s: %d"),
 		*LOCTEXT("Ichor", "Ихор").ToString(), Progression->GetIchor(),
-		*LOCTEXT("SparkPoints", "Очки Искры").ToString(), Progression->GetSparkPoints()),
+		*LOCTEXT("SparkPoints", "Очки Искры").ToString(), Progression->GetSparkPoints(),
+		*LOCTEXT("Bronze", "Бронза").ToString(), Progression->GetBronze()),
 		X, Y + 38.f * UIScale, MythPalette::Ichor, Small, 1.f);
 	DrawLabel(FString::Printf(TEXT("%s: %d%%"), *LOCTEXT("Divinity", "Божественность").ToString(), FMath::RoundToInt(Progression->GetDivinity())),
 		X, Y + 60.f * UIScale, MythPalette::DivineGold, Small, 1.f);
 	if (Progression->GetSparkPoints() > 0 || Progression->GetIchor() >= 60)
 	{
-		DrawLabel(LOCTEXT("TabHint", "[Tab] Прокачка").ToString(), X, Y + 82.f * UIScale, HudDim, Small, 0.9f);
+		DrawLabel(LOCTEXT("TabHint", "[Tab] Прокачка   ·   [Esc] Пауза").ToString(), X, Y + 82.f * UIScale, HudDim, Small, 0.9f);
 	}
 }
 
@@ -404,56 +435,6 @@ void AMythHUD::DrawCodexPopup(float DeltaSeconds)
 		DrawLabel(Line, X + 20.f * UIScale, LineY, FLinearColor(HudText.R, HudText.G, HudText.B, Alpha), Small, 1.f);
 		LineY += 22.f * UIScale;
 	}
-}
-
-void AMythHUD::DrawUpgradeMenu()
-{
-	const UMythProgressionSubsystem* Progression = UMythProgressionSubsystem::Get(this);
-	if (!Progression)
-	{
-		return;
-	}
-	UFont* Small = GEngine->GetSmallFont();
-	UFont* Large = GEngine->GetLargeFont();
-
-	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
-	const float W = 820.f * UIScale, H = 520.f * UIScale;
-	const float X = (Canvas->ClipX - W) * 0.5f, Y = (Canvas->ClipY - H) * 0.5f;
-	DrawRect(FLinearColor(0.1f, 0.075f, 0.05f, 0.95f), X, Y, W, H);
-	DrawRect(MythPalette::Bronze, X, Y, W, 4.f * UIScale);
-
-	DrawLabel(LOCTEXT("MenuTitle", "КУЗНЯ И АЛТАРЬ ИСКРЫ").ToString(), X + 30.f * UIScale, Y + 20.f * UIScale, MythPalette::DivineGold, Large, 1.1f);
-	DrawLabel(FString::Printf(TEXT("%s: %d      %s: %d"), *LOCTEXT("MenuIchor", "Ихор").ToString(), Progression->GetIchor(), *LOCTEXT("MenuSpark", "Очки Искры").ToString(), Progression->GetSparkPoints()),
-		X + 30.f * UIScale, Y + 70.f * UIScale, MythPalette::Ichor, Small, 1.15f);
-
-	float RowY = Y + 115.f * UIScale;
-	for (int32 Index = 0; Index < static_cast<int32>(EMythUpgrade::Count); ++Index)
-	{
-		const EMythUpgrade Upgrade = static_cast<EMythUpgrade>(Index);
-		const FMythUpgradeInfo Info = UMythProgressionSubsystem::GetUpgradeInfo(Upgrade);
-		const int32 Level = Progression->GetUpgradeLevel(Upgrade);
-		FText Reason;
-		const bool bCan = Progression->CanPurchase(Upgrade, &Reason);
-		const bool bMaxed = Level >= Info.MaxLevel;
-
-		DrawRect(FLinearColor(1.f, 1.f, 1.f, bCan ? 0.06f : 0.02f), X + 20.f * UIScale, RowY - 6.f * UIScale, W - 40.f * UIScale, 74.f * UIScale);
-		DrawLabel(FString::Printf(TEXT("[%d]  %s"), Index + 1, *Info.Name.ToString()), X + 36.f * UIScale, RowY, bCan ? HudText : HudDim, Small, 1.2f);
-		DrawLabel(Info.Description.ToString(), X + 80.f * UIScale, RowY + 26.f * UIScale, HudDim, Small, 0.95f);
-
-		// Level pips.
-		for (int32 Pip = 0; Pip < Info.MaxLevel; ++Pip)
-		{
-			DrawRect(Pip < Level ? MythPalette::DivineGold : FLinearColor(1.f, 1.f, 1.f, 0.15f), X + W - (230.f - Pip * 22.f) * UIScale, RowY + 6.f * UIScale, 16.f * UIScale, 16.f * UIScale);
-		}
-		const FString CostText = bMaxed ? LOCTEXT("Max", "МАКС.").ToString()
-			: FString::Printf(TEXT("%d %s"), Progression->GetUpgradeCost(Upgrade), Info.Currency == EMythCurrency::Ichor ? *LOCTEXT("CostIchor", "ихора").ToString() : *LOCTEXT("CostSpark", "Очк. Искры").ToString());
-		DrawLabel(CostText, X + W - 230.f * UIScale, RowY + 30.f * UIScale, bCan ? MythPalette::Ichor : HudDim, Small, 1.f);
-		RowY += 88.f * UIScale;
-	}
-
-	DrawLabel(LOCTEXT("MenuDivinity", "Силы Искры повышают Божественность: героиня сильнее, но теряет человечность.").ToString(), X + 30.f * UIScale, Y + H - 62.f * UIScale, MythPalette::DivineGold, Small, 0.95f);
-	DrawBar(X + 30.f * UIScale, Y + H - 36.f * UIScale, W - 60.f * UIScale, 8.f * UIScale, Progression->GetDivinity() / 100.f, MythPalette::DivineGold);
-	DrawLabel(LOCTEXT("MenuClose", "1–4 купить   ·   Tab закрыть").ToString(), X + W - 30.f * UIScale, Y + H - 62.f * UIScale, HudDim, Small, 0.95f, false);
 }
 
 void AMythHUD::DrawDeathScreen()

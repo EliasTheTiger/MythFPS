@@ -40,8 +40,13 @@ public:
 	AMythWeapon* GetCurrentWeapon() const;
 	const TArray<TObjectPtr<AMythWeapon>>& GetWeapons() const { return Weapons; }
 	bool IsDead() const { return bIsDead; }
-	bool IsUpgradeMenuOpen() const { return bUpgradeMenuOpen; }
+	/** 0..1 progress of the next dash charge (1 = all charges ready). */
 	float GetDashReadiness() const;
+	int32 GetDashCharges() const { return DashCharges; }
+	int32 GetMaxDashCharges() const;
+
+	/** Releases fire / sprint when a menu opens or closes (the release is lost while paused). */
+	void CancelHeldInputs();
 
 	/** Hit marker feedback. */
 	void NotifyDamageDealt(bool bWeakPoint, bool bKilled);
@@ -60,9 +65,12 @@ public:
 	void GiveAmmoFraction(float Fraction);
 	void RefillAllAmmo();
 
-	/** Re-reads upgrade levels from the progression subsystem. */
+	/** Re-reads upgrade levels, skills, mods and relics from the progression subsystem. */
 	UFUNCTION()
 	void ApplyProgression();
+
+	/** Re-reads FOV, sensitivity, camera bob and key bindings from the settings. */
+	void ApplyUserSettings();
 
 protected:
 	virtual void BeginPlay() override;
@@ -89,7 +97,6 @@ protected:
 	void Input_Interact();
 	void Input_Power();
 	void Input_NextWeapon(const FInputActionValue& Value);
-	void Input_ToggleUpgrades();
 	void Input_Slot1() { HandleSlot(0); }
 	void Input_Slot2() { HandleSlot(1); }
 	void Input_Slot3() { HandleSlot(2); }
@@ -141,6 +148,8 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Health") float VitalityHealthPerLevel = 20.f;
 	UPROPERTY(EditAnywhere, Category = "Health") float BaseMaxHealth = 100.f;
+	UPROPERTY(EditAnywhere, Category = "Health") float BaseRegenPerSecond = 12.f;
+	UPROPERTY(EditAnywhere, Category = "Health") float BaseRegenCapFraction = 0.6f;
 
 private:
 	UPROPERTY(Transient)
@@ -175,8 +184,21 @@ private:
 	bool bWantsSprint = false;
 	bool bSliding = false;
 	bool bFireHeld = false;
-	bool bUpgradeMenuOpen = false;
 	float LastDashTime = -1000.f;
+	/** Dash charges ready now; one recharges every DashCooldown (scaled by skills). */
+	int32 DashCharges = 1;
+	float DashRechargeStartTime = -1000.f;
+	void UpdateDashCharges();
+	float GetEffectiveDashCooldown() const;
+
+	/** Bonuses from progression, cached by ApplyProgression. */
+	float MoveSpeedScale = 1.f;
+	float DashCooldownScale = 1.f;
+	int32 ExtraDashCharges = 0;
+	float HealOnKill = 0.f;
+	float EnergyOnKill = 0.f;
+	float EnergyOnWeakPoint = 0.f;
+	float BobScale = 1.f;
 	float LastWeaponSwitchTime = -1000.f;
 	FVector2D LastMoveInput = FVector2D::ZeroVector;
 
