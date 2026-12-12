@@ -35,14 +35,31 @@ enum class EMythCurrency : uint8
 	SparkPoints
 };
 
-/** Squad roles from the design doc: chaser, shooter, tank. */
+/**
+ * Squad roles from the design doc. The first three are the slice's base archetypes;
+ * the rest come from the other pantheons of the Woven Lands (see AI/MythBestiary.h).
+ */
 UENUM(BlueprintType)
 enum class EMythEnemyRole : uint8
 {
 	Chaser,
 	Shooter,
-	Tank
+	Tank,
+	Flyer,        // Greek: ash harpy, dives from the air
+	Caster,       // Egyptian: scarab priest, lobbing artillery and sand-stepping away
+	Summoner,     // Slavic: navka witch, raises the restless dead
+	Shieldbearer, // Norse: draugr with a tower shield, must be flanked or broken
+	Boss          // multi-phase bosses (their own classes)
 };
+
+namespace MythRoles
+{
+	/** Roles that compete for the director's ranged attack tokens. */
+	inline bool IsRanged(EMythEnemyRole Role)
+	{
+		return Role == EMythEnemyRole::Shooter || Role == EMythEnemyRole::Caster || Role == EMythEnemyRole::Summoner;
+	}
+}
 
 USTRUCT(BlueprintType)
 struct FMythCodexEntry

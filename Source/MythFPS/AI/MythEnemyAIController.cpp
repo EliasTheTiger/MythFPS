@@ -181,6 +181,24 @@ bool AMythEnemyAIController::HasNavigation() const
 	return NavSystem && NavSystem->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) != nullptr;
 }
 
+bool AMythEnemyAIController::UsesNavigation() const
+{
+	return HasNavigation() && !(Enemy.IsValid() && Enemy->UsesDirectSteering());
+}
+
+bool AMythEnemyAIController::TryBeginAttack(APawn* Victim)
+{
+	AMythEnemy* Self = Enemy.Get();
+	UMythCombatDirector* Director = UMythCombatDirector::Get(this);
+	if (!Self || !Victim || !Self->CanStartAttack() || !Director || !Director->RequestAttackToken(Self, Self->EnemyRole))
+	{
+		return false;
+	}
+	StopMoving();
+	Self->BeginAttack(Victim);
+	return true;
+}
+
 bool AMythEnemyAIController::HasLineOfSightTo(const AActor* Other) const
 {
 	if (!Other || !Enemy.IsValid())
@@ -200,7 +218,7 @@ void AMythEnemyAIController::MoveTowardLocation(const FVector& Destination, floa
 	bHasMoveGoal = true;
 
 	const float Now = GetWorld()->GetTimeSeconds();
-	if (HasNavigation() && Now >= NextRepathTime)
+	if (UsesNavigation() && Now >= NextRepathTime)
 	{
 		NextRepathTime = Now + 0.3f;
 		MoveToLocation(Destination, AcceptanceRadius, true, true, true, true);
@@ -236,11 +254,15 @@ void AMythEnemyAIController::Tick(float DeltaSeconds)
 	default: break;
 	}
 
-	// Direct steering fallback for levels without a navmesh (e.g. the generated test arena).
-	if (bHasMoveGoal && !HasNavigation())
+	// Direct steering fallback for levels without a navmesh (e.g. the generated test arena),
+	// and for flyers and bosses. Flyers also steer vertically.
+	if (bHasMoveGoal && !UsesNavigation())
 	{
 		FVector ToGoal = MoveGoal - Self->GetActorLocation();
-		ToGoal.Z = 0.f;
+		if (Self->GetCharacterMovement()->MovementMode != MOVE_Flying)
+		{
+			ToGoal.Z = 0.f;
+		}
 		if (ToGoal.Size() > MoveAcceptance)
 		{
 			Self->AddMovementInput(ToGoal.GetSafeNormal());
@@ -312,17 +334,23 @@ void AMythEnemyAIController::TickChase(float DeltaSeconds)
 		return;
 	}
 
-	const FVector SelfLocation = Self->GetActorLocation();
-	const FVector TargetLocation = bVisible ? Victim->GetActorLocation() : LastKnownTargetLocation;
-	const float Distance = FVector::Dist2D(SelfLocation, TargetLocation);
-	const FVector ToTarget = (TargetLocation - SelfLocation).GetSafeNormal2D();
-	const FVector Side = FVector::CrossProduct(ToTarget, FVector::UpVector);
-
 	if (Now >= NextStrafeFlipTime)
 	{
 		NextStrafeFlipTime = Now + FMath::FRandRange(1.2f, 2.8f);
 		StrafeSign = FMath::RandBool() ? 1.f : -1.f;
 	}
+
+	// Flyers, casters, summoners, shieldbearers and bosses run their own tactics.
+	if (Self->TickCombat(*this, Victim, bVisible, DeltaSeconds))
+	{
+		return;
+	}
+
+	const FVector SelfLocation = Self->GetActorLocation();
+	const FVector TargetLocation = bVisible ? Victim->GetActorLocation() : LastKnownTargetLocation;
+	const float Distance = FVector::Dist2D(SelfLocation, TargetLocation);
+	const FVector ToTarget = (TargetLocation - SelfLocation).GetSafeNormal2D();
+	const FVector Side = FVector::CrossProduct(ToTarget, FVector::UpVector);
 
 	UMythCombatDirector* Director = UMythCombatDirector::Get(this);
 	const bool bInRange = bVisible && Distance <= Self->AttackRange;

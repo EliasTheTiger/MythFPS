@@ -1,6 +1,7 @@
 ﻿#include "AI/MythEncounter.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEnemyAIController.h"
+#include "AI/MythBestiary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Core/MythFx.h"
 #include "Core/MythVisuals.h"
@@ -54,17 +55,8 @@ void AMythEncounter::SpawnNext()
 
 	AMythBurst::Spawn(GetWorld(), WorldTransform.GetLocation() - FVector(0.f, 0.f, 60.f), MythPalette::Ichor, 140.f, 0.5f, 30000.f);
 
-	AMythEnemy* Enemy = GetWorld()->SpawnActorDeferred<AMythEnemy>(AMythEnemy::StaticClass(), WorldTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
-	if (Enemy)
-	{
-		Enemy->EnemyRole = Spawn.Role;
-		Enemy->FinishSpawning(WorldTransform);
-		// Ambushers know exactly where the heroine is.
-		if (AMythEnemyAIController* AI = Cast<AMythEnemyAIController>(Enemy->GetController()))
-		{
-			AI->NotifyDamaged(UGameplayStatics::GetPlayerPawn(this, 0));
-		}
-	}
+	// Any archetype from the bestiary; ambushers know exactly where the heroine is.
+	MythBestiary::SpawnEnemy(GetWorld(), Spawn.Role, WorldTransform, true);
 
 	if (Spawns.IsValidIndex(NextSpawnIndex))
 	{

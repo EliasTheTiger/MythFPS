@@ -3,6 +3,7 @@
 #include "Core/MythVisuals.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEncounter.h"
+#include "AI/Bosses/MythBossArena.h"
 #include "Player/MythCharacter.h"
 #include "Player/MythPlayerController.h"
 #include "Progression/MythProgressionSubsystem.h"
@@ -127,6 +128,16 @@ void AMythGameMode::NotifyObjectiveEvent(FName EventId)
 FText AMythGameMode::GetObjectiveText() const
 {
 	const int32 Alive = GetAliveEnemyCount();
+	const AMythBossArena* BossArena = nullptr;
+	for (TActorIterator<AMythBossArena> It(GetWorld()); It; ++It)
+	{
+		BossArena = *It;
+		break;
+	}
+	if (BossArena && BossArena->GetState() == EMythBossArenaState::Fight)
+	{
+		return LOCTEXT("ObjBoss", "Одолейте Ушумгаля, Стража кедровых врат. Прыгайте через ударные волны, бейте в светящееся слабое место");
+	}
 	if (!HasObjectiveEvent(EventAltarActivated))
 	{
 		return FText::Format(LOCTEXT("ObjAltar", "Пробейтесь к алтарю павшего бога в глубине святилища  ·  врагов рядом: {0}"), Alive);
@@ -138,6 +149,10 @@ FText AMythGameMode::GetObjectiveText() const
 	if (!HasObjectiveEvent(EventSecretFound))
 	{
 		return LOCTEXT("ObjSecret", "Найдите тайник за бронзовой печатью (расплавьте её Кузнечным жаром, Q)");
+	}
+	if (BossArena && BossArena->GetState() == EMythBossArenaState::Open)
+	{
+		return LOCTEXT("ObjBossPortal", "В храме горит портал Кедровых врат: за ним ждёт страж (испытание для сильных)");
 	}
 	return LOCTEXT("ObjDone", "Срез пройден. Исследуйте руины, прокачайтесь (Tab) или начните заново");
 }
