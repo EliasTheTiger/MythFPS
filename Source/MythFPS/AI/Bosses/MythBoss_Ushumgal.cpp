@@ -73,10 +73,10 @@ void AMythBoss_Ushumgal::ApplyRoleDefaults()
 	}
 }
 
-UStaticMeshComponent* AMythBoss_Ushumgal::AddPrimitivePart(UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color)
+UStaticMeshComponent* AMythBoss_Ushumgal::AddPrimitivePart(UStaticMesh* InMesh, const FVector& Location, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color)
 {
 	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
-	Part->SetStaticMesh(Mesh);
+	Part->SetStaticMesh(InMesh);
 	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Part->SetGenerateOverlapEvents(false);
 	Part->SetupAttachment(GetCapsuleComponent());
@@ -412,15 +412,15 @@ void AMythBoss_Ushumgal::DoGeysers(AActor* Target)
 void AMythBoss_Ushumgal::DoSummon()
 {
 	// Phase 2: forest guardians claw out of the ground. Phase 3: harpies dive from the sky.
-	const EMythEnemyRole Role = Phase >= 3 ? EMythEnemyRole::Flyer : EMythEnemyRole::Chaser;
+	const EMythEnemyRole SpawnRole = Phase >= 3 ? EMythEnemyRole::Flyer : EMythEnemyRole::Chaser;
 	AMythBurst::Spawn(GetWorld(), GetActorLocation(), MythPalette::Ichor, 300.f, 0.5f, 40000.f);
 	for (int32 Index = 0; Index < 2; ++Index)
 	{
 		const float Edge = ArenaRadius > 0.f ? ArenaRadius * 0.6f : 800.f;
 		const FVector Ground = RandomFloorPoint(Edge);
-		const FVector Location = Ground + FVector(0.f, 0.f, Role == EMythEnemyRole::Flyer ? 420.f : 110.f);
+		const FVector Location = Ground + FVector(0.f, 0.f, SpawnRole == EMythEnemyRole::Flyer ? 420.f : 110.f);
 		AMythBurst::Spawn(GetWorld(), Ground, MythPalette::Ichor, 140.f, 0.5f, 30000.f);
-		if (AMythEnemy* Add = MythBestiary::SpawnEnemy(GetWorld(), Role, FTransform(Location), true, this))
+		if (AMythEnemy* Add = MythBestiary::SpawnEnemy(GetWorld(), SpawnRole, FTransform(Location), true, this))
 		{
 			// The boss pays out the reward; its summons are worth little.
 			Add->ExperienceReward = 5;

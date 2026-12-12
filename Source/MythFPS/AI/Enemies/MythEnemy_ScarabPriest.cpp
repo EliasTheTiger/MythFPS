@@ -16,9 +16,9 @@
 
 namespace
 {
-	const FLinearColor SunGold(1.0f, 0.62f, 0.12f);
-	const FLinearColor Linen(0.62f, 0.55f, 0.42f);
-	const FLinearColor Lapis(0.06f, 0.12f, 0.45f);
+	const FLinearColor ScarabSunGold(1.0f, 0.62f, 0.12f);
+	const FLinearColor ScarabLinen(0.62f, 0.55f, 0.42f);
+	const FLinearColor ScarabLapis(0.06f, 0.12f, 0.45f);
 }
 
 AMythEnemy_ScarabPriest::AMythEnemy_ScarabPriest()
@@ -52,13 +52,13 @@ void AMythEnemy_ScarabPriest::ApplyRoleDefaults()
 	WeakPoint->SetStaticMesh(Sphere);
 	WeakPoint->SetRelativeLocation(FVector(16.f, 0.f, 80.f));
 	WeakPoint->SetRelativeScale3D(FVector(0.15f, 0.2f, 0.12f));
-	WeakPointGlow->SetLightColor(SunGold);
+	WeakPointGlow->SetLightColor(ScarabSunGold);
 
-	HeadColor = Linen * 0.8f;
-	FinishRoleDefaults(Linen);
+	HeadColor = ScarabLinen * 0.8f;
+	FinishRoleDefaults(ScarabLinen);
 	if (GetWorld() && GetWorld()->IsGameWorld())
 	{
-		MythVisuals::Tint(WeakPoint, SunGold * 5.f);
+		MythVisuals::Tint(WeakPoint, ScarabSunGold * 5.f);
 	}
 }
 
@@ -74,15 +74,15 @@ void AMythEnemy_ScarabPriest::BuildRoleLook()
 	AttachToBone(WeakPoint, TEXT("head"), FVector(13.f, 0.f, 12.f), FRotator::ZeroRotator, FVector(0.1f, 0.14f, 0.08f));
 
 	// Striped headdress falling to the shoulders, a broad lapis collar, linen kilt and a staff.
-	AddDecoration(Cylinder, TEXT("head"), FVector(-2.f, 0.f, 8.f), FRotator::ZeroRotator, FVector(26.f, 30.f, 20.f), EMythSurface::Plain, SunGold * 0.6f);
-	AddDecoration(Cube, TEXT("head"), FVector(-4.f, 13.f, -10.f), FRotator(0.f, 0.f, 8.f), FVector(10.f, 4.f, 30.f), EMythSurface::Plain, Lapis);
-	AddDecoration(Cube, TEXT("head"), FVector(-4.f, -13.f, -10.f), FRotator(0.f, 0.f, -8.f), FVector(10.f, 4.f, 30.f), EMythSurface::Plain, Lapis);
-	AddDecoration(Cylinder, TEXT("spine_05"), FVector(2.f, 0.f, 6.f), FRotator::ZeroRotator, FVector(42.f, 46.f, 6.f), EMythSurface::Bronze, SunGold * 0.7f);
-	AddDecoration(Cylinder, TEXT("spine_05"), FVector(2.f, 0.f, 3.f), FRotator::ZeroRotator, FVector(44.f, 48.f, 3.f), EMythSurface::Plain, Lapis);
-	AddDecoration(Cone, TEXT("pelvis"), FVector(0.f, 0.f, -24.f), FRotator(180.f, 0.f, 0.f), FVector(44.f, 44.f, 60.f), EMythSurface::Leather, Linen);
+	AddDecoration(Cylinder, TEXT("head"), FVector(-2.f, 0.f, 8.f), FRotator::ZeroRotator, FVector(26.f, 30.f, 20.f), EMythSurface::Plain, ScarabSunGold * 0.6f);
+	AddDecoration(Cube, TEXT("head"), FVector(-4.f, 13.f, -10.f), FRotator(0.f, 0.f, 8.f), FVector(10.f, 4.f, 30.f), EMythSurface::Plain, ScarabLapis);
+	AddDecoration(Cube, TEXT("head"), FVector(-4.f, -13.f, -10.f), FRotator(0.f, 0.f, -8.f), FVector(10.f, 4.f, 30.f), EMythSurface::Plain, ScarabLapis);
+	AddDecoration(Cylinder, TEXT("spine_05"), FVector(2.f, 0.f, 6.f), FRotator::ZeroRotator, FVector(42.f, 46.f, 6.f), EMythSurface::Bronze, ScarabSunGold * 0.7f);
+	AddDecoration(Cylinder, TEXT("spine_05"), FVector(2.f, 0.f, 3.f), FRotator::ZeroRotator, FVector(44.f, 48.f, 3.f), EMythSurface::Plain, ScarabLapis);
+	AddDecoration(Cone, TEXT("pelvis"), FVector(0.f, 0.f, -24.f), FRotator(180.f, 0.f, 0.f), FVector(44.f, 44.f, 60.f), EMythSurface::Leather, ScarabLinen);
 	AddDecoration(Cylinder, TEXT("hand_r"), FVector(0.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(4.f, 4.f, 170.f), EMythSurface::Wood, MythPalette::Wood);
-	AddDecoration(Sphere, TEXT("hand_r"), FVector(0.f, 0.f, 90.f), FRotator::ZeroRotator, FVector(14.f), EMythSurface::Glow, SunGold * 4.f); // sun disc on the staff
-	ApplySkin(EMythSurface::Flesh, Linen * 0.7f, SunGold * 0.4f);
+	AddDecoration(Sphere, TEXT("hand_r"), FVector(0.f, 0.f, 90.f), FRotator::ZeroRotator, FVector(14.f), EMythSurface::Glow, ScarabSunGold * 4.f); // sun disc on the staff
+	ApplySkin(EMythSurface::Flesh, ScarabLinen * 0.7f, ScarabSunGold * 0.4f);
 }
 
 bool AMythEnemy_ScarabPriest::TrySandStep(const FVector& AwayFrom)
@@ -114,8 +114,8 @@ bool AMythEnemy_ScarabPriest::TrySandStep(const FVector& AwayFrom)
 		const FVector Destination = Ground.ImpactPoint + FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 5.f);
 		if (TeleportTo(Destination, GetActorRotation()))
 		{
-			AMythBurst::Spawn(GetWorld(), Start, Linen, 120.f, 0.4f, 6000.f);
-			AMythBurst::Spawn(GetWorld(), Destination, Linen, 120.f, 0.4f, 6000.f);
+			AMythBurst::Spawn(GetWorld(), Start, ScarabLinen, 120.f, 0.4f, 6000.f);
+			AMythBurst::Spawn(GetWorld(), Destination, ScarabLinen, 120.f, 0.4f, 6000.f);
 			LastBlinkTime = Now;
 			return true;
 		}
@@ -187,7 +187,7 @@ void AMythEnemy_ScarabPriest::LaunchOrb(const FVector& Muzzle, const FVector& Ta
 		Orb->ExplosionRadius = OrbBlastRadius;
 		Orb->ExplosionDamage = AttackDamage;
 		Orb->SelfDamageScale = 0.f;
-		Orb->SetVisual(SunGold, FVector(0.22f));
+		Orb->SetVisual(ScarabSunGold, FVector(0.22f));
 		Orb->Launch(Velocity.GetSafeNormal(), Velocity.Size(), 1.f);
 	}
 }
@@ -215,7 +215,7 @@ void AMythEnemy_ScarabPriest::ExecuteAttack()
 		LaunchOrb(Muzzle, Predicted + Side * 380.f);
 		LaunchOrb(Muzzle, Predicted - Side * 380.f);
 	}
-	AMythBurst::Spawn(GetWorld(), Muzzle, SunGold, 40.f, 0.2f, 6000.f);
+	AMythBurst::Spawn(GetWorld(), Muzzle, ScarabSunGold, 40.f, 0.2f, 6000.f);
 	GetWorldTimerManager().SetTimer(AttackTimer, this, &AMythEnemy_ScarabPriest::FinishAttack, AttackRecovery, false);
 }
 

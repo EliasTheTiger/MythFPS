@@ -458,9 +458,9 @@ FMythEncounterSpawn AMythRegionBuilder::MakeSpawn(EMythEnemyRole Role, const FVe
 	return Spawn;
 }
 
-void AMythRegionBuilder::AddPatrol(FName RegionId, EMythEnemyRole Role, const FVector& Location, float Yaw)
+void AMythRegionBuilder::AddPatrol(FName RegionId, EMythEnemyRole InRole, const FVector& Location, float Yaw)
 {
-	PendingPatrols.FindOrAdd(RegionId).Add(MakeSpawn(Role, Location, Yaw));
+	PendingPatrols.FindOrAdd(RegionId).Add(MakeSpawn(InRole, Location, Yaw));
 }
 
 void AMythRegionBuilder::AddAmbush(FName EventId, const TArray<FMythEncounterSpawn>& Spawns)

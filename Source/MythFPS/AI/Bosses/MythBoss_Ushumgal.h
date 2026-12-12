@@ -67,7 +67,7 @@ protected:
 	void EndMoveWithRecovery(float Recovery);
 	void PlaceWeakPointForPhase(int32 ForPhase);
 	int32 CountLivingAdds();
-	UStaticMeshComponent* AddPrimitivePart(UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color);
+	UStaticMeshComponent* AddPrimitivePart(UStaticMesh* InMesh, const FVector& Location, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color);
 
 	EUshumgalMove CurrentMove = EUshumgalMove::None;
 	float NextChargeTime = 0.f;

@@ -113,63 +113,63 @@ UMythInputConfig* UMythInputConfig::CreateDefault(UObject* Outer, const TMap<FNa
 UInputMappingContext* UMythInputConfig::BuildContext(const TMap<FName, FKey>* KeyOverrides)
 {
 	static int32 ContextSerial = 0;
-	UInputMappingContext* Context = NewObject<UInputMappingContext>(this, FName(*FString::Printf(TEXT("IMC_MythDefault_%d"), ContextSerial++)));
+	UInputMappingContext* Ctx = NewObject<UInputMappingContext>(this, FName(*FString::Printf(TEXT("IMC_MythDefault_%d"), ContextSerial++)));
 	auto Key = [KeyOverrides](const TCHAR* ActionId) { return ResolveKey(FName(ActionId), KeyOverrides); };
 
 	// Movement: WASD (rebindable) -> 2D vector (X = right, Y = forward).
-	MapSwizzled(Context, this, Move, Key(TEXT("MoveForward")), true, false);
-	MapSwizzled(Context, this, Move, Key(TEXT("MoveBack")), true, true);
-	MapSwizzled(Context, this, Move, Key(TEXT("MoveLeft")), false, true);
-	MapSwizzled(Context, this, Move, Key(TEXT("MoveRight")), false, false);
-	MapWithDeadZone(Context, this, Move, EKeys::Gamepad_Left2D);
+	MapSwizzled(Ctx, this, Move, Key(TEXT("MoveForward")), true, false);
+	MapSwizzled(Ctx, this, Move, Key(TEXT("MoveBack")), true, true);
+	MapSwizzled(Ctx, this, Move, Key(TEXT("MoveLeft")), false, true);
+	MapSwizzled(Ctx, this, Move, Key(TEXT("MoveRight")), false, false);
+	MapWithDeadZone(Ctx, this, Move, EKeys::Gamepad_Left2D);
 
-	Context->MapKey(Look, EKeys::Mouse2D);
-	MapWithDeadZone(Context, this, LookGamepad, EKeys::Gamepad_Right2D);
+	Ctx->MapKey(Look, EKeys::Mouse2D);
+	MapWithDeadZone(Ctx, this, LookGamepad, EKeys::Gamepad_Right2D);
 
-	Context->MapKey(Jump, Key(TEXT("Jump")));
-	Context->MapKey(Jump, EKeys::Gamepad_FaceButton_Bottom);
+	Ctx->MapKey(Jump, Key(TEXT("Jump")));
+	Ctx->MapKey(Jump, EKeys::Gamepad_FaceButton_Bottom);
 
-	Context->MapKey(Sprint, Key(TEXT("Sprint")));
-	Context->MapKey(Sprint, EKeys::Gamepad_LeftThumbstick);
+	Ctx->MapKey(Sprint, Key(TEXT("Sprint")));
+	Ctx->MapKey(Sprint, EKeys::Gamepad_LeftThumbstick);
 
 	const FKey CrouchKey = Key(TEXT("Crouch"));
-	Context->MapKey(Crouch, CrouchKey);
+	Ctx->MapKey(Crouch, CrouchKey);
 	if (CrouchKey != EKeys::C)
 	{
-		Context->MapKey(Crouch, EKeys::C);  // fixed secondary key
+		Ctx->MapKey(Crouch, EKeys::C);  // fixed secondary key
 	}
-	Context->MapKey(Crouch, EKeys::Gamepad_FaceButton_Right);
+	Ctx->MapKey(Crouch, EKeys::Gamepad_FaceButton_Right);
 
-	Context->MapKey(Dash, Key(TEXT("Dash")));
-	Context->MapKey(Dash, EKeys::Gamepad_RightShoulder);
+	Ctx->MapKey(Dash, Key(TEXT("Dash")));
+	Ctx->MapKey(Dash, EKeys::Gamepad_RightShoulder);
 
-	Context->MapKey(Fire, Key(TEXT("Fire")));
-	Context->MapKey(Fire, EKeys::Gamepad_RightTrigger);
+	Ctx->MapKey(Fire, Key(TEXT("Fire")));
+	Ctx->MapKey(Fire, EKeys::Gamepad_RightTrigger);
 
-	Context->MapKey(AltFire, Key(TEXT("AltFire")));
-	Context->MapKey(AltFire, EKeys::Gamepad_LeftTrigger);
+	Ctx->MapKey(AltFire, Key(TEXT("AltFire")));
+	Ctx->MapKey(AltFire, EKeys::Gamepad_LeftTrigger);
 
-	Context->MapKey(Reload, Key(TEXT("Reload")));
-	Context->MapKey(Reload, EKeys::Gamepad_FaceButton_Left);
+	Ctx->MapKey(Reload, Key(TEXT("Reload")));
+	Ctx->MapKey(Reload, EKeys::Gamepad_FaceButton_Left);
 
-	Context->MapKey(Interact, Key(TEXT("Interact")));
-	Context->MapKey(Interact, EKeys::Gamepad_FaceButton_Top);
+	Ctx->MapKey(Interact, Key(TEXT("Interact")));
+	Ctx->MapKey(Interact, EKeys::Gamepad_FaceButton_Top);
 
-	Context->MapKey(Power, Key(TEXT("Power")));
-	Context->MapKey(Power, EKeys::Gamepad_LeftShoulder);
+	Ctx->MapKey(Power, Key(TEXT("Power")));
+	Ctx->MapKey(Power, EKeys::Gamepad_LeftShoulder);
 
-	Context->MapKey(NextWeapon, EKeys::MouseWheelAxis);
-	Context->MapKey(NextWeapon, EKeys::Gamepad_DPad_Right);
+	Ctx->MapKey(NextWeapon, EKeys::MouseWheelAxis);
+	Ctx->MapKey(NextWeapon, EKeys::Gamepad_DPad_Right);
 
 	// Menus (pause: Esc / P / Menu, progression: Tab / View) are polled by AMythPlayerController,
 	// because Enhanced Input actions do not fire while the game is paused.
 
-	Context->MapKey(Slot1, EKeys::One);
-	Context->MapKey(Slot2, EKeys::Two);
-	Context->MapKey(Slot3, EKeys::Three);
-	Context->MapKey(Slot4, EKeys::Four);
+	Ctx->MapKey(Slot1, EKeys::One);
+	Ctx->MapKey(Slot2, EKeys::Two);
+	Ctx->MapKey(Slot3, EKeys::Three);
+	Ctx->MapKey(Slot4, EKeys::Four);
 
-	return Context;
+	return Ctx;
 }
 
 #undef LOCTEXT_NAMESPACE

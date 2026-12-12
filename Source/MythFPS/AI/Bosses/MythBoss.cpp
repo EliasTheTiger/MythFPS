@@ -4,6 +4,7 @@
 #include "Core/MythFx.h"
 #include "Core/MythVisuals.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"

@@ -647,13 +647,13 @@ UStaticMeshComponent* AMythEnemy::AddDecoration(UStaticMesh* InMesh, FName Bone,
 
 UStaticMeshComponent* AMythEnemy::AddArtPart(const TCHAR* ArtName, FName Bone, const FVector& Offset, const FRotator& Rotation, float Scale, EMythSurface Surface, const FLinearColor& Color)
 {
-	UStaticMesh* Mesh = MythVisuals::ArtMesh(ArtName);
-	if (!Mesh)
+	UStaticMesh* ArtAsset = MythVisuals::ArtMesh(ArtName);
+	if (!ArtAsset)
 	{
 		return nullptr;
 	}
 	// AddDecoration expects a size relative to a 100 cm primitive: pass the scale through it.
-	return AddDecoration(Mesh, Bone, Offset, Rotation, FVector(Scale * 100.f), Surface, Color);
+	return AddDecoration(ArtAsset, Bone, Offset, Rotation, FVector(Scale * 100.f), Surface, Color);
 }
 
 void AMythEnemy::BuildRoleLook()

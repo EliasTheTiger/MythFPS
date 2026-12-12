@@ -71,7 +71,7 @@ protected:
 	void SpawnPressurePlate(const FVector& Location, AMythSecretDoor* Door, const FVector2D& Size, const FText& Message);
 
 	/** Patrol spawned the first time the heroine enters the region this session. */
-	void AddPatrol(FName RegionId, EMythEnemyRole Role, const FVector& Location, float Yaw);
+	void AddPatrol(FName RegionId, EMythEnemyRole InRole, const FVector& Location, float Yaw);
 	/** Wave that bursts out of the ground on an objective event. */
 	void AddAmbush(FName EventId, const TArray<FMythEncounterSpawn>& Spawns);
 	static FMythEncounterSpawn MakeSpawn(EMythEnemyRole Role, const FVector& Location, float Yaw);

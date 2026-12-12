@@ -1482,10 +1482,10 @@ void AMythHUD::DrawRelicsTab()
 		{
 			DrawMenuParagraph(Relic.Name.ToString(), X + 18.f, Y + 12.f, W - 30.f, MythMenuColors::Text, 1.05f);
 			DrawMenuText(Pantheon.Pantheon.ToString(), X + 18.f, Y + H - 56.f, Pantheon.Color, 0.85f);
-			FString Tags;
-			if (bEquipped) { Tags = LOCTEXT("TagWorn", "надета").ToString(); }
-			if (Relic.bCursed) { Tags += (Tags.IsEmpty() ? TEXT("") : TEXT("  ·  ")) + LOCTEXT("TagCursed", "с изъяном").ToString(); }
-			DrawMenuText(Tags, X + 18.f, Y + H - 30.f, bEquipped ? MythMenuColors::Relic : MythMenuColors::Denied, 0.85f);
+			FString TagLine;
+			if (bEquipped) { TagLine = LOCTEXT("TagWorn", "надета").ToString(); }
+			if (Relic.bCursed) { TagLine += (TagLine.IsEmpty() ? TEXT("") : TEXT("  ·  ")) + LOCTEXT("TagCursed", "с изъяном").ToString(); }
+			DrawMenuText(TagLine, X + 18.f, Y + H - 30.f, bEquipped ? MythMenuColors::Relic : MythMenuColors::Denied, 0.85f);
 		}
 		else
 		{
