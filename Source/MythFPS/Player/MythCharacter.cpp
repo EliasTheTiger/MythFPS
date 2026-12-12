@@ -759,7 +759,7 @@ float AMythCharacter::TakeDamage(float DamageAmount, const FDamageEvent& DamageE
 	if (bFromOthers && Now < DashInvulnerableUntil)
 	{
 		// Only a real attack counts as a perfect dodge (not a dash through burning grass).
-		const APawn* Attacker = EventInstigator ? EventInstigator->GetPawn() : (DamageCauser ? DamageCauser->GetInstigator() : nullptr);
+		const APawn* Attacker = EventInstigator ? static_cast<const APawn*>(EventInstigator->GetPawn()) : (DamageCauser ? static_cast<const APawn*>(DamageCauser->GetInstigator()) : nullptr);
 		const bool bFromEnemy = Cast<AMythEnemy>(Attacker) != nullptr || Cast<AMythEnemy>(DamageCauser) != nullptr;
 		if (bPerfectDodgeArmed && bFromEnemy)
 		{
