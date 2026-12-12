@@ -131,6 +131,14 @@ public:
 	UFUNCTION(Exec)
 	void MythTeleport(float X, float Y, float Z, float Yaw);
 
+	/** Console: equip weapon slot (1 sling, 2 gastraphetes), as the number keys do. */
+	UFUNCTION(Exec)
+	void MythWeapon(int32 Slot);
+
+	/** Console: take a HighResShot after Delay seconds (lets -ExecCmds captures settle first). */
+	UFUNCTION(Exec)
+	void MythCapture(float Delay, int32 Width, int32 Height);
+
 protected:
 	virtual void BeginPlay() override;
 

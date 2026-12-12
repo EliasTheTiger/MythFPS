@@ -239,7 +239,10 @@ void AMythArenaBuilder::BuildLighting()
 		{
 			SkyLight->SetMobility(EComponentMobility::Movable);
 			SkyLight->SetIntensity(1.f);
-			SkyLight->RecaptureSky();
+			// Real-time capture of the sky atmosphere: follows the moving sun every frame
+			// without the hitch of a full RecaptureSky().
+			SkyLight->bRealTimeCapture = true;
+			SkyLight->MarkRenderStateDirty();
 		}
 	}
 
