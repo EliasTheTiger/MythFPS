@@ -78,11 +78,41 @@ def import_textures():
     log("imported %d textures" % len(files))
 
 
+def prepare_obj(src, out_dir):
+    """Write an import-ready copy of a Z-up/X-forward/Y-right OBJ.
+    UE 5.9's Interchange OBJ translator converts from right-handed space by negating Y
+    (it keeps faces outward), so left and right came out swapped: pre-mirror Y and reverse
+    the winding to cancel it. Groups (g/o) are dropped so every file becomes one mesh
+    instead of one asset per part."""
+    out = []
+    with open(src) as fh:
+        for line in fh:
+            t = line.split()
+            if not t:
+                continue
+            if t[0] in ("v", "vn"):
+                x, y, z = map(float, t[1:4])
+                out.append("%s %.5f %.5f %.5f\n" % (t[0], x, -y, z))
+            elif t[0] == "f":
+                out.append("f " + " ".join([t[1]] + t[2:][::-1]) + "\n")
+            elif t[0] in ("g", "o", "s", "mtllib", "usemtl"):
+                continue
+            else:
+                out.append(line)
+    dst = os.path.join(out_dir, os.path.basename(src))
+    with open(dst, "w") as fh:
+        fh.writelines(out)
+    return dst
+
+
 def import_meshes(folder, dest, complex_collision=()):
     files = sorted(glob.glob(os.path.join(folder, "*.obj")))
     if not files:
         return []
-    import_files(files, dest)
+    staging = os.path.join(PROJECT, "Saved", "ArtImport", os.path.basename(os.path.normpath(folder)))
+    if not os.path.isdir(staging):
+        os.makedirs(staging)
+    import_files([prepare_obj(f, staging) for f in files], dest)
     names = []
     for f in files:
         name = os.path.splitext(os.path.basename(f))[0]
@@ -104,8 +134,9 @@ def import_meshes(folder, dest, complex_collision=()):
             except Exception as exc:
                 warn("collision for %s: %s" % (name, exc))
         EAL.save_loaded_asset(mesh)
-        bounds = mesh.get_bounding_box()
-        log("mesh %s bounds %s .. %s" % (name, bounds.min, bounds.max))
+        b = mesh.get_bounding_box()
+        log("mesh %s bounds (%.1f, %.1f, %.1f) .. (%.1f, %.1f, %.1f)" % (
+            name, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z))
         names.append(name)
     return names
 
@@ -214,7 +245,7 @@ def make_textured_master():
     tex_d = g.texture("BaseTexture", T("D"), unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
     tex_n = g.texture("NormalTexture", T("N"), unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
     tex_orm = g.texture("ORMTexture", T("ORM"), unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-    tex_e = g.texture("EmissiveTexture", EAL.load_asset(TEX_ROOT + "/T_Black_E"), unreal.MaterialSamplerType.SAMPLERTYPE_GRAYSCALE)
+    tex_e = g.texture("EmissiveTexture", EAL.load_asset(TEX_ROOT + "/T_Black_E"), unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
     tint = g.vector("Color", (1, 1, 1))
     tile = g.scalar("TileSize", 300.0)
     rough_scale = g.scalar("RoughnessScale", 1.0)
@@ -237,7 +268,8 @@ def make_textured_master():
     uv_z = g.append(g.mask(p, r=True), g.mask(p, g=True))   # XY plane
     nrm = g.node(unreal.MaterialExpressionVertexNormalWS, -2200)
     absn = g.unary(unreal.MaterialExpressionAbs, nrm)
-    w = g.binary(unreal.MaterialExpressionPower, absn, 6.0)
+    w = g.node(unreal.MaterialExpressionPower, const_exponent=6.0)  # 5.9 pins: Base, Exponent
+    g.link(absn, w, "Base")
     wsum = g.add(g.add(g.mask(w, r=True), g.mask(w, g=True)), g.mask(w, b=True))
     w = g.div(w, wsum)
     weights = (g.mask(w, r=True), g.mask(w, g=True), g.mask(w, b=True))
@@ -245,7 +277,7 @@ def make_textured_master():
 
     base, _ = triplanar(g, tex_d, uvs, weights, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
     orm, _ = triplanar(g, tex_orm, uvs, weights, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-    emis, _ = triplanar(g, tex_e, uvs, weights, unreal.MaterialSamplerType.SAMPLERTYPE_GRAYSCALE)
+    emis, _ = triplanar(g, tex_e, uvs, weights, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
 
     # Normals: swizzle each projection's tangent normal into world space, then blend.
     nsamp = [g.sample(tex_n, uv, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL) for uv in uvs]
@@ -306,10 +338,10 @@ SURFACE_PARAMS = {
     # tile size (cm per texture repeat), roughness, metallic, emissive strength, normal strength
     "Marble": dict(TileSize=260.0, NormalStrength=0.8),
     "Ashlar": dict(TileSize=320.0, NormalStrength=1.2),
-    "Rock": dict(TileSize=600.0, NormalStrength=1.3),
+    "Rock": dict(TileSize=380.0, NormalStrength=1.6),
     "Paving": dict(TileSize=380.0, NormalStrength=1.2),
     "Ground": dict(TileSize=450.0, NormalStrength=1.1),
-    "Bronze": dict(TileSize=90.0, NormalStrength=0.8),
+    "Bronze": dict(TileSize=240.0, NormalStrength=0.6),
     "Basalt": dict(TileSize=350.0, NormalStrength=1.2, EmissiveStrength=12.0, PulseSpeed=1.3),
     "Wood": dict(TileSize=150.0, NormalStrength=1.0),
     "Leather": dict(TileSize=40.0, NormalStrength=1.0),
@@ -327,7 +359,8 @@ def make_instances(master):
             tex = EAL.load_asset("%s/T_%s_%s" % (TEX_ROOT, name, suffix))
             if tex:
                 MEL.set_material_instance_texture_parameter_value(mi, slot, tex)
-        e = EAL.load_asset("%s/T_%s_E" % (TEX_ROOT, name)) or EAL.load_asset(TEX_ROOT + "/T_Black_E")
+        e_path = "%s/T_%s_E" % (TEX_ROOT, name)
+        e = EAL.load_asset(e_path if EAL.does_asset_exist(e_path) else TEX_ROOT + "/T_Black_E")
         MEL.set_material_instance_texture_parameter_value(mi, "EmissiveTexture", e)
         for k, v in SURFACE_PARAMS.get(name, {}).items():
             MEL.set_material_instance_scalar_parameter_value(mi, k, v)
