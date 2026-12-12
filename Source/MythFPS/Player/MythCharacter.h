@@ -31,6 +31,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 	virtual void NotifyControllerChanged() override;
+	virtual void Landed(const FHitResult& Hit) override;
 
 	// --- Accessors for weapons, powers and HUD ---
 	UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }
@@ -210,6 +211,9 @@ private:
 	FVector LastDamageSource = FVector::ZeroVector;
 
 	float BobPhase = 0.f;
+	void PlayFootstep(float SpeedAlpha);
+	/** Fastest downward speed of the current fall (landing sound). */
+	float FallSpeed = 0.f;
 	FVector CameraBaseLocation = FVector::ZeroVector;
 	FVector WeaponAnchorBaseLocation = FVector::ZeroVector;
 	FRotator LastControlRotation = FRotator::ZeroRotator;

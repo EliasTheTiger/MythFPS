@@ -90,6 +90,12 @@ public:
 	/** Movement direction for direct steering when no navmesh exists. */
 	FVector GetHeadLocation() const;
 
+	/** Creature voice <VoiceSet><Kind> (Alert, Attack, Pain, Death) from the head, rate-limited. */
+	void PlayVoice(const TCHAR* Kind, float Chance = 1.f);
+
+	/** Voice set of this creature (Tools/gen/audio_voice.py): Ghoul, Harpy, Draugr, Navka, Scarab, Ushumgal. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Sound") FName VoiceSet = TEXT("Ghoul");
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
@@ -156,5 +162,6 @@ protected:
 	float LastAttackEndTime = -1000.f;
 	float StaggerUntil = -1000.f;
 	float AttackStartTime = 0.f;
+	float LastVoiceTime = -100.f;
 	FTimerHandle AttackTimer;
 };

@@ -11,6 +11,7 @@
 #include "Components/PointLightComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythExplorationObjects"
 
@@ -125,6 +126,7 @@ void AMythPointOfInterest::Discover(APawn* Discoverer)
 		Progression->MarkInteractableUsed(PersistentId);
 	}
 	AMythBurst::Spawn(GetWorld(), GetActorLocation() + FVector(0.f, 0.f, 150.f), BeaconColor, 180.f, 0.6f, 30000.f);
+	UMythAudioSubsystem::Play2D(this, TEXT("Discovery"));
 	MythExploreObjects::SendObjectiveEvent(this, PersistentId);
 }
 
@@ -211,6 +213,7 @@ void AMythGodShard::HandleOverlap(UPrimitiveComponent* OverlappedComponent, AAct
 		Exploration->NotifyShardCollected();
 	}
 	AMythBurst::Spawn(GetWorld(), Pivot->GetComponentLocation(), MythPalette::DivineGold, 160.f, 0.6f, 50000.f);
+	UMythAudioSubsystem::Play2D(this, TEXT("LevelUp"));
 	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
 	SetActorTickEnabled(false);
@@ -222,6 +225,7 @@ void AMythGodShard::HandleOverlap(UPrimitiveComponent* OverlappedComponent, AAct
 
 AMythZoneGate::AMythZoneGate()
 {
+	InteractSound = TEXT("Altar");
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickInterval = 0.f;
 	bSingleUse = false;
@@ -424,6 +428,7 @@ void AMythSecretDoor::Open(bool bInstant)
 		return;
 	}
 	AMythBurst::Spawn(GetWorld(), GetActorLocation() + FVector(0.f, 0.f, 40.f), FLinearColor(0.5f, 0.45f, 0.38f), 220.f, 1.2f, 0.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("Altar"), GetActorLocation());
 	MythExploreObjects::SendObjectiveEvent(this, ObjectiveEvent);
 	SetActorTickEnabled(true);
 }
@@ -567,6 +572,7 @@ float AMythRuneStone::TakeDamage(float DamageAmount, const FDamageEvent& DamageE
 	if (!bWasLit)
 	{
 		AMythBurst::Spawn(GetWorld(), Glyph->GetComponentLocation(), RuneColor, 90.f, 0.35f, 15000.f);
+		UMythAudioSubsystem::PlayAt(this, TEXT("Pickup"), Glyph->GetComponentLocation(), 0.8f, 0.8f);
 	}
 	if (Puzzle)
 	{
@@ -679,6 +685,7 @@ void AMythRunePuzzle::Solve(bool bInstant)
 			Progression->AddExperience(35);
 			Progression->Toast(SolvedMessage, MythPalette::DivineGold);
 		}
+		UMythAudioSubsystem::Play2D(this, TEXT("Discovery"));
 	}
 }
 
@@ -745,6 +752,7 @@ void AMythCrackedWall::HandleBroken(UMythHealthComponent* HealthComponent, ACont
 		Progression->Toast(LOCTEXT("CrackedOpen", "Кладка обрушилась. За ней тайник"), FLinearColor(0.9f, 0.85f, 0.7f));
 	}
 	AMythBurst::Spawn(World, GetActorLocation(), FLinearColor(0.55f, 0.5f, 0.42f), 280.f, 1.0f, 0.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("BreakStone"), GetActorLocation());
 
 	// Rubble: a handful of physics blocks thrown out of the wall.
 	const FVector Center = GetActorLocation();

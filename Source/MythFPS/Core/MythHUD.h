@@ -118,6 +118,9 @@ private:
 	bool bFocusedItemHorizontal = false;
 	bool bFocusedItemFound = false;
 	bool bMenuInputUsed = false;
+	/** Focus the last hover tick was played for. */
+	int32 LastSoundFocus = INDEX_NONE;
+	uint8 LastSoundScreen = 0;
 	/** Draw without interaction (the screen under a confirmation dialog). */
 	bool bMenuPassive = false;
 	float MenuScale = 1.f;

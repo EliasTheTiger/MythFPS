@@ -3,6 +3,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
+#include "Components/AudioComponent.h"
 
 AMythTracer::AMythTracer()
 {
@@ -152,6 +154,21 @@ void AMythFlame::BeginPlay()
 		MythVisuals::Paint(Tongues[Index], EMythSurface::Glow, Colors[Index]);
 	}
 	Light->SetAttenuationRadius(Size * 8.f);
+	Sound = UMythAudioSubsystem::PlayAttached(this, TEXT("FireLoop"), Root, FMath::Clamp(Size / 80.f, 0.5f, 1.3f), 0.6f);
+}
+
+void AMythFlame::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (Sound)
+	{
+		Sound->Stop();
+		Sound = nullptr;
+		if (UMythAudioSubsystem* Audio = UMythAudioSubsystem::Get(this))
+		{
+			Audio->ReleaseFireLoop();
+		}
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void AMythFlame::Extinguish(float FadeTime)
@@ -160,6 +177,10 @@ void AMythFlame::Extinguish(float FadeTime)
 	{
 		FadeTotal = FMath::Max(FadeTime, 0.05f);
 		FadeLeft = FadeTotal;
+		if (Sound)
+		{
+			Sound->FadeOut(FadeTotal, 0.f);
+		}
 	}
 }
 

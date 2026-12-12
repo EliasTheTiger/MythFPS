@@ -12,6 +12,7 @@
 #include "Components/VolumetricCloudComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythEnvironment"
 
@@ -121,6 +122,10 @@ void AMythEnvironmentDirector::PickNextWeather()
 void AMythEnvironmentDirector::Lightning()
 {
 	LightningFlash = 1.f;
+	if (UMythAudioSubsystem* Audio = UMythAudioSubsystem::Get(this))
+	{
+		Audio->NotifyLightning();
+	}
 	NextLightningTime = Elapsed + FMath::FRandRange(4.f, 12.f);
 }
 

@@ -8,6 +8,7 @@
 #include "Perception/AISense_Hearing.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 AMythBreakable::AMythBreakable()
 {
@@ -181,6 +182,8 @@ void AMythBreakable::HandleBroken(UMythHealthComponent* HealthComponent, AContro
 
 void AMythBreakable::Shatter(const FVector& FromLocation, float Strength)
 {
+	const FName BreakSound = Kind == EMythBreakableKind::Column ? FName(TEXT("BreakStone")) : (Kind == EMythBreakableKind::Crate ? FName(TEXT("BreakWood")) : FName(TEXT("BreakPottery")));
+	UMythAudioSubsystem::PlayAt(this, BreakSound, GetActorLocation() + FVector(0.f, 0.f, 50.f));
 	const FLinearColor DustColor = Kind == EMythBreakableKind::Column ? MythPalette::Marble : (Kind == EMythBreakableKind::Crate ? MythPalette::Wood : FLinearColor(0.5f, 0.25f, 0.12f));
 	AMythBurst::Spawn(GetWorld(), GetActorLocation() + FVector(0.f, 0.f, Kind == EMythBreakableKind::Column ? Height * 0.4f : 40.f), DustColor, Kind == EMythBreakableKind::Column ? 160.f : 50.f, 0.35f, 2000.f);
 

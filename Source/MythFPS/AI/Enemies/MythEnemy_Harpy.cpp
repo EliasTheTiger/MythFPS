@@ -33,6 +33,7 @@ namespace
 AMythEnemy_Harpy::AMythEnemy_Harpy()
 {
 	EnemyRole = EMythEnemyRole::Flyer;
+	VoiceSet = TEXT("Harpy");
 
 	WingLeft = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WingLeft"));
 	WingLeft->SetupAttachment(GetCapsuleComponent());

@@ -29,6 +29,9 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
+#include "World/MythGrassField.h"
+#include "World/Exploration/MythExplorationSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "MythCharacter"
 
@@ -390,6 +393,14 @@ void AMythCharacter::Input_JumpStarted()
 		{
 			UnCrouch();
 		}
+		if (CanJump())
+		{
+			UMythAudioSubsystem::Play2D(this, TEXT("Jump"));
+			if (FMath::FRand() < 0.25f)
+			{
+				UMythAudioSubsystem::Play2D(this, TEXT("HeroEffort"));
+			}
+		}
 		Jump();
 	}
 }
@@ -424,6 +435,7 @@ void AMythCharacter::Input_CrouchStarted()
 		Move->GroundFriction = 0.4f;
 		Move->BrakingDecelerationWalking = 250.f;
 		LaunchCharacter(GetVelocity().GetSafeNormal2D() * SlideBoost, false, false);
+		UMythAudioSubsystem::Play2D(this, TEXT("Slide"));
 		GetWorldTimerManager().SetTimer(SlideTimer, this, &AMythCharacter::EndSlide, SlideDuration, false);
 	}
 	Crouch();
@@ -506,6 +518,7 @@ void AMythCharacter::Input_Dash()
 	Direction = Direction.GetSafeNormal2D();
 	const float Lift = GetCharacterMovement()->IsMovingOnGround() ? 180.f : 60.f;
 	LaunchCharacter(Direction * DashStrength + FVector(0.f, 0.f, Lift), true, true);
+	UMythAudioSubsystem::Play2D(this, TEXT("Dash"));
 	UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetActorLocation(), 0.4f, this, 900.f);
 }
 
@@ -603,6 +616,7 @@ void AMythCharacter::NotifyDamageDealt(bool bWeakPoint, bool bKilled)
 	LastHitMarkerTime = GetWorld()->GetTimeSeconds();
 	bLastHitWeak = bWeakPoint;
 	bLastHitKill = bKilled;
+	UMythAudioSubsystem::Play2D(this, bKilled ? TEXT("KillMarker") : TEXT("HitMarker"));
 
 	if (bIsDead)
 	{
@@ -675,6 +689,10 @@ float AMythCharacter::TakeDamage(float DamageAmount, const FDamageEvent& DamageE
 		DamageAmount *= Settings->GetIncomingDamageScale();
 	}
 	const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	if (Applied > 0.f && !bIsDead)
+	{
+		UMythAudioSubsystem::Play2D(this, TEXT("HeroHurt"), FMath::Clamp(0.6f + Applied / 40.f, 0.6f, 1.f));
+	}
 	if (Applied > 0.f && EventInstigator != GetController())
 	{
 		LastDamageTakenTime = GetWorld()->GetTimeSeconds();
@@ -694,6 +712,7 @@ void AMythCharacter::HandleDeath(UMythHealthComponent* HealthComponent, AControl
 		return;
 	}
 	bIsDead = true;
+	UMythAudioSubsystem::Play2D(this, TEXT("HeroDeath"));
 	Input_FireCompleted();
 	EndSlide();
 	GetCharacterMovement()->DisableMovement();
@@ -734,7 +753,13 @@ void AMythCharacter::UpdateViewBob(float DeltaSeconds)
 
 	if (Move->IsMovingOnGround() && Speed > 50.f && !bSliding)
 	{
+		const float OldPhase = BobPhase;
 		BobPhase += DeltaSeconds * (6.f + 6.f * SpeedAlpha);
+		// A footfall at every low point of the bob.
+		if (FMath::FloorToInt(BobPhase / PI) != FMath::FloorToInt(OldPhase / PI) && !bIsDead)
+		{
+			PlayFootstep(SpeedAlpha);
+		}
 	}
 	else
 	{
@@ -759,9 +784,44 @@ void AMythCharacter::UpdateViewBob(float DeltaSeconds)
 	WeaponAnchor->SetRelativeLocation(WeaponAnchorBaseLocation + Bob * 0.6f + FVector(bSliding ? -4.f : 0.f, 0.f, bSliding ? -3.f : 0.f));
 }
 
+void AMythCharacter::PlayFootstep(float SpeedAlpha)
+{
+	// Grass fields and the grove sound soft; everything else is stone.
+	bool bGrass = false;
+	const AActor* Floor = GetCharacterMovement()->CurrentFloor.HitResult.GetActor();
+	if (Floor && Floor->IsA<AMythGrassField>())
+	{
+		bGrass = true;
+	}
+	else if (const UMythExplorationSubsystem* Exploration = UMythExplorationSubsystem::Get(this))
+	{
+		bGrass = Exploration->GetCurrentRegionId() == FName(TEXT("Grove"));
+	}
+	const float Volume = (0.45f + 0.55f * SpeedAlpha) * (bIsCrouched ? 0.5f : 1.f);
+	UMythAudioSubsystem::Play2D(this, bGrass ? TEXT("StepGrass") : TEXT("StepStone"), Volume);
+}
+
+void AMythCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	if (FallSpeed > 450.f && !bIsDead)
+	{
+		UMythAudioSubsystem::Play2D(this, TEXT("Land"), FMath::Clamp(FallSpeed / 1200.f, 0.4f, 1.f));
+	}
+	else
+	{
+		PlayFootstep(0.6f);
+	}
+	FallSpeed = 0.f;
+}
+
 void AMythCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (GetCharacterMovement()->IsFalling())
+	{
+		FallSpeed = FMath::Max(FallSpeed, -GetVelocity().Z);
+	}
 	if (!bIsDead)
 	{
 		UpdateMovementSpeed();

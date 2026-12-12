@@ -2,6 +2,7 @@
 #include "World/MythGrassField.h"
 #include "World/MythIchorPool.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 UMythFireSubsystem* UMythFireSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -32,6 +33,7 @@ void UMythFireSubsystem::UnregisterPool(AMythIchorPool* Pool)
 void UMythFireSubsystem::IgniteAt(const FVector& Location, float Radius, AController* Instigator)
 {
 	// Copy: igniting can destroy pools and cause chain reactions that modify the arrays.
+	const int32 BurningBefore = GetBurningCellCount();
 	const TArray<TWeakObjectPtr<AMythGrassField>> FieldsCopy = Fields;
 	for (const TWeakObjectPtr<AMythGrassField>& Field : FieldsCopy)
 	{
@@ -47,6 +49,11 @@ void UMythFireSubsystem::IgniteAt(const FVector& Location, float Radius, AContro
 		{
 			Pool->Ignite(Instigator);
 		}
+	}
+	// One whoosh when grass catches (pools have their own).
+	if (GetBurningCellCount() > BurningBefore)
+	{
+		UMythAudioSubsystem::PlayAt(this, TEXT("FireIgnite"), Location);
 	}
 }
 

@@ -112,7 +112,8 @@ protected:
 	void GetAimRay(float SpreadDegrees, FVector& OutOrigin, FVector& OutDirection) const;
 	bool TraceWeapon(const FVector& Start, const FVector& End, FHitResult& OutHit) const;
 	FVector GetMuzzleLocation() const;
-	void PlayFireFeedback(float RecoilScale = 1.f);
+	/** Flash, kick, recoil and the shot's sound (alt-fire sound when bAltFire). */
+	void PlayFireFeedback(float RecoilScale = 1.f, bool bAltFire = false);
 	void ReportNoise(float Loudness) const;
 	AController* GetWielderController() const;
 
@@ -146,6 +147,13 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	FText AltFireName;
+
+	/** Sound cues (see UMythAudioSubsystem). */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Sound") FName FireSound;
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Sound") FName AltFireSound;
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Sound") FName ReloadSound;
+	/** Base reload time the reload sound was authored for; playback pitch follows upgrades. */
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Sound") float ReloadSoundLength = 1.5f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	FLinearColor TracerColor = FLinearColor(1.f, 0.8f, 0.5f);

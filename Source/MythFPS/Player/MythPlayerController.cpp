@@ -7,6 +7,7 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythPlayerController"
 
@@ -282,6 +283,7 @@ void AMythPlayerController::GoBack()
 	{
 		return;
 	}
+	UMythAudioSubsystem::Play2D(this, TEXT("UIBack"));
 	MenuStack.Pop();
 	if (!IsMenuOpen())
 	{
