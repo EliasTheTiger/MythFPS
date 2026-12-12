@@ -18,6 +18,20 @@ class MYTHFPS_API UMythDamageType_Fire : public UDamageType
 	GENERATED_BODY()
 };
 
+/** Bracer bash and finishers: heavy poise damage, knockback. */
+UCLASS()
+class MYTHFPS_API UMythDamageType_Melee : public UMythDamageType_Physical
+{
+	GENERATED_BODY()
+};
+
+/** Burning damage over time (small ticks): still fire, but no hit markers or hitstop. */
+UCLASS()
+class MYTHFPS_API UMythDamageType_Burn : public UMythDamageType_Fire
+{
+	GENERATED_BODY()
+};
+
 /** Ichor explosions. */
 UCLASS()
 class MYTHFPS_API UMythDamageType_Explosive : public UDamageType

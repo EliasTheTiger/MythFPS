@@ -5,6 +5,7 @@
 #include "Core/MythTypes.h"
 #include "Core/MythVisuals.h"
 #include "Player/MythCharacter.h"
+#include "Combat/MythCombatFeedback.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -192,7 +193,7 @@ void AMythWeapon::StopFire()
 
 bool AMythWeapon::CanFire() const
 {
-	return bEquipped && !bReloading && AmmoInMagazine > 0 && Wielder.IsValid() && !Wielder->IsDead();
+	return bEquipped && !bReloading && AmmoInMagazine > 0 && Wielder.IsValid() && !Wielder->IsDead() && !IsMeleeSwinging();
 }
 
 void AMythWeapon::Reload()
@@ -253,8 +254,19 @@ void AMythWeapon::Tick(float DeltaSeconds)
 	KickBack = FMath::FInterpTo(KickBack, 0.f, DeltaSeconds, 14.f);
 	const float TiltTarget = bReloading ? 1.f : 0.f;
 	ReloadTilt = FMath::FInterpTo(ReloadTilt, TiltTarget, DeltaSeconds, 10.f);
-	KickRoot->SetRelativeLocation(FVector(-KickBack * 6.f, 0.f, -ReloadTilt * 10.f));
-	KickRoot->SetRelativeRotation(FRotator(KickBack * 4.f - ReloadTilt * 35.f, 0.f, ReloadTilt * 20.f));
+	// Bracer swing: the weapon dips and sweeps aside, then snaps back.
+	FVector SwingOffset = FVector::ZeroVector;
+	FRotator SwingRotation = FRotator::ZeroRotator;
+	const float SwingPhase = (Now - MeleeSwingStart) / FMath::Max(MeleeSwingDuration, 0.01f);
+	if (SwingPhase >= 0.f && SwingPhase < 1.f)
+	{
+		const float Arc = FMath::Sin(SwingPhase * PI);
+		const float Heavy = bMeleeSwingHeavy ? 1.5f : 1.f;
+		SwingOffset = FVector(Arc * 10.f * Heavy, -Arc * 14.f * Heavy, -Arc * 9.f);
+		SwingRotation = FRotator(-Arc * 12.f, -Arc * 28.f * Heavy, -Arc * 40.f * Heavy);
+	}
+	KickRoot->SetRelativeLocation(FVector(-KickBack * 6.f, 0.f, -ReloadTilt * 10.f) + SwingOffset);
+	KickRoot->SetRelativeRotation(FRotator(KickBack * 4.f - ReloadTilt * 35.f, 0.f, ReloadTilt * 20.f) + SwingRotation);
 
 	if (FlashTimeLeft > 0.f)
 	{
@@ -338,6 +350,11 @@ void AMythWeapon::PlayFireFeedback(float RecoilScale)
 	if (Wielder.IsValid())
 	{
 		Wielder->AddRecoil(Stats.RecoilPitch * RecoilScale, FMath::FRandRange(-Stats.RecoilYaw, Stats.RecoilYaw) * RecoilScale);
+		Wielder->NotifyWeaponFired();
+		if (UMythCombatFeedbackComponent* Feedback = Wielder->GetCombatFeedback())
+		{
+			Feedback->ReportWeaponFired(Stats.CameraShake * RecoilScale, Stats.ViewPunch * RecoilScale);
+		}
 	}
 }
 
@@ -347,4 +364,16 @@ void AMythWeapon::ReportNoise(float Loudness) const
 	{
 		UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetMuzzleLocation(), Loudness, Wielder.Get(), GetStats().NoiseRange);
 	}
+}
+
+void AMythWeapon::PlayMeleeSwing(bool bHeavy)
+{
+	MeleeSwingStart = GetWorld()->GetTimeSeconds();
+	bMeleeSwingHeavy = bHeavy;
+	MeleeSwingDuration = bHeavy ? 0.4f : 0.32f;
+}
+
+bool AMythWeapon::IsMeleeSwinging() const
+{
+	return GetWorld()->GetTimeSeconds() - MeleeSwingStart < MeleeSwingDuration * 0.8f;
 }

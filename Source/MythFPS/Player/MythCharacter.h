@@ -8,6 +8,8 @@ class UCameraComponent;
 class UMythHealthComponent;
 class UMythSparkPowerComponent;
 class UMythInteractionComponent;
+class UMythCombatFeedbackComponent;
+class UMythMeleeComponent;
 class UMythInputConfig;
 class USkeletalMeshComponent;
 class UMaterialInstanceDynamic;
@@ -31,12 +33,15 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 	virtual void NotifyControllerChanged() override;
+	virtual void Landed(const FHitResult& Hit) override;
 
 	// --- Accessors for weapons, powers and HUD ---
 	UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }
 	UMythHealthComponent* GetHealth() const { return Health; }
 	UMythSparkPowerComponent* GetSparkPower() const { return SparkPower; }
 	UMythInteractionComponent* GetInteraction() const { return Interaction; }
+	UMythCombatFeedbackComponent* GetCombatFeedback() const { return CombatFeedback; }
+	UMythMeleeComponent* GetMelee() const { return Melee; }
 	AMythWeapon* GetCurrentWeapon() const;
 	const TArray<TObjectPtr<AMythWeapon>>& GetWeapons() const { return Weapons; }
 	bool IsDead() const { return bIsDead; }
@@ -44,6 +49,16 @@ public:
 	float GetDashReadiness() const;
 	int32 GetDashCharges() const { return DashCharges; }
 	int32 GetMaxDashCharges() const;
+
+	/** Time of the last dash (melee turns into a ram right after one). */
+	float GetLastDashTime() const { return LastDashTime; }
+	bool IsSliding() const { return bSliding; }
+	/** Brief invulnerability (finishers). */
+	void SetInvulnerableFor(float Seconds);
+	bool IsInvulnerable() const;
+	/** Weapons call this on every shot (enemies dodge when she fires at them). */
+	void NotifyWeaponFired();
+	float GetLastShotTime() const { return LastShotTime; }
 
 	/** Releases fire / sprint when a menu opens or closes (the release is lost while paused). */
 	void CancelHeldInputs();
@@ -96,6 +111,7 @@ protected:
 	void Input_Reload();
 	void Input_Interact();
 	void Input_Power();
+	void Input_Melee();
 	void Input_NextWeapon(const FInputActionValue& Value);
 	void Input_Slot1() { HandleSlot(0); }
 	void Input_Slot2() { HandleSlot(1); }
@@ -130,6 +146,12 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UMythInteractionComponent> Interaction;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UMythCombatFeedbackComponent> CombatFeedback;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UMythMeleeComponent> Melee;
+
 	// --- Tuning ---
 	UPROPERTY(EditAnywhere, Category = "Movement") float WalkSpeed = 620.f;
 	UPROPERTY(EditAnywhere, Category = "Movement") float SprintSpeed = 960.f;
@@ -137,6 +159,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Movement") float DashCooldown = 1.1f;
 	UPROPERTY(EditAnywhere, Category = "Movement") float SlideBoost = 750.f;
 	UPROPERTY(EditAnywhere, Category = "Movement") float SlideDuration = 0.7f;
+	/** Invulnerability at the start of a dash; a hit dodged in this window is a perfect dodge. */
+	UPROPERTY(EditAnywhere, Category = "Movement") float DashInvulnerability = 0.22f;
+	UPROPERTY(EditAnywhere, Category = "Movement") float PerfectDodgeEnergy = 20.f;
 
 	UPROPERTY(EditAnywhere, Category = "Camera") float MouseSensitivity = 1.f;
 	UPROPERTY(EditAnywhere, Category = "Camera") float GamepadLookRate = 70.f;
@@ -208,6 +233,12 @@ private:
 
 	float LastDamageTakenTime = -1000.f;
 	FVector LastDamageSource = FVector::ZeroVector;
+
+	float InvulnerableUntil = -1000.f;
+	float DashInvulnerableUntil = -1000.f;
+	bool bPerfectDodgeArmed = false;
+	float LastShotTime = -1000.f;
+	void PerfectDodge(const FVector& ThreatLocation);
 
 	float BobPhase = 0.f;
 	FVector CameraBaseLocation = FVector::ZeroVector;

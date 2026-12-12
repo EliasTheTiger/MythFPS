@@ -25,6 +25,8 @@ AMythWeapon_Sling::AMythWeapon_Sling()
 	BaseStats.WeakPointMultiplier = 2.f;
 	BaseStats.RecoilPitch = 0.35f;
 	BaseStats.RecoilYaw = 0.18f;
+	BaseStats.CameraShake = 0.045f;
+	BaseStats.ViewPunch = 0.45f;
 
 	AltFireCooldown = 0.7f;
 	TracerColor = FLinearColor(1.f, 0.75f, 0.45f);

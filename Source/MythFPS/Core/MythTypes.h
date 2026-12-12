@@ -14,6 +14,8 @@ namespace MythTags
 {
 	/** Component tag for glowing weak points ("светящиеся узлы"). */
 	inline const FName WeakPoint(TEXT("WeakPoint"));
+	/** Component tag for head hitboxes: headshots deal extra damage and poise damage. */
+	inline const FName Head(TEXT("Head"));
 }
 
 /** Upgrades that can be bought in the progression menu. */

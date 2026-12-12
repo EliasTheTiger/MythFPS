@@ -55,6 +55,20 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float HearingRange = 3000.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float WeakPointBonus = 1.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") bool bExplodesOnDeath = false;
+	// --- Hit reactions (poise, stun, finishers, knockback, evasion) ---
+	/** Stagger meter: damage wears it down, at zero the enemy is stunned and open to a finisher. 0 = derived from health. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") float MaxPoise = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") float StunDuration = 1.7f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") float HeadshotMultiplier = 1.35f;
+	/** Scales every shove and launch (0 = immovable, 1 = full). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") float KnockbackResistance = 1.f;
+	/** Below this health fraction the enemy can be finished even without being stunned. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") float FinisherHealthFraction = 0.2f;
+	/** Sidesteps when the heroine aims and fires at it (base Chaser and Shooter). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") bool bCanEvade = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") float EvadeStrength = 900.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Reactions") float EvadeCooldown = 3.5f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Rewards") int32 ExperienceReward = 25;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Rewards") int32 IchorReward = 10;
 
@@ -90,6 +104,26 @@ public:
 	/** Movement direction for direct steering when no navmesh exists. */
 	FVector GetHeadLocation() const;
 
+	// --- Reactions API (melee, finishers, AI) ---
+	bool IsStunned() const;
+	float GetPoiseFraction() const { return MaxPoise > 0.f ? FMath::Clamp(Poise / MaxPoise, 0.f, 1.f) : 1.f; }
+	/** Stunned or nearly dead, not a boss, not already being finished. */
+	bool IsFinisherReady() const;
+	bool IsBeingFinished() const { return bBeingFinished; }
+	/** Freezes the enemy for the heroine's finisher; the melee component kills it a moment later. */
+	void BeginFinisher(AActor* Executioner);
+	/** Releases the enemy if the finisher could not land (the heroine died mid-lunge). */
+	void CancelFinisher() { bBeingFinished = false; }
+	/** Direction and strength of the ragdoll launch if the next blow kills. */
+	void SetDeathImpulse(const FVector& Direction, float Strength);
+	/** Shoves the enemy (scaled by KnockbackResistance; bosses ignore it). */
+	void ApplyKnockback(const FVector& Velocity);
+	/** Wears down poise directly (shockwaves, shield bashes); returns true if it broke. */
+	bool AddPoiseDamage(float Amount);
+	bool CanEvade() const;
+	/** Quick sidestep; returns true if it happened. */
+	bool TryEvade(const FVector& Direction);
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
@@ -99,6 +133,12 @@ protected:
 	virtual void ExecuteAttack();
 	void FinishAttack();
 	virtual void Stagger(float Duration);
+	/** Bosses keep their own poise rules (AMythBoss::Stagger). */
+	virtual bool UsesPoise() const { return !IsBoss(); }
+	/** Poise hit zero: long stun, glowing, open to a finisher. */
+	virtual void BreakPoise();
+	/** Small reaction to a hit that doesn't stagger: jolt, short hit-react, flash. */
+	void Flinch(const FVector& Direction, float Strength);
 	/** Subclass hook, called from HandleDeath before rewards are paid out. */
 	virtual void OnDied(AController* Killer) {}
 	/** Applies speed and tints after a subclass has set up its primitive body in ApplyRoleDefaults. */
@@ -145,6 +185,24 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> SkinMaterial;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> BodyMaterial;
+
+	FLinearColor BodyTint = FLinearColor::White;
+	float Poise = 0.f;
+	float LastPoiseDamageTime = -1000.f;
+	float StunUntil = -1000.f;
+	float HitFlashUntil = -1000.f;
+	float LastFlinchTime = -1000.f;
+	float NextEvadeTime = 0.f;
+	bool bBeingFinished = false;
+	bool bStunGlowShown = false;
+	bool bBodyFlashShown = false;
+	/** Last blow: drives the directional ragdoll launch. */
+	FVector LastHitDirection = FVector::ZeroVector;
+	FName LastHitBone = NAME_None;
+	float LastHitImpulse = 300.f;
 
 	bool bSkeletal = false;
 	float BodyScale = 1.f;

@@ -31,6 +31,10 @@ struct FMythWeaponStats
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") float RecoilYaw = 0.2f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") float ImpactImpulse = 6000.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") float NoiseRange = 3500.f;
+	/** Camera trauma per shot (0..1, felt as trauma squared). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Feel") float CameraShake = 0.05f;
+	/** Visual view kick per shot in degrees (springs back, does not move the aim). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon|Feel") float ViewPunch = 0.5f;
 };
 
 /** Bonuses from skills, relics and forge mods (additive deltas, 0.1 = +10%). */
@@ -97,6 +101,10 @@ public:
 
 	/** Normalized 0..1 cooldown of the alternate mode, for the HUD. */
 	float GetAltFireReadiness() const;
+
+	/** Procedural bracer swing: the weapon sweeps aside while the off hand strikes. */
+	void PlayMeleeSwing(bool bHeavy);
+	bool IsMeleeSwinging() const;
 
 protected:
 	virtual void BeginPlay() override;
@@ -180,5 +188,8 @@ protected:
 	float FlashTimeLeft = 0.f;
 	float KickBack = 0.f;
 	float ReloadTilt = 0.f;
+	float MeleeSwingStart = -1000.f;
+	float MeleeSwingDuration = 0.32f;
+	bool bMeleeSwingHeavy = false;
 	FTimerHandle ReloadTimer;
 };
