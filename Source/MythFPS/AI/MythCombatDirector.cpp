@@ -1,4 +1,4 @@
-#include "AI/MythCombatDirector.h"
+﻿#include "AI/MythCombatDirector.h"
 #include "Combat/MythHealthComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/Pawn.h"
