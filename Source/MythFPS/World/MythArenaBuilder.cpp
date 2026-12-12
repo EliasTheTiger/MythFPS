@@ -266,8 +266,12 @@ void AMythArenaBuilder::BuildLighting()
 	{
 		if (UExponentialHeightFogComponent* FogComponent = Fog->GetComponent())
 		{
-			FogComponent->SetFogDensity(0.012f);
-			FogComponent->SetFogHeightFalloff(0.15f);
+			// Light haze: the far mountains must stay readable, not wash out to white.
+			FogComponent->SetFogDensity(0.0035f);
+			FogComponent->SetFogHeightFalloff(0.22f);
+			FogComponent->SetFogMaxOpacity(0.85f);
+			FogComponent->SetStartDistance(1500.f);
+			FogComponent->SetFogInscatteringColor(FLinearColor(0.32f, 0.34f, 0.4f));
 			FogComponent->SetVolumetricFog(true);
 		}
 	}

@@ -380,13 +380,17 @@ void AMythHUD::DrawMenuBackdrop(float Alpha, bool bVignetteLeft)
 	DrawRect(FLinearColor(0.02f, 0.015f, 0.01f, Alpha), 0.f, 0.f, Canvas->ClipX, Canvas->ClipY);
 	if (bVignetteLeft)
 	{
-		// Darker band behind the left column, fading to the right.
-		const int32 Steps = 12;
+		// Darker band behind the left column, fading smoothly to the right.
+		// One-pixel-aligned columns so neighbouring steps neither overlap nor leave gaps (no visible stripes).
 		const float BandWidth = MX(900.f);
+		const int32 Steps = FMath::Clamp(FMath::RoundToInt(BandWidth / 4.f), 16, 256);
 		for (int32 Step = 0; Step < Steps; ++Step)
 		{
-			const float T = static_cast<float>(Step) / Steps;
-			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.5f * (1.f - T)), BandWidth * T, 0.f, BandWidth / Steps, Canvas->ClipY);
+			const float T = (Step + 0.5f) / Steps;
+			const float Left = FMath::RoundToFloat(BandWidth * Step / Steps);
+			const float Right = FMath::RoundToFloat(BandWidth * (Step + 1) / Steps);
+			const float Fade = 1.f - FMath::SmoothStep(0.f, 1.f, T);
+			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f * Fade), Left, 0.f, Right - Left, Canvas->ClipY);
 		}
 	}
 }
@@ -1061,7 +1065,7 @@ void AMythHUD::DrawSettingsAudio(float X, float& Y, float W)
 		}
 		Y += Step;
 	}
-	DrawMenuParagraph(LOCTEXT("AudioNote", "Общая громкость действует на весь звук. Музыка, эффекты и голоса подключатся к звуковым классам SC_Music, SC_Effects и SC_Voice в /Game/Myth/Audio, когда они появятся в проекте.").ToString(), X + 20.f, Y + 10.f, W - 40.f, MythMenuColors::Dim, 0.95f);
+	DrawMenuParagraph(LOCTEXT("AudioNote", "Общая громкость действует на весь звук; музыка, эффекты и голоса регулируются отдельно.").ToString(), X + 20.f, Y + 10.f, W - 40.f, MythMenuColors::Dim, 0.95f);
 }
 
 void AMythHUD::DrawSettingsControls(float X, float& Y, float W)

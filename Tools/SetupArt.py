@@ -369,6 +369,25 @@ def make_instances(master):
         log("instance MI_%s" % name)
 
 
+def make_sound_classes():
+    """Sound classes the volume sliders in the settings menu drive."""
+    root = "/Game/Myth/Audio"
+    if not EAL.does_directory_exist(root):
+        EAL.make_directory(root)
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    for name in ("SC_Music", "SC_Effects", "SC_Voice", "SC_Ambience"):
+        path = root + "/" + name
+        if EAL.does_asset_exist(path):
+            continue
+        try:
+            asset = tools.create_asset(name, root, unreal.SoundClass, unreal.SoundClassFactory())
+            if asset:
+                EAL.save_loaded_asset(asset)
+                log("created " + path)
+        except Exception as e:
+            warn("sound class %s: %s" % (name, e))
+
+
 def main():
     for d in (TEX_ROOT, MESH_ROOT, MESH_ROOT + "/Creatures"):
         if not EAL.does_directory_exist(d):
@@ -378,6 +397,7 @@ def main():
     import_meshes(os.path.join(ART, "Generated"), MESH_ROOT + "/Creatures")
     master = make_textured_master()
     make_instances(master)
+    make_sound_classes()
     log("done")
 
 
