@@ -697,16 +697,6 @@ void AMythCharacter::PerfectDodge(const FVector& ThreatLocation)
 	DashCharges = FMath::Min(DashCharges + 1, GetMaxDashCharges());
 }
 
-void AMythCharacter::Landed(const FHitResult& Hit)
-{
-	const float FallSpeed = -GetVelocity().Z;
-	Super::Landed(Hit);
-	if (FallSpeed > 900.f && !bIsDead)
-	{
-		CombatFeedback->ReportHeavyLanding(FallSpeed);
-	}
-}
-
 void AMythCharacter::GiveAmmoFraction(float Fraction)
 {
 	for (AMythWeapon* Weapon : Weapons)
@@ -880,6 +870,10 @@ void AMythCharacter::PlayFootstep(float SpeedAlpha)
 void AMythCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
+	if (FallSpeed > 900.f && !bIsDead)
+	{
+		CombatFeedback->ReportHeavyLanding(FallSpeed);
+	}
 	if (FallSpeed > 450.f && !bIsDead)
 	{
 		UMythAudioSubsystem::Play2D(this, TEXT("Land"), FMath::Clamp(FallSpeed / 1200.f, 0.4f, 1.f));
