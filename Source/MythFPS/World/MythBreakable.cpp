@@ -73,6 +73,25 @@ void AMythBreakable::BuildPieces()
 	{
 		// Plinth, drums and a capital: each drum falls separately.
 		const float Diameter = Radius * 2.f;
+		if (UStaticMesh* DrumMesh = MythVisuals::ArtMesh(TEXT("SM_ColumnShaft")))
+		{
+			const float S = Radius / 50.f;
+			UStaticMeshComponent* Base = AddPiece(MythVisuals::ArtMesh(TEXT("SM_ColumnBase")), FVector::ZeroVector, FVector(S));
+			MythVisuals::Paint(Base, EMythSurface::Marble, MythPalette::Marble * 0.85f);
+			const int32 Drums = FMath::Max(2, FMath::RoundToInt(Height / 110.f));
+			const float DrumHeight = Height / Drums;
+			for (int32 Index = 0; Index < Drums; ++Index)
+			{
+				UStaticMeshComponent* Drum = AddPiece(DrumMesh, FVector(0.f, 0.f, 26.f * S + DrumHeight * Index), FVector(S, S, (DrumHeight - 1.5f) / 100.f), FRotator(0.f, Index * 17.f, 0.f));
+				MythVisuals::Paint(Drum, EMythSurface::Marble, MythPalette::Marble * (0.94f + 0.03f * (Index % 3)));
+			}
+			const float Top = 26.f * S + Height;
+			UStaticMeshComponent* Echinus = AddPiece(MythVisuals::ArtMesh(TEXT("SM_CapitalEchinus")), FVector(0.f, 0.f, Top), FVector(S));
+			MythVisuals::Paint(Echinus, EMythSurface::Marble, MythPalette::Marble * 0.95f);
+			UStaticMeshComponent* Abacus = AddPiece(MythVisuals::ArtMesh(TEXT("SM_CapitalAbacus")), FVector(0.f, 0.f, Top + 41.f * S), FVector(S));
+			MythVisuals::Paint(Abacus, EMythSurface::Marble, MythPalette::Marble * 0.9f);
+			break;
+		}
 		UStaticMeshComponent* Plinth = AddPiece(MythVisuals::Cube(), FVector(0.f, 0.f, 15.f), FVector(Diameter * 1.3f / 100.f, Diameter * 1.3f / 100.f, 0.3f));
 		MythVisuals::Paint(Plinth, EMythSurface::Marble, MythPalette::Marble * 0.85f);
 		const int32 Drums = FMath::Max(2, FMath::RoundToInt(Height / 110.f));
@@ -89,6 +108,12 @@ void AMythBreakable::BuildPieces()
 	}
 	case EMythBreakableKind::Amphora:
 	{
+		if (UStaticMesh* AmphoraMesh = MythVisuals::ArtMesh(TEXT("SM_Amphora")))
+		{
+			UStaticMeshComponent* Jar = AddPiece(AmphoraMesh, FVector::ZeroVector, FVector(1.f), FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f));
+			MythVisuals::Paint(Jar, EMythSurface::Stone, FLinearColor(0.55f, 0.25f, 0.12f));
+			break;
+		}
 		UStaticMeshComponent* Body = AddPiece(MythVisuals::Sphere(), FVector(0.f, 0.f, 45.f), FVector(0.6f, 0.6f, 0.85f));
 		MythVisuals::Paint(Body, EMythSurface::Stone, FLinearColor(0.55f, 0.25f, 0.12f));
 		UStaticMeshComponent* Neck = AddPiece(MythVisuals::Cylinder(), FVector(0.f, 0.f, 92.f), FVector(0.22f, 0.22f, 0.25f));

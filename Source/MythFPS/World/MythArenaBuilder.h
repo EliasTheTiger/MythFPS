@@ -37,6 +37,9 @@ public:
 protected:
 	UStaticMeshComponent* AddShape(UStaticMesh* Mesh, const FVector& Center, const FVector& SizeCm, const FLinearColor& Color, const FRotator& Rotation = FRotator::ZeroRotator, bool bCollision = true);
 	UStaticMeshComponent* AddBlock(const FVector& Center, const FVector& SizeCm, const FLinearColor& Color, const FRotator& Rotation = FRotator::ZeroRotator);
+	/** Places a generated art mesh with an explicit scale (nullptr mesh = skipped). */
+	UStaticMeshComponent* AddArt(UStaticMesh* Mesh, const FVector& Location, const FVector& Scale, const FRotator& Rotation, EMythSurface Surface, const FLinearColor& Color, bool bCollision = true);
+	void ScatterRocks();
 	UStaticMeshComponent* AddColumn(const FVector& Base, float Radius, float Height, const FLinearColor& Color);
 	void AddStairs(const FVector& Start, const FVector& Direction, int32 Steps, float StepHeight, float StepDepth, float Width, const FLinearColor& Color);
 	void AddWallWithDoor(const FVector& From, const FVector& To, float Height, float Thickness, float DoorWidth, const FLinearColor& Color);

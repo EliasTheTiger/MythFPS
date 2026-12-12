@@ -1,0 +1,240 @@
+{
+ "SM_Block": {
+  "tris": 1200,
+  "min": [
+   -50.0,
+   -50.0,
+   -50.0
+  ],
+  "max": [
+   50.0,
+   50.0,
+   50.0
+  ],
+  "note": "rounded box (100, 100, 100)"
+ },
+ "SM_BlockChipped": {
+  "tris": 2352,
+  "min": [
+   -52.2,
+   -52.7,
+   -52.8
+  ],
+  "max": [
+   51.5,
+   51.4,
+   51.5
+  ],
+  "note": "rounded box (100, 100, 100)"
+ },
+ "SM_ColumnShaft": {
+  "tris": 2880,
+  "min": [
+   -50.0,
+   -50.0,
+   0.0
+  ],
+  "max": [
+   50.0,
+   50.0,
+   100.0
+  ],
+  "note": "fluted drum, radius 50, height 100 (scale Z for height)"
+ },
+ "SM_ColumnBroken": {
+  "tris": 5280,
+  "min": [
+   -50.0,
+   -50.0,
+   0.0
+  ],
+  "max": [
+   50.0,
+   50.0,
+   100.5
+  ],
+  "note": "broken fluted drum, radius 50, max height 100"
+ },
+ "SM_CapitalEchinus": {
+  "tris": 2016,
+  "min": [
+   -72.0,
+   -72.0,
+   0.0
+  ],
+  "max": [
+   72.0,
+   72.0,
+   30.0
+  ],
+  "note": "capital cushion, base radius 46, top radius 72, height 30"
+ },
+ "SM_CapitalAbacus": {
+  "tris": 768,
+  "min": [
+   -75.0,
+   -75.0,
+   -11.0
+  ],
+  "max": [
+   75.0,
+   75.0,
+   11.0
+  ],
+  "note": "rounded box (150, 150, 22)"
+ },
+ "SM_ColumnBase": {
+  "tris": 2112,
+  "min": [
+   -66.0,
+   -66.0,
+   0.0
+  ],
+  "max": [
+   66.0,
+   66.0,
+   26.0
+  ],
+  "note": "attic base with torus mouldings, radius 66, height 26"
+ },
+ "SM_Entablature": {
+  "tris": 64,
+  "min": [
+   -50.0,
+   -35.0,
+   0.0
+  ],
+  "max": [
+   50.0,
+   55.0,
+   114.0
+  ],
+  "note": "temple entablature, 100 long (X), facing +Y, height 114"
+ },
+ "SM_Crepidoma": {
+  "tris": 28,
+  "min": [
+   -50.0,
+   -40.0,
+   0.0
+  ],
+  "max": [
+   50.0,
+   40.0,
+   54.0
+  ],
+  "note": "three steps facing +Y, 100 long, 54 high"
+ },
+ "SM_PedimentBeam": {
+  "tris": 432,
+  "min": [
+   -50.0,
+   -6.0,
+   -4.0
+  ],
+  "max": [
+   50.0,
+   6.0,
+   4.0
+  ],
+  "note": "rounded box (100, 12, 8)"
+ },
+ "SM_Pediment": {
+  "tris": 8,
+  "min": [
+   -20.0,
+   -50.0,
+   0.0
+  ],
+  "max": [
+   20.0,
+   50.0,
+   30.0
+  ],
+  "note": "gable 100 wide (Y), 30 high, 40 deep (X)"
+ },
+ "SM_Amphora": {
+  "tris": 2400,
+  "min": [
+   -28.0,
+   -31.3,
+   0.0
+  ],
+  "max": [
+   28.0,
+   31.3,
+   99.5
+  ],
+  "note": "clay amphora 100 tall, pivot at the foot"
+ },
+ "SM_Rock1": {
+  "tris": 5120,
+  "min": [
+   -60.7,
+   -49.1,
+   0.0
+  ],
+  "max": [
+   60.4,
+   54.8,
+   68.9
+  ],
+  "note": "rock ~(120, 100, 80), pivot at bottom centre"
+ },
+ "SM_Rock2": {
+  "tris": 5120,
+  "min": [
+   -91.0,
+   -62.8,
+   0.0
+  ],
+  "max": [
+   101.4,
+   75.2,
+   104.9
+  ],
+  "note": "rock ~(200, 150, 120), pivot at bottom centre"
+ },
+ "SM_Rock3": {
+  "tris": 5120,
+  "min": [
+   -45.8,
+   -38.6,
+   0.0
+  ],
+  "max": [
+   43.4,
+   29.1,
+   91.4
+  ],
+  "note": "rock ~(90, 70, 110), pivot at bottom centre"
+ },
+ "SM_Rock4": {
+  "tris": 5120,
+  "min": [
+   -143.3,
+   -102.5,
+   0.0
+  ],
+  "max": [
+   100.3,
+   106.8,
+   131.1
+  ],
+  "note": "rock ~(300, 220, 160), pivot at bottom centre"
+ },
+ "SM_Terrain": {
+  "tris": 115200,
+  "min": [
+   -30000.0,
+   -30000.0,
+   -2534.1
+  ],
+  "max": [
+   30000.0,
+   30000.0,
+   7760.4
+  ],
+  "note": "600 m terrain, plateau flat at z=-2 inside |x|<4800 |y|<3300"
+ }
+}

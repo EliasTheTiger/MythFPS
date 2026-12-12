@@ -68,6 +68,49 @@ namespace
 		return LoadSoft(Cache, bTried, UMythAssetSettings::Get().WorldParameters);
 	}
 
+	/** Textured material instance for a surface (MI_<Name> from Tools/SetupArt.py), and its reference albedo. */
+	UMaterialInterface* TexturedInstance(EMythSurface Surface, FLinearColor& OutReference)
+	{
+		const TCHAR* Name = nullptr;
+		switch (Surface)
+		{
+		case EMythSurface::Marble: Name = TEXT("Marble"); OutReference = MythPalette::Marble; break;
+		case EMythSurface::Stone: Name = TEXT("Ashlar"); OutReference = FLinearColor(0.38f, 0.35f, 0.31f); break;
+		case EMythSurface::Rock: Name = TEXT("Rock"); OutReference = FLinearColor(0.3f, 0.28f, 0.25f); break;
+		case EMythSurface::Paving: Name = TEXT("Paving"); OutReference = MythPalette::MarbleDark; break;
+		case EMythSurface::Ground: Name = TEXT("Ground"); OutReference = FLinearColor(0.3f, 0.28f, 0.25f); break;
+		case EMythSurface::Bronze: Name = TEXT("Bronze"); OutReference = MythPalette::Bronze; break;
+		case EMythSurface::HeroArmor: Name = TEXT("Bronze"); OutReference = MythPalette::Bronze; break;
+		case EMythSurface::Basalt: Name = TEXT("Basalt"); OutReference = MythPalette::Basalt; break;
+		case EMythSurface::Wood: Name = TEXT("Wood"); OutReference = MythPalette::Wood; break;
+		case EMythSurface::Leather: Name = TEXT("Leather"); OutReference = FLinearColor(0.11f, 0.065f, 0.04f); break;
+		default: return nullptr;
+		}
+		static TMap<FString, TWeakObjectPtr<UMaterialInterface>> Cache;
+		static TSet<FString> Missing;
+		const FString Key(Name);
+		if (Missing.Contains(Key))
+		{
+			return nullptr;
+		}
+		if (TWeakObjectPtr<UMaterialInterface>* Found = Cache.Find(Key))
+		{
+			if (Found->IsValid())
+			{
+				return Found->Get();
+			}
+		}
+		const FString Path = FString::Printf(TEXT("/Game/Myth/Materials/MI_%s.MI_%s"), Name, Name);
+		UMaterialInterface* Loaded = LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Loaded)
+		{
+			Missing.Add(Key);
+			return nullptr;
+		}
+		Cache.Add(Key, Loaded);
+		return Loaded;
+	}
+
 	float Luminance(const FLinearColor& Color)
 	{
 		return Color.R * 0.3f + Color.G * 0.59f + Color.B * 0.11f;
@@ -236,8 +279,56 @@ UMaterialInstanceDynamic* MythVisuals::MakeTint(UObject* Outer, const FLinearCol
 	return Build(Outer, MakeParams(bGlow ? EMythSurface::Glow : EMythSurface::Plain, Color));
 }
 
+UStaticMesh* MythVisuals::ArtMesh(const TCHAR* Name)
+{
+	static TMap<FString, TWeakObjectPtr<UStaticMesh>> Cache;
+	static TSet<FString> Missing;
+	const FString Key(Name);
+	if (Missing.Contains(Key))
+	{
+		return nullptr;
+	}
+	if (TWeakObjectPtr<UStaticMesh>* Found = Cache.Find(Key))
+	{
+		if (Found->IsValid())
+		{
+			return Found->Get();
+		}
+	}
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Myth/Meshes/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Mesh)
+	{
+		Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Myth/Meshes/Creatures/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+	if (!Mesh)
+	{
+		Missing.Add(Key);
+		return nullptr;
+	}
+	Cache.Add(Key, Mesh);
+	return Mesh;
+}
+
 UMaterialInstanceDynamic* MythVisuals::MakeSurface(UObject* Outer, EMythSurface Surface, const FLinearColor& Color)
 {
+	FLinearColor Reference;
+	if (UMaterialInterface* Textured = TexturedInstance(Surface, Reference))
+	{
+		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Textured, Outer))
+		{
+			// Keep the builder's per-object shading (e.g. darker marble) as a tint on the texture.
+			const FLinearColor Tint(
+				Reference.R > 0.001f ? Color.R / Reference.R : 1.f,
+				Reference.G > 0.001f ? Color.G / Reference.G : 1.f,
+				Reference.B > 0.001f ? Color.B / Reference.B : 1.f, 1.f);
+			MID->SetVectorParameterValue(TEXT("Color"), FLinearColor(FMath::Clamp(Tint.R, 0.f, 3.f), FMath::Clamp(Tint.G, 0.f, 3.f), FMath::Clamp(Tint.B, 0.f, 3.f), 1.f));
+			if (Surface == EMythSurface::HeroArmor)
+			{
+				MID->SetScalarParameterValue(TEXT("TileSize"), 40.f);
+			}
+			return MID;
+		}
+	}
 	return Build(Outer, MakeParams(Surface, Color));
 }
 

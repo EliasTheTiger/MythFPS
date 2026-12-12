@@ -40,7 +40,11 @@ enum class EMythSurface : uint8
 	Chthonian,  // basalt creature (creature master)
 	HeroSkin,   // the heroine (creature master, no veins)
 	HeroArmor,  // bronze bracers with Spark lines
-	Glow        // unlit glow (ichor, fire, divine)
+	Glow,       // unlit glow (ichor, fire, divine)
+	Rock,       // natural cliff stone (textured)
+	Paving,     // worn flagstones (textured)
+	Ground,     // ash-dusted earth with pebbles (textured)
+	Leather     // oiled leather (textured)
 };
 
 namespace MythVisuals
@@ -51,6 +55,9 @@ namespace MythVisuals
 	MYTHFPS_API UStaticMesh* Cone();
 	MYTHFPS_API UStaticMesh* Plane();
 	MYTHFPS_API UMaterialInterface* BaseMaterial();
+
+	/** Generated art mesh from /Game/Myth/Meshes (nullptr if the art isn't installed). */
+	MYTHFPS_API UStaticMesh* ArtMesh(const TCHAR* Name);
 
 	/** True when the master materials from Tools/SetupAssets.py are installed. */
 	MYTHFPS_API bool HasMasterMaterials();

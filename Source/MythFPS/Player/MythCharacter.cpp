@@ -736,7 +736,7 @@ UStaticMeshComponent* AMythCharacter::AddHandPart(USceneComponent* Parent, UStat
 	switch (Look)
 	{
 	case 0: // dark oiled leather
-		MythVisuals::Paint(Part, EMythSurface::Wood, FLinearColor(0.11f, 0.065f, 0.04f));
+		MythVisuals::Paint(Part, EMythSurface::Leather, FLinearColor(0.11f, 0.065f, 0.04f));
 		break;
 	case 1: // bronze armor with Spark engraving
 		MythVisuals::Paint(Part, EMythSurface::HeroArmor, MythPalette::Bronze);

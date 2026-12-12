@@ -17,6 +17,7 @@
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
 #include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -72,6 +73,7 @@ void AMythArenaBuilder::Build()
 	BuildTemple();
 	BuildSecretRoom();
 	BuildHorizon();
+	ScatterRocks();
 	SpawnInteractables();
 	SpawnLivingWorld();
 	SpawnEnemies();
@@ -125,8 +127,37 @@ UStaticMeshComponent* AMythArenaBuilder::AddBlock(const FVector& Center, const F
 	return AddShape(MythVisuals::Cube(), Center, SizeCm, Color, Rotation);
 }
 
+UStaticMeshComponent* AMythArenaBuilder::AddArt(UStaticMesh* Mesh, const FVector& Location, const FVector& Scale, const FRotator& Rotation, EMythSurface Surface, const FLinearColor& Color, bool bCollision)
+{
+	if (!Mesh)
+	{
+		return nullptr;
+	}
+	const EMythSurface Saved = CurrentSurface;
+	CurrentSurface = Surface;
+	UStaticMeshComponent* Component = AddShape(Mesh, Location, Scale * 100.f, Color, Rotation, bCollision);
+	CurrentSurface = Saved;
+	return Component;
+}
+
 UStaticMeshComponent* AMythArenaBuilder::AddColumn(const FVector& Base, float Radius, float Height, const FLinearColor& Color)
 {
+	// Generated art: attic base, fluted shaft (or a broken stump), cushion capital and abacus.
+	UStaticMesh* ShaftMesh = MythVisuals::ArtMesh(Height > 350.f ? TEXT("SM_ColumnShaft") : TEXT("SM_ColumnBroken"));
+	if (ShaftMesh)
+	{
+		const float S = Radius / 50.f;
+		AddArt(MythVisuals::ArtMesh(TEXT("SM_ColumnBase")), Base, FVector(S), FRotator::ZeroRotator, EMythSurface::Marble, Color * 0.9f);
+		UStaticMeshComponent* Shaft = AddArt(ShaftMesh, Base + FVector(0.f, 0.f, 26.f * S), FVector(S, S, Height / 100.f), FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), EMythSurface::Marble, Color);
+		if (Height > 350.f)
+		{
+			const float Top = 26.f * S + Height;
+			AddArt(MythVisuals::ArtMesh(TEXT("SM_CapitalEchinus")), Base + FVector(0.f, 0.f, Top), FVector(S), FRotator::ZeroRotator, EMythSurface::Marble, Color * 0.95f);
+			AddArt(MythVisuals::ArtMesh(TEXT("SM_CapitalAbacus")), Base + FVector(0.f, 0.f, Top + 30.f * S + 11.f * S), FVector(S), FRotator::ZeroRotator, EMythSurface::Marble, Color * 0.9f);
+		}
+		return Shaft;
+	}
+
 	// Fluted marble column with a plinth and a capital.
 	AddBlock(Base + FVector(0.f, 0.f, 15.f), FVector(Radius * 2.6f, Radius * 2.6f, 30.f), Color * 0.85f);
 	UStaticMeshComponent* Shaft = AddShape(MythVisuals::Cylinder(), Base + FVector(0.f, 0.f, 30.f + Height * 0.5f), FVector(Radius * 2.f, Radius * 2.f, Height), Color);
@@ -188,6 +219,11 @@ void AMythArenaBuilder::BuildLighting()
 			SunLight->SetIntensity(8.f);
 			SunLight->SetLightColor(FLinearColor(1.f, 0.82f, 0.62f));
 			SunLight->SetAtmosphereSunLight(true);
+			// God rays through the columns and dust.
+			SunLight->bEnableLightShaftBloom = true;
+			SunLight->BloomScale = 0.35f;
+			SunLight->BloomThreshold = 4.f;
+			SunLight->SetVolumetricScatteringIntensity(1.6f);
 		}
 	}
 
@@ -205,6 +241,23 @@ void AMythArenaBuilder::BuildLighting()
 		}
 	}
 
+	// Film look: warm highlights, cool teal shadows, soft bloom, vignette and a little grain.
+	if (APostProcessVolume* Post = World->SpawnActor<APostProcessVolume>(FVector::ZeroVector, FRotator::ZeroRotator, Params))
+	{
+		Post->bUnbound = true;
+		FPostProcessSettings& S = Post->Settings;
+		S.bOverride_BloomIntensity = true; S.BloomIntensity = 0.9f;
+		S.bOverride_BloomThreshold = true; S.BloomThreshold = 1.2f;
+		S.bOverride_VignetteIntensity = true; S.VignetteIntensity = 0.45f;
+		S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.08f;
+		S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.f, 0.97f, 0.92f, 1.05f);
+		S.bOverride_ColorContrast = true; S.ColorContrast = FVector4(1.f, 1.f, 1.f, 1.08f);
+		S.bOverride_ColorGainHighlights = true; S.ColorGainHighlights = FVector4(1.04f, 1.0f, 0.93f, 1.f);
+		S.bOverride_ColorGainShadows = true; S.ColorGainShadows = FVector4(0.92f, 1.0f, 1.06f, 1.f);
+		S.bOverride_SceneFringeIntensity = true; S.SceneFringeIntensity = 0.25f;
+		S.bOverride_AmbientOcclusionIntensity = true; S.AmbientOcclusionIntensity = 0.7f;
+	}
+
 	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(FVector(0.f, 0.f, -200.f), FRotator::ZeroRotator, Params);
 	FogActor = Fog;
 	if (Fog)
@@ -220,11 +273,21 @@ void AMythArenaBuilder::BuildLighting()
 
 void AMythArenaBuilder::BuildGround()
 {
-	// Cliff-top plateau with a perimeter of ruined walls.
-	CurrentSurface = EMythSurface::Stone;
-	AddBlock(FVector(0.f, 0.f, -50.f), FVector(9200.f, 6200.f, 100.f), FLinearColor(0.3f, 0.28f, 0.25f));
+	// Cliff-top plateau with a perimeter of ruined walls; beyond them a gorge and ash mountains.
+	if (UStaticMesh* Terrain = MythVisuals::ArtMesh(TEXT("SM_Terrain")))
+	{
+		AddArt(Terrain, FVector(0.f, 0.f, 0.f), FVector(1.f), FRotator::ZeroRotator, EMythSurface::Ground, FLinearColor(0.3f, 0.28f, 0.25f));
+		// Safety floor under the plateau (the terrain is flat there but this guarantees no gaps).
+		CurrentSurface = EMythSurface::Ground;
+		AddBlock(FVector(0.f, 0.f, -53.f), FVector(9200.f, 6200.f, 100.f), FLinearColor(0.3f, 0.28f, 0.25f));
+	}
+	else
+	{
+		CurrentSurface = EMythSurface::Ground;
+		AddBlock(FVector(0.f, 0.f, -50.f), FVector(9200.f, 6200.f, 100.f), FLinearColor(0.3f, 0.28f, 0.25f));
+	}
 	// Paved road from the spawn to the temple.
-	CurrentSurface = EMythSurface::Marble;
+	CurrentSurface = EMythSurface::Paving;
 	AddBlock(FVector(-200.f, 0.f, 1.f), FVector(7800.f, 500.f, 4.f), MythPalette::MarbleDark);
 	CurrentSurface = EMythSurface::Stone;
 
@@ -239,8 +302,16 @@ void AMythArenaBuilder::BuildGround()
 	{
 		const float X = -4200.f + Index * 650.f;
 		const float Height = 80.f + (Index * 37 % 5) * 40.f;
-		AddBlock(FVector(X, 3000.f, 600.f + Height * 0.5f), FVector(260.f, 160.f, Height), Wall * 0.9f);
-		AddBlock(FVector(X + 300.f, -3000.f, 600.f + Height * 0.5f), FVector(260.f, 160.f, Height), Wall * 0.9f);
+		if (UStaticMesh* Chipped = MythVisuals::ArtMesh(TEXT("SM_BlockChipped")))
+		{
+			AddArt(Chipped, FVector(X, 3000.f, 600.f + Height * 0.5f), FVector(2.6f, 1.6f, Height / 100.f), FRotator(0.f, (Index * 13) % 9 - 4.f, 0.f), EMythSurface::Stone, Wall * 0.9f);
+			AddArt(Chipped, FVector(X + 300.f, -3000.f, 600.f + Height * 0.5f), FVector(2.6f, 1.6f, Height / 100.f), FRotator(0.f, (Index * 7) % 9 - 4.f, 0.f), EMythSurface::Stone, Wall * 0.9f);
+		}
+		else
+		{
+			AddBlock(FVector(X, 3000.f, 600.f + Height * 0.5f), FVector(260.f, 160.f, Height), Wall * 0.9f);
+			AddBlock(FVector(X + 300.f, -3000.f, 600.f + Height * 0.5f), FVector(260.f, 160.f, Height), Wall * 0.9f);
+		}
 	}
 }
 
@@ -266,8 +337,18 @@ void AMythArenaBuilder::BuildCourtyard()
 		}
 	}
 	// Fallen column drums lying in the yard.
-	AddShape(MythVisuals::Cylinder(), Center + FVector(250.f, 520.f, 55.f), FVector(110.f, 110.f, 260.f), MythPalette::Marble, FRotator(90.f, 20.f, 0.f));
-	AddShape(MythVisuals::Cylinder(), Center + FVector(-420.f, -450.f, 55.f), FVector(110.f, 110.f, 200.f), MythPalette::Marble, FRotator(90.f, -40.f, 0.f));
+	if (UStaticMesh* Drum = MythVisuals::ArtMesh(TEXT("SM_ColumnShaft")))
+	{
+		// Shaft pivot is at its base: offset half the length along the lying axis.
+		const FRotator A(90.f, 20.f, 0.f), B(90.f, -40.f, 0.f);
+		AddArt(Drum, Center + FVector(250.f, 520.f, 55.f) - A.RotateVector(FVector(0.f, 0.f, 130.f)), FVector(1.1f, 1.1f, 2.6f), A, EMythSurface::Marble, MythPalette::Marble);
+		AddArt(Drum, Center + FVector(-420.f, -450.f, 55.f) - B.RotateVector(FVector(0.f, 0.f, 100.f)), FVector(1.1f, 1.1f, 2.0f), B, EMythSurface::Marble, MythPalette::Marble);
+	}
+	else
+	{
+		AddShape(MythVisuals::Cylinder(), Center + FVector(250.f, 520.f, 55.f), FVector(110.f, 110.f, 260.f), MythPalette::Marble, FRotator(90.f, 20.f, 0.f));
+		AddShape(MythVisuals::Cylinder(), Center + FVector(-420.f, -450.f, 55.f), FVector(110.f, 110.f, 200.f), MythPalette::Marble, FRotator(90.f, -40.f, 0.f));
+	}
 
 	// Low cover walls and Guild crates (crates and amphorae break).
 	CurrentSurface = EMythSurface::Stone;
@@ -315,8 +396,20 @@ void AMythArenaBuilder::BuildTemple()
 		const float Y = -1000.f + Index * 400.f;
 		AddColumn(FVector(MinX - 300.f, Y, 0.f), 60.f, 560.f, MythPalette::Marble);
 	}
-	// Broken architrave on top of the portico.
-	AddBlock(FVector(MinX - 300.f, -350.f, 620.f), FVector(160.f, 1500.f, 70.f), MythPalette::Marble, FRotator(0.f, 0.f, 3.f));
+	// Broken entablature on top of the portico, and the gable over the temple front.
+	if (UStaticMesh* Entablature = MythVisuals::ArtMesh(TEXT("SM_Entablature")))
+	{
+		const float Top = 26.f * 1.2f + 560.f + 30.f * 1.2f + 22.f * 1.2f; // base + shaft + capital + abacus
+		AddArt(Entablature, FVector(MinX - 300.f, -420.f, Top), FVector(14.5f, 1.6f, 1.4f), FRotator(0.f, 90.f, 0.f), EMythSurface::Marble, MythPalette::Marble);
+		AddArt(Entablature, FVector(MinX - 300.f, 900.f, Top), FVector(4.5f, 1.6f, 1.4f), FRotator(0.f, 90.f, 2.f), EMythSurface::Marble, MythPalette::Marble * 0.95f);
+		// The fallen middle piece lies cracked on the steps.
+		AddArt(Entablature, FVector(MinX - 620.f, 380.f, 0.f), FVector(4.f, 1.6f, 1.4f), FRotator(0.f, 70.f, 84.f), EMythSurface::Marble, MythPalette::Marble * 0.9f);
+		AddArt(MythVisuals::ArtMesh(TEXT("SM_Pediment")), FVector(MinX, 0.f, Height), FVector(3.f, 24.4f, 11.f), FRotator::ZeroRotator, EMythSurface::Marble, Stone);
+	}
+	else
+	{
+		AddBlock(FVector(MinX - 300.f, -350.f, 620.f), FVector(160.f, 1500.f, 70.f), MythPalette::Marble, FRotator(0.f, 0.f, 3.f));
+	}
 
 	// Interior: columns rows and a stepped dais for the altar.
 	for (int32 Index = 0; Index < 4; ++Index)
@@ -428,6 +521,44 @@ void AMythArenaBuilder::SpawnInteractables()
 			LOCTEXT("SealTitle", "Бронзовые печати"),
 			LOCTEXT("SealBody", "Гильдия запечатывает свои тайники бронзой, отлитой на ихоре: ни один лом её не возьмёт. Только жар, достойный кузнечного горна богов."));
 		FinishSpawn(Tablet);
+	}
+}
+
+void AMythArenaBuilder::ScatterRocks()
+{
+	const TCHAR* Names[] = { TEXT("SM_Rock1"), TEXT("SM_Rock2"), TEXT("SM_Rock3"), TEXT("SM_Rock4") };
+	if (!MythVisuals::ArtMesh(Names[0]))
+	{
+		return;
+	}
+	FRandomStream Random(1977);
+	const FLinearColor RockColor(0.3f, 0.28f, 0.25f);
+	// Rubble heaped against the inside of the walls (cover and silhouette breakup).
+	for (int32 Index = 0; Index < 26; ++Index)
+	{
+		const bool bLongSide = Index % 2 == 0;
+		const float T = Random.FRandRange(-1.f, 1.f);
+		const float Side = Random.FRand() < 0.5f ? -1.f : 1.f;
+		const FVector Location = bLongSide
+			? FVector(T * 4200.f, Side * Random.FRandRange(2780.f, 2920.f), 0.f)
+			: FVector(Side * Random.FRandRange(4300.f, 4420.f), T * 2700.f, 0.f);
+		if (FMath::Abs(Location.Y) < 400.f && FMath::Abs(Location.X) > 4000.f)
+		{
+			continue; // keep the road ends clear
+		}
+		const float S = Random.FRandRange(0.8f, 2.2f);
+		AddArt(MythVisuals::ArtMesh(Names[Random.RandRange(0, 3)]), Location - FVector(0.f, 0.f, 10.f), FVector(S, S, S * Random.FRandRange(0.6f, 1.1f)),
+			FRotator(0.f, Random.FRandRange(0.f, 360.f), 0.f), EMythSurface::Rock, RockColor * Random.FRandRange(0.8f, 1.15f));
+	}
+	// Crags along the gorge outside the walls.
+	for (int32 Index = 0; Index < 60; ++Index)
+	{
+		const float Angle = Random.FRandRange(0.f, 2.f * PI);
+		const float Radius = Random.FRandRange(1.f, 1.35f);
+		const FVector Location(FMath::Cos(Angle) * 5600.f * Radius, FMath::Sin(Angle) * 4100.f * Radius, Random.FRandRange(-900.f, -100.f));
+		const float S = Random.FRandRange(4.f, 12.f);
+		AddArt(MythVisuals::ArtMesh(Names[Random.RandRange(0, 3)]), Location, FVector(S, S, S * Random.FRandRange(0.8f, 2.f)),
+			FRotator(Random.FRandRange(-10.f, 10.f), Random.FRandRange(0.f, 360.f), 0.f), EMythSurface::Rock, RockColor * Random.FRandRange(0.7f, 1.1f), false);
 	}
 }
 
