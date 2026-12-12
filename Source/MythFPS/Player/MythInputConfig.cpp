@@ -53,6 +53,7 @@ const TArray<FMythBindableAction>& UMythInputConfig::GetBindableActions()
 		{ TEXT("Reload"), LOCTEXT("BReload", "Перезарядка"), EKeys::R },
 		{ TEXT("Interact"), LOCTEXT("BInteract", "Взаимодействие"), EKeys::E },
 		{ TEXT("Power"), LOCTEXT("BPower", "Сила Искры"), EKeys::Q },
+		{ TEXT("Melee"), LOCTEXT("BMelee", "Удар наручем / добивание"), EKeys::V },
 		{ TEXT("UseFlask"), LOCTEXT("BFlask", "Выпить нектар"), EKeys::H },
 	};
 	return Actions;
@@ -101,6 +102,7 @@ UMythInputConfig* UMythInputConfig::CreateDefault(UObject* Outer, const TMap<FNa
 	Config->Reload = MakeAction(Config, TEXT("IA_Reload"), EInputActionValueType::Boolean);
 	Config->Interact = MakeAction(Config, TEXT("IA_Interact"), EInputActionValueType::Boolean);
 	Config->Power = MakeAction(Config, TEXT("IA_Power"), EInputActionValueType::Boolean);
+	Config->Melee = MakeAction(Config, TEXT("IA_Melee"), EInputActionValueType::Boolean);
 	Config->UseFlask = MakeAction(Config, TEXT("IA_UseFlask"), EInputActionValueType::Boolean);
 	Config->NextWeapon = MakeAction(Config, TEXT("IA_NextWeapon"), EInputActionValueType::Axis1D);
 	Config->Slot1 = MakeAction(Config, TEXT("IA_Slot1"), EInputActionValueType::Boolean);
@@ -160,6 +162,8 @@ UInputMappingContext* UMythInputConfig::BuildContext(const TMap<FName, FKey>* Ke
 	Ctx->MapKey(Power, Key(TEXT("Power")));
 	Ctx->MapKey(Power, EKeys::Gamepad_LeftShoulder);
 
+	Ctx->MapKey(Melee, Key(TEXT("Melee")));
+	Ctx->MapKey(Melee, EKeys::Gamepad_RightThumbstick);
 	Ctx->MapKey(UseFlask, Key(TEXT("UseFlask")));
 	Ctx->MapKey(UseFlask, EKeys::Gamepad_DPad_Up);
 

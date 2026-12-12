@@ -20,6 +20,7 @@ AMythAltar::AMythAltar()
 {
 	ObjectName = LOCTEXT("AltarName", "Алтарь павшего бога");
 	ActionText = LOCTEXT("AltarAction", "Принять дар");
+	InteractSound = TEXT("Altar");
 	GlowColor = MythPalette::DivineGold;
 	GlowIntensity = 20000.f;
 
@@ -81,6 +82,7 @@ AMythLoreTablet::AMythLoreTablet()
 {
 	ObjectName = LOCTEXT("TabletName", "Глиняная табличка");
 	ActionText = LOCTEXT("TabletAction", "Прочесть");
+	InteractSound = TEXT("Lore");
 	GlowColor = MythPalette::Ichor;
 	GlowIntensity = 2500.f;
 }

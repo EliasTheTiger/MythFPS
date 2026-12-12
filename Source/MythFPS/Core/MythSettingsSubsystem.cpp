@@ -38,6 +38,16 @@ void UMythSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	Load();
 	ApplyGlobal();
+	// A render scale near zero (left over from an early build) makes the whole picture blurry:
+	// restore native resolution once.
+	if (UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+	{
+		if (User->GetResolutionScaleNormalized() < 0.5f)
+		{
+			User->SetResolutionScaleNormalized(1.f);
+			User->ApplySettings(false);
+		}
+	}
 	BeginGraphicsEdit();
 }
 
@@ -72,6 +82,7 @@ void UMythSettingsSubsystem::Commit()
 	Settings.MusicVolume = FMath::Clamp(Settings.MusicVolume, 0.f, 1.f);
 	Settings.EffectsVolume = FMath::Clamp(Settings.EffectsVolume, 0.f, 1.f);
 	Settings.VoiceVolume = FMath::Clamp(Settings.VoiceVolume, 0.f, 1.f);
+	Settings.AmbienceVolume = FMath::Clamp(Settings.AmbienceVolume, 0.f, 1.f);
 
 	ApplyGlobal();
 	if (const UGameInstance* GameInstance = GetGameInstance())
@@ -108,8 +119,9 @@ void UMythSettingsSubsystem::ApplyToWorld(UWorld* World)
 	{
 		return;
 	}
-	// Volumes go through a sound mix that overrides sound classes. The master class is the
-	// engine default; music / effects / voice classes are picked up once the audio team adds them.
+	// Volumes go through a sound mix that overrides sound classes. The game's classes
+	// (Tools/SetupArt.py) are not children of the engine master class, so the master
+	// volume is multiplied into each of them; the master class covers engine sounds.
 	if (!VolumeMix)
 	{
 		VolumeMix = NewObject<USoundMix>(this, TEXT("MythVolumeMix"));
@@ -121,9 +133,10 @@ void UMythSettingsSubsystem::ApplyToWorld(UWorld* World)
 	};
 	const FVolumeClass Classes[] = {
 		{ GetDefault<UAudioSettings>()->DefaultSoundClassName, Settings.MasterVolume },
-		{ FSoftObjectPath(TEXT("/Game/Myth/Audio/SC_Music.SC_Music")), Settings.MusicVolume },
-		{ FSoftObjectPath(TEXT("/Game/Myth/Audio/SC_Effects.SC_Effects")), Settings.EffectsVolume },
-		{ FSoftObjectPath(TEXT("/Game/Myth/Audio/SC_Voice.SC_Voice")), Settings.VoiceVolume },
+		{ FSoftObjectPath(TEXT("/Game/Myth/Audio/SC_Music.SC_Music")), Settings.MusicVolume * Settings.MasterVolume },
+		{ FSoftObjectPath(TEXT("/Game/Myth/Audio/SC_Effects.SC_Effects")), Settings.EffectsVolume * Settings.MasterVolume },
+		{ FSoftObjectPath(TEXT("/Game/Myth/Audio/SC_Voice.SC_Voice")), Settings.VoiceVolume * Settings.MasterVolume },
+		{ FSoftObjectPath(TEXT("/Game/Myth/Audio/SC_Ambience.SC_Ambience")), Settings.AmbienceVolume * Settings.MasterVolume },
 	};
 	bool bAnyClass = false;
 	for (const FVolumeClass& Entry : Classes)
@@ -135,7 +148,7 @@ void UMythSettingsSubsystem::ApplyToWorld(UWorld* World)
 		USoundClass* SoundClass = LoadObject<USoundClass>(nullptr, *Entry.Path.ToString(), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (SoundClass)
 		{
-			UGameplayStatics::SetSoundMixClassOverride(World, VolumeMix, SoundClass, Entry.Volume, 1.f, 0.f, true);
+			UGameplayStatics::SetSoundMixClassOverride(World, VolumeMix, SoundClass, Entry.Volume, 1.f, 0.f, false);
 			bAnyClass = true;
 		}
 	}

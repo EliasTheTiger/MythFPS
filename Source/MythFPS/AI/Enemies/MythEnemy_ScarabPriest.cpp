@@ -11,6 +11,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythEnemy"
 
@@ -24,6 +25,7 @@ namespace
 AMythEnemy_ScarabPriest::AMythEnemy_ScarabPriest()
 {
 	EnemyRole = EMythEnemyRole::Caster;
+	VoiceSet = TEXT("Scarab");
 }
 
 FText AMythEnemy_ScarabPriest::GetDisplayName() const
@@ -177,6 +179,7 @@ void AMythEnemy_ScarabPriest::LaunchOrb(const FVector& Muzzle, const FVector& Ta
 	Params.Owner = this;
 	Params.Instigator = this;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	UMythAudioSubsystem::PlayAt(this, TEXT("OrbCast"), Muzzle);
 	if (AMythProjectile* Orb = GetWorld()->SpawnActor<AMythProjectile>(AMythProjectile::StaticClass(), FTransform(Velocity.Rotation(), Muzzle), Params))
 	{
 		// An "explosive" projectile with an instant fuse: bursts where it lands.

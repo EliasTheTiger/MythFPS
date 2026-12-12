@@ -9,6 +9,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 namespace
 {
@@ -174,6 +175,8 @@ AMythGeyser* AMythGeyser::Spawn(UWorld* World, const FVector& GroundLocation, fl
 		Geyser->Light->SetLightColor(Color);
 		MythVisuals::Tint(Geyser->Disk, Color * 2.f);
 		MythVisuals::Tint(Geyser->Column, Color * 5.f);
+		// The boiling under the floor is timed to end as it bursts.
+		UMythAudioSubsystem::PlayAt(World, TEXT("GeyserWarn"), GroundLocation, 1.f, FMath::Clamp(1.4f / FMath::Max(TelegraphTime, 0.1f), 0.8f, 1.6f));
 	}
 	return Geyser;
 }
@@ -213,6 +216,7 @@ void AMythGeyser::Erupt()
 	Column->SetRelativeLocation(FVector(0.f, 0.f, 0.f));
 	Column->SetWorldLocation(GetActorLocation() + FVector(0.f, 0.f, 300.f));
 	AMythBurst::Spawn(GetWorld(), GetActorLocation(), Color, Radius * 1.2f, 0.4f, 30000.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("GeyserErupt"), GetActorLocation());
 
 	if (ACharacter* Player = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(GetWorld(), 0)))
 	{

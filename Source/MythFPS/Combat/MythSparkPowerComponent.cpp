@@ -6,12 +6,15 @@
 #include "World/MythFireSubsystem.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "Player/MythCharacter.h"
+#include "Combat/MythCombatFeedback.h"
+#include "AI/MythEnemy.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "Perception/AISense_Hearing.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 UMythSparkPowerComponent::UMythSparkPowerComponent()
 {
@@ -67,6 +70,7 @@ bool UMythSparkPowerComponent::TryForgeHeat()
 	UWorld* World = GetWorld();
 	LastUseTime = World->GetTimeSeconds();
 	Energy -= GetForgeHeatCost();
+	UMythAudioSubsystem::Play2D(this, TEXT("ForgeHeat"));
 
 	const float Damage = (BaseDamage + 15.f * ForgeHeatLevel) * FMath::Max(0.1f, 1.f + Bonus.DamageMultiplier);
 	const float BurnDps = (BaseBurnPerSecond + 4.f * ForgeHeatLevel) * FMath::Max(0.1f, 1.f + Bonus.BurnMultiplier);
@@ -85,6 +89,7 @@ bool UMythSparkPowerComponent::TryForgeHeat()
 		FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllObjects), FCollisionShape::MakeSphere(EffectiveRange * 0.6f), Params);
 
 	TSet<AActor*> Processed;
+	bool bQuenched = false;
 	for (const FOverlapResult& Overlap : Overlaps)
 	{
 		AActor* Target = Overlap.GetActor();
@@ -115,7 +120,11 @@ bool UMythSparkPowerComponent::TryForgeHeat()
 		}
 
 		Processed.Add(Target);
-		UGameplayStatics::ApplyDamage(Target, Damage, HeroController, Hero, UMythDamageType_Fire::StaticClass());
+		// "Перекал": fire on a stunned enemy sears far deeper.
+		const AMythEnemy* Enemy = Cast<AMythEnemy>(Target);
+		const bool bQuench = Enemy && Enemy->IsStunned();
+		bQuenched |= bQuench;
+		UGameplayStatics::ApplyDamage(Target, bQuench ? Damage * 1.6f : Damage, HeroController, Hero, UMythDamageType_Fire::StaticClass());
 		TargetHealth->ApplyBurn(BurnDps, BurnDuration, HeroController, Hero);
 		if (ACharacter* Victim = Cast<ACharacter>(Target))
 		{
@@ -150,5 +159,15 @@ bool UMythSparkPowerComponent::TryForgeHeat()
 		Progression->AddDivinity(DivinityPerUse);
 	}
 	Hero->AddRecoil(1.2f, 0.f);
+	if (UMythCombatFeedbackComponent* Feedback = Hero->GetCombatFeedback())
+	{
+		Feedback->AddTrauma(0.22f);
+		Feedback->AddFovKick(3.f);
+		Feedback->AddViewPunch(FRotator(1.5f, 0.f, 0.f));
+		if (bQuenched)
+		{
+			Feedback->ReportStyle(NSLOCTEXT("MythSpark", "Quench", "Перекал"), 10, MythPalette::Ember);
+		}
+	}
 	return true;
 }

@@ -7,6 +7,8 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythPlayerController"
 
@@ -282,6 +284,7 @@ void AMythPlayerController::GoBack()
 	{
 		return;
 	}
+	UMythAudioSubsystem::Play2D(this, TEXT("UIBack"));
 	MenuStack.Pop();
 	if (!IsMenuOpen())
 	{
@@ -490,6 +493,28 @@ void AMythPlayerController::MythTeleport(float X, float Y, float Z, float Yaw)
 		ControlledPawn->TeleportTo(FVector(X, Y, Z), FRotator(0.f, Yaw, 0.f));
 		SetControlRotation(FRotator(0.f, Yaw, 0.f));
 	}
+}
+
+void AMythPlayerController::MythWeapon(int32 Slot)
+{
+	if (AMythCharacter* Hero = Cast<AMythCharacter>(GetPawn()))
+	{
+		Hero->DebugEquipWeapon(FMath::Max(0, Slot - 1));
+	}
+}
+
+void AMythPlayerController::MythCapture(float Delay, int32 Width, int32 Height)
+{
+	const FString Command = FString::Printf(TEXT("HighResShot %dx%d"), Width > 0 ? Width : 1920, Height > 0 ? Height : 1080);
+	FTimerHandle Handle;
+	TWeakObjectPtr<AMythPlayerController> WeakThis(this);
+	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakThis, Command]()
+	{
+		if (WeakThis.IsValid())
+		{
+			WeakThis->ConsoleCommand(Command);
+		}
+	}), FMath::Max(0.01f, Delay), false);
 }
 
 #undef LOCTEXT_NAMESPACE

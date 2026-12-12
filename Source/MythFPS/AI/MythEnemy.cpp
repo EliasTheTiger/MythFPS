@@ -3,6 +3,7 @@
 #include "AI/MythCombatDirector.h"
 #include "Combat/MythHealthComponent.h"
 #include "Combat/MythCombatStatics.h"
+#include "Combat/MythCombatFeedback.h"
 #include "Combat/MythDamageTypes.h"
 #include "Combat/MythProjectile.h"
 #include "Core/MythFx.h"
@@ -28,6 +29,7 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythEnemy"
 
@@ -65,6 +67,7 @@ AMythEnemy::AMythEnemy()
 	HeadMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HeadMesh"));
 	HeadMesh->SetupAttachment(Capsule);
 	SetupHitboxMesh(HeadMesh);
+	HeadMesh->ComponentTags.Add(MythTags::Head);
 
 	WeakPoint = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WeakPoint"));
 	WeakPoint->SetupAttachment(Capsule);
@@ -106,6 +109,14 @@ void AMythEnemy::BeginPlay()
 	Super::BeginPlay();
 	Health->OnDeath.AddDynamic(this, &AMythEnemy::HandleDeath);
 
+	// Poise scales with toughness unless the archetype sets its own.
+	if (MaxPoise <= 0.f)
+	{
+		MaxPoise = FMath::Clamp(Health->MaxHealth * 0.5f, 30.f, 220.f);
+	}
+	Poise = MaxPoise;
+	NextEvadeTime = GetWorld()->GetTimeSeconds() + FMath::FRandRange(1.f, 3.f);
+
 	bSkeletal = SetupSkeletalBody();
 	if (bSkeletal)
 	{
@@ -134,6 +145,7 @@ void AMythEnemy::ApplyRoleDefaults()
 		Health->MaxHealth = 70.f;
 		MoveSpeed = 560.f; AttackRange = 170.f; AttackDamage = 14.f; AttackWindup = 0.45f; AttackRecovery = 0.5f; AttackCooldown = 1.0f;
 		SightRadius = 2600.f; HearingRange = 3000.f; bExplodesOnDeath = true; ExperienceReward = 25; IchorReward = 10;
+		MaxPoise = 35.f; StunDuration = 1.6f; bCanEvade = true; EvadeStrength = 950.f; EvadeCooldown = 3.f;
 		BodyMesh->SetStaticMesh(Cylinder);
 		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -10.f));
 		BodyMesh->SetRelativeRotation(FRotator(-12.f, 0.f, 0.f)); // hunched
@@ -154,6 +166,7 @@ void AMythEnemy::ApplyRoleDefaults()
 		Health->DamageReduction = 0.15f;
 		MoveSpeed = 380.f; AttackRange = 2400.f; PreferredDistance = 1300.f; AttackDamage = 11.f; AttackWindup = 0.65f; AttackRecovery = 0.4f; AttackCooldown = 1.6f;
 		ProjectileSpeed = 2700.f; SightRadius = 3200.f; HearingRange = 2500.f; ExperienceReward = 35; IchorReward = 18;
+		MaxPoise = 55.f; StunDuration = 1.8f; bCanEvade = true; EvadeStrength = 800.f; EvadeCooldown = 4.f; KnockbackResistance = 0.8f;
 		BodyMesh->SetStaticMesh(Cube);
 		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -5.f));
 		BodyMesh->SetRelativeScale3D(FVector(0.6f, 0.75f, 1.55f));
@@ -173,6 +186,7 @@ void AMythEnemy::ApplyRoleDefaults()
 		Health->DamageReduction = 0.4f;
 		MoveSpeed = 300.f; AttackRange = 230.f; AttackDamage = 32.f; AttackWindup = 0.9f; AttackRecovery = 0.9f; AttackCooldown = 1.8f;
 		Knockback = 950.f; SightRadius = 700.f; HearingRange = 4500.f; WeakPointBonus = 2.f; ExperienceReward = 90; IchorReward = 45;
+		MaxPoise = 170.f; StunDuration = 2.4f; KnockbackResistance = 0.25f; HeadshotMultiplier = 1.f; // the horned crown is armor
 		BodyMesh->SetStaticMesh(Cube);
 		BodyMesh->SetRelativeLocation(FVector(0.f, 0.f, 0.f));
 		BodyMesh->SetRelativeScale3D(FVector(1.0f, 1.15f, 2.0f));
@@ -197,7 +211,8 @@ void AMythEnemy::FinishRoleDefaults(const FLinearColor& BodyColor)
 	{
 		return;
 	}
-	MythVisuals::Tint(BodyMesh, BodyColor);
+	BodyTint = BodyColor;
+	BodyMaterial = MythVisuals::Tint(BodyMesh, BodyColor);
 	HeadMaterial = MythVisuals::Tint(HeadMesh, HeadColor);
 	MythVisuals::Tint(WeakPoint, MythPalette::Ichor * 5.f);
 }
@@ -257,6 +272,7 @@ void AMythEnemy::BeginAttack(AActor* Target)
 	AttackStartTime = GetWorld()->GetTimeSeconds();
 	GetCharacterMovement()->StopMovementImmediately();
 	GetWorldTimerManager().SetTimer(AttackTimer, this, &AMythEnemy::ExecuteAttack, AttackWindup, false);
+	PlayVoice(TEXT("Attack"), IsBoss() ? 1.f : 0.6f);
 
 	if (bSkeletal)
 	{
@@ -293,6 +309,7 @@ void AMythEnemy::ExecuteAttack()
 		const float Time = FVector::Dist(Muzzle, Target->GetActorLocation()) / ProjectileSpeed;
 		const FVector Aim = Target->GetActorLocation() + Target->GetVelocity() * Time * 0.5f + FVector(0.f, 0.f, 20.f);
 		const FVector Direction = (Aim - Muzzle).GetSafeNormal();
+		UMythAudioSubsystem::PlayAt(this, TEXT("OrbCast"), Muzzle, 0.8f, 1.2f);
 
 		FActorSpawnParameters Params;
 		Params.Owner = this;
@@ -390,25 +407,131 @@ float AMythEnemy::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent
 		return 0.f;
 	}
 
+	// --- Where and how the blow landed ---
 	bool bWeakPointHit = false;
+	bool bHeadHit = false;
+	FVector HitLocation = GetActorLocation() + FVector(0.f, 0.f, 40.f);
+	FVector HitDirection = FVector::ZeroVector;
+	FName HitBone = NAME_None;
 	if (DamageEvent.IsOfType(FPointDamageEvent::ClassID))
 	{
 		const FPointDamageEvent& PointEvent = static_cast<const FPointDamageEvent&>(DamageEvent);
-		bWeakPointHit = PointEvent.HitInfo.GetComponent() == WeakPoint;
+		const UPrimitiveComponent* HitComponent = PointEvent.HitInfo.GetComponent();
+		bWeakPointHit = HitComponent == WeakPoint;
+		bHeadHit = !bWeakPointHit && HitComponent && HitComponent->ComponentHasTag(MythTags::Head);
+		HitLocation = PointEvent.HitInfo.ImpactPoint;
+		HitDirection = PointEvent.ShotDirection.GetSafeNormal();
+		HitBone = HitComponent ? HitComponent->GetAttachSocketName() : NAME_None;
 	}
-	const float Scaled = DamageAmount * (bWeakPointHit ? WeakPointBonus : 1.f);
-	const float Applied = Super::TakeDamage(Scaled, DamageEvent, EventInstigator, DamageCauser);
-
-	if (Applied > 0.f && !IsDead())
+	else if (DamageEvent.IsOfType(FRadialDamageEvent::ClassID))
 	{
-		// Weak point hits and heavy blows stagger and cancel the telegraphed attack.
-		if (bWeakPointHit || Applied >= Health->MaxHealth * 0.3f)
+		const FRadialDamageEvent& RadialEvent = static_cast<const FRadialDamageEvent&>(DamageEvent);
+		HitDirection = (GetActorLocation() - RadialEvent.Origin).GetSafeNormal();
+	}
+	else if (DamageCauser)
+	{
+		HitDirection = (GetActorLocation() - DamageCauser->GetActorLocation()).GetSafeNormal();
+	}
+
+	const UClass* DamageClass = DamageEvent.DamageTypeClass.Get();
+	const bool bMelee = DamageClass && DamageClass->IsChildOf(UMythDamageType_Melee::StaticClass());
+	const bool bBurnTick = DamageClass && DamageClass->IsChildOf(UMythDamageType_Burn::StaticClass());
+	const bool bFire = DamageClass && DamageClass->IsChildOf(UMythDamageType_Fire::StaticClass());
+	const bool bExplosive = DamageClass && DamageClass->IsChildOf(UMythDamageType_Explosive::StaticClass());
+
+	float Scaled = DamageAmount * (bWeakPointHit ? WeakPointBonus : 1.f) * (bHeadHit ? HeadshotMultiplier : 1.f);
+	// Molten armor: a burning enemy takes more from blades and shot. Stunned ones take more from everything.
+	if (Health->IsBurning() && !bFire && !bExplosive)
+	{
+		Scaled *= 1.2f;
+	}
+	if (IsStunned())
+	{
+		Scaled *= 1.25f;
+	}
+
+	// Remember the blow before applying it: a killing hit launches the ragdoll this way.
+	if (!HitDirection.IsNearlyZero())
+	{
+		LastHitDirection = HitDirection;
+		LastHitBone = HitBone;
+		LastHitImpulse = bExplosive ? 900.f : (bMelee ? 750.f : FMath::Clamp(250.f + Scaled * 6.f, 300.f, 800.f));
+	}
+
+	const float Applied = Super::TakeDamage(Scaled, DamageEvent, EventInstigator, DamageCauser);
+	const bool bKilled = IsDead();
+	bool bPoiseBroken = false;
+
+	if (Applied > 0.f && !bKilled)
+	{
+		PlayVoice(TEXT("Pain"), IsBoss() ? 0.35f : 0.6f);
+		if (UsesPoise())
 		{
+			// Poise: weak points, heads, the bracer and blasts wear it down fastest.
+			float PoiseScale = bWeakPointHit ? 2.5f : (bHeadHit ? 1.6f : 1.f);
+			PoiseScale *= bMelee ? 3.f : (bExplosive ? 2.f : (bBurnTick ? 0.3f : (bFire ? 1.5f : 1.f)));
+			bPoiseBroken = AddPoiseDamage(Applied * PoiseScale);
+			if (!bPoiseBroken && !IsStunned())
+			{
+				if (bWeakPointHit)
+				{
+					// Weak point hits still interrupt the telegraphed attack.
+					Stagger(0.45f);
+				}
+				else if (!bBurnTick && (bMelee || Applied >= Health->MaxHealth * 0.06f))
+				{
+					Flinch(HitDirection, FMath::Clamp(Applied / 25.f, 0.3f, 1.5f));
+				}
+			}
+		}
+		else if (bWeakPointHit || Applied >= Health->MaxHealth * 0.3f)
+		{
+			// Bosses: weak point hits and heavy blows feed their own poise via Stagger.
 			Stagger(bWeakPointHit ? 0.5f : 0.35f);
 		}
+
+		if (!bBurnTick)
+		{
+			HitFlashUntil = GetWorld()->GetTimeSeconds() + 0.08f;
+		}
+		if (bExplosive && !HitDirection.IsNearlyZero())
+		{
+			// Blasts throw bodies around (radial damage alone doesn't move characters).
+			ApplyKnockback(HitDirection.GetSafeNormal2D() * 650.f + FVector(0.f, 0.f, 380.f));
+		}
+		else if (!bMelee && !bFire && Applied >= 45.f && !HitDirection.IsNearlyZero())
+		{
+			// Heavy bolts and point-blank buckshot shove the target back.
+			ApplyKnockback(HitDirection.GetSafeNormal2D() * FMath::Min(Applied * 6.f, 650.f));
+		}
+
 		if (AMythEnemyAIController* AI = Cast<AMythEnemyAIController>(GetController()))
 		{
 			AI->NotifyDamaged(EventInstigator ? EventInstigator->GetPawn() : nullptr);
+		}
+	}
+
+	// Tell the heroine what her blow did (numbers, hit markers, hitstop, style, kill perks).
+	if (Applied > 0.f && EventInstigator)
+	{
+		if (AMythCharacter* Hero = Cast<AMythCharacter>(EventInstigator->GetPawn()))
+		{
+			if (UMythCombatFeedbackComponent* Feedback = Hero->GetCombatFeedback())
+			{
+				FMythHitReport Report;
+				Report.Victim = this;
+				Report.Location = HitLocation;
+				Report.Damage = Applied * (1.f - Health->DamageReduction);
+				Report.bWeakPoint = bWeakPointHit;
+				Report.bHeadshot = bHeadHit;
+				Report.bKilled = bKilled;
+				Report.bPoiseBroken = bPoiseBroken;
+				Report.bDamageOverTime = bBurnTick;
+				Report.bMelee = bMelee;
+				Report.bFire = bFire;
+				Report.bExplosive = bExplosive;
+				Feedback->ReportHit(Report);
+			}
 		}
 	}
 	return Applied;
@@ -417,6 +540,7 @@ float AMythEnemy::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent
 void AMythEnemy::HandleDeath(UMythHealthComponent* HealthComponent, AController* Killer)
 {
 	InterruptAttack();
+	PlayVoice(TEXT("Death"));
 
 	if (AMythEnemyAIController* AI = Cast<AMythEnemyAIController>(GetController()))
 	{
@@ -431,7 +555,11 @@ void AMythEnemy::HandleDeath(UMythHealthComponent* HealthComponent, AController*
 	WeakPoint->SetVisibility(false);
 	WeakPoint->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	const FVector Impulse = (GetActorLocation() - (Killer && Killer->GetPawn() ? Killer->GetPawn()->GetActorLocation() : GetActorLocation() - GetActorForwardVector())).GetSafeNormal() * 300.f;
+	// The ragdoll flies the way the killing blow pushed it, harder for heavy blows.
+	const FVector FromKiller = (GetActorLocation() - (Killer && Killer->GetPawn() ? Killer->GetPawn()->GetActorLocation() : GetActorLocation() - GetActorForwardVector())).GetSafeNormal();
+	const FVector Impulse = (LastHitDirection.IsNearlyZero() ? FromKiller : LastHitDirection.GetSafeNormal()) * LastHitImpulse;
+	bBeingFinished = false;
+	StunUntil = -1000.f;
 	DeathTime = GetWorld()->GetTimeSeconds();
 	if (bSkeletal)
 	{
@@ -455,6 +583,11 @@ void AMythEnemy::HandleDeath(UMythHealthComponent* HealthComponent, AController*
 		Body->WakeAllRigidBodies();
 		Body->bBlendPhysics = true;
 		Body->AddImpulseToAllBodiesBelow(Impulse * 1.4f + FVector(0.f, 0.f, 150.f), NAME_None, true, true);
+		if (LastHitBone != NAME_None && Body->GetBoneIndex(LastHitBone) != INDEX_NONE)
+		{
+			// The struck limb snaps back first: head shots whip the head, leg hits sweep the legs.
+			Body->AddImpulse(Impulse * 1.2f, LastHitBone, true);
+		}
 	}
 	else
 	{
@@ -503,12 +636,31 @@ void AMythEnemy::DeathExplosion()
 {
 	const FVector Origin = BodyMesh->GetComponentLocation();
 	AMythBurst::Spawn(GetWorld(), Origin, MythPalette::Ichor, 160.f, 0.35f, 40000.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("Explosion"), Origin, 0.7f, 1.15f);
 	UGameplayStatics::ApplyRadialDamageWithFalloff(GetWorld(), 22.f, 5.f, Origin, 120.f, 300.f, 1.f,
 		UMythDamageType_Explosive::StaticClass(), { this }, this, nullptr, ECC_Visibility);
 	if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this))
 	{
 		Fire->IgniteAt(Origin, 220.f, nullptr);
 	}
+}
+
+void AMythEnemy::PlayVoice(const TCHAR* Kind, float Chance)
+{
+	if (VoiceSet.IsNone() || FMath::FRand() > Chance)
+	{
+		return;
+	}
+	const float Now = GetWorld()->GetTimeSeconds();
+	const bool bDeath = FCString::Strcmp(Kind, TEXT("Death")) == 0;
+	if (!bDeath && Now - LastVoiceTime < 0.8f)
+	{
+		return;
+	}
+	LastVoiceTime = Now;
+	// Bigger bodies (brutes) sound deeper.
+	const float Pitch = FMath::Clamp(FMath::Pow(FMath::Max(BodyScale, 0.1f), -0.35f), 0.75f, 1.25f);
+	UMythAudioSubsystem::PlayAt(this, FName(*FString::Printf(TEXT("%s%s"), *VoiceSet.ToString(), Kind)), GetHeadLocation(), 1.f, Pitch);
 }
 
 void AMythEnemy::Tick(float DeltaSeconds)
@@ -520,25 +672,52 @@ void AMythEnemy::Tick(float DeltaSeconds)
 		return;
 	}
 
+	const float Now = GetWorld()->GetTimeSeconds();
+
 	// Telegraph: the head heats up and the weak point flares during the windup.
 	float Heat = 0.f;
 	if (bAttacking && GetWorldTimerManager().IsTimerActive(AttackTimer))
 	{
-		const float Elapsed = GetWorld()->GetTimeSeconds() - AttackStartTime;
+		const float Elapsed = Now - AttackStartTime;
 		Heat = FMath::Clamp(Elapsed / FMath::Max(AttackWindup, 0.01f), 0.f, 1.f);
 	}
+	// Hit flash (a white blink on every hit) and the golden pulse of a stunned, finishable enemy.
+	const float Flash = Now < HitFlashUntil ? 1.f : 0.f;
+	const bool bStunned = IsStunned() || bBeingFinished;
+	const float StunPulse = bStunned ? 0.5f + 0.5f * FMath::Sin(Now * 14.f) : 0.f;
+
 	if (HeadMaterial)
 	{
-		HeadMaterial->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(HeadColor, MythPalette::Ember * 3.f, Heat));
+		FLinearColor Color = FMath::Lerp(HeadColor, MythPalette::Ember * 3.f, Heat);
+		Color = FMath::Lerp(Color, MythPalette::DivineGold * 3.f, StunPulse);
+		HeadMaterial->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Color, FLinearColor::White * 4.f, Flash));
+	}
+	if (BodyMaterial && !bSkeletal && (Flash > 0.f || bStunned || bBodyFlashShown))
+	{
+		BodyMaterial->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(FMath::Lerp(BodyTint, MythPalette::DivineGold, StunPulse * 0.5f), FLinearColor::White * 3.f, Flash));
+		bBodyFlashShown = Flash > 0.f || bStunned;
 	}
 	if (SkinMaterial)
 	{
 		// The whole creature flares from within before the blow lands.
-		SkinMaterial->SetVectorParameterValue(TEXT("RimColor"), FMath::Lerp(RimColor, MythPalette::Ember * 4.f, Heat));
-		SkinMaterial->SetScalarParameterValue(TEXT("HeatGlow"), Heat);
+		FLinearColor Rim = FMath::Lerp(RimColor, MythPalette::Ember * 4.f, Heat);
+		Rim = FMath::Lerp(Rim, MythPalette::DivineGold * 5.f, StunPulse);
+		SkinMaterial->SetVectorParameterValue(TEXT("RimColor"), FMath::Lerp(Rim, FLinearColor::White * 8.f, Flash));
+		SkinMaterial->SetScalarParameterValue(TEXT("HeatGlow"), FMath::Max(Heat, Flash * 0.6f));
 	}
-	const float Pulse = 0.75f + 0.25f * FMath::Sin(GetWorld()->GetTimeSeconds() * 4.f);
-	WeakPointGlow->SetIntensity((2000.f + 10000.f * Heat) * Pulse);
+	const float Pulse = 0.75f + 0.25f * FMath::Sin(Now * 4.f);
+	if (bStunned != bStunGlowShown)
+	{
+		WeakPointGlow->SetLightColor(bStunned ? MythPalette::DivineGold : MythPalette::Ichor);
+		bStunGlowShown = bStunned;
+	}
+	WeakPointGlow->SetIntensity(bStunned ? 9000.f + 14000.f * StunPulse : (2000.f + 10000.f * Heat) * Pulse);
+
+	// Poise comes back once the heroine lets up.
+	if (UsesPoise() && !bStunned && Now - LastPoiseDamageTime > 2.5f && Poise < MaxPoise)
+	{
+		Poise = FMath::Min(MaxPoise, Poise + MaxPoise * 0.35f * DeltaSeconds);
+	}
 
 	// Face the target while winding up.
 	if (bAttacking && AttackTarget.IsValid())
@@ -547,6 +726,132 @@ void AMythEnemy::Tick(float DeltaSeconds)
 		const FRotator Desired = ToTarget.Rotation();
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Desired, DeltaSeconds, 8.f));
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Hit reactions: poise, stun, flinch, knockback, finishers, evasion
+// ---------------------------------------------------------------------------
+
+bool AMythEnemy::IsStunned() const
+{
+	return GetWorld()->GetTimeSeconds() < StunUntil;
+}
+
+bool AMythEnemy::IsFinisherReady() const
+{
+	if (IsDead() || IsBoss() || bBeingFinished)
+	{
+		return false;
+	}
+	return IsStunned() || Health->GetHealthFraction() <= FinisherHealthFraction;
+}
+
+bool AMythEnemy::AddPoiseDamage(float Amount)
+{
+	if (!UsesPoise() || IsDead() || IsStunned() || Amount <= 0.f)
+	{
+		return false;
+	}
+	Poise -= Amount;
+	LastPoiseDamageTime = GetWorld()->GetTimeSeconds();
+	if (Poise <= 0.f)
+	{
+		BreakPoise();
+		return true;
+	}
+	return false;
+}
+
+void AMythEnemy::BreakPoise()
+{
+	const float Now = GetWorld()->GetTimeSeconds();
+	StunUntil = Now + StunDuration;
+	Poise = MaxPoise; // full again once the stun wears off
+	Stagger(StunDuration);
+	AMythBurst::Spawn(GetWorld(), GetHeadLocation(), MythPalette::DivineGold, 70.f, 0.3f, 12000.f);
+}
+
+void AMythEnemy::Flinch(const FVector& Direction, float Strength)
+{
+	const float Now = GetWorld()->GetTimeSeconds();
+	// A small jolt along the shot: the body visibly takes the hit.
+	if (!Direction.IsNearlyZero() && GetCharacterMovement()->IsMovingOnGround())
+	{
+		LaunchCharacter(Direction.GetSafeNormal2D() * 140.f * Strength * KnockbackResistance, false, false);
+	}
+	// Short hit-react while not mid-attack (attacks are only cancelled by weak points and poise).
+	if (bSkeletal && !bAttacking && Now - LastFlinchTime > 0.45f)
+	{
+		LastFlinchTime = Now;
+		const TArray<TSoftObjectPtr<UAnimSequence>>& Reacts = UMythAssetSettings::Get().HitReactAnims;
+		if (Reacts.Num() > 0)
+		{
+			PlayBodyAnim(Reacts[FMath::RandRange(0, Reacts.Num() - 1)].LoadSynchronous(), 0.4f);
+		}
+	}
+}
+
+void AMythEnemy::ApplyKnockback(const FVector& Velocity)
+{
+	if (IsBoss() || IsDead() || KnockbackResistance <= 0.f)
+	{
+		return;
+	}
+	LaunchCharacter(Velocity * KnockbackResistance, true, Velocity.Z > 0.f);
+}
+
+void AMythEnemy::SetDeathImpulse(const FVector& Direction, float Strength)
+{
+	LastHitDirection = Direction.GetSafeNormal();
+	LastHitImpulse = Strength;
+}
+
+void AMythEnemy::BeginFinisher(AActor* Executioner)
+{
+	if (!IsFinisherReady())
+	{
+		return;
+	}
+	bBeingFinished = true;
+	InterruptAttack();
+	// Held in place until the blow lands (the AI stands still while staggered).
+	StaggerUntil = GetWorld()->GetTimeSeconds() + 1.f;
+	StunUntil = FMath::Max(StunUntil, StaggerUntil);
+	GetCharacterMovement()->StopMovementImmediately();
+	if (Executioner)
+	{
+		const FVector ToExecutioner = (Executioner->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+		if (!ToExecutioner.IsNearlyZero())
+		{
+			SetActorRotation(ToExecutioner.Rotation());
+		}
+	}
+}
+
+bool AMythEnemy::CanEvade() const
+{
+	return bCanEvade && !IsDead() && !bAttacking && !IsStaggered() && !IsStunned()
+		&& GetCharacterMovement()->IsMovingOnGround() && GetWorld()->GetTimeSeconds() >= NextEvadeTime;
+}
+
+bool AMythEnemy::TryEvade(const FVector& Direction)
+{
+	if (!CanEvade() || Direction.IsNearlyZero())
+	{
+		return false;
+	}
+	NextEvadeTime = GetWorld()->GetTimeSeconds() + EvadeCooldown * FMath::FRandRange(0.8f, 1.3f);
+	LaunchCharacter(Direction.GetSafeNormal2D() * EvadeStrength + FVector(0.f, 0.f, 160.f), true, false);
+	if (bSkeletal)
+	{
+		// A quick crouch-and-spring read from the hit-react set.
+		const TArray<TSoftObjectPtr<UAnimSequence>>& Reacts = UMythAssetSettings::Get().HitReactAnims;
+		if (Reacts.Num() > 0)
+		{
+			PlayBodyAnim(Reacts[0].LoadSynchronous(), 0.35f);
+		}
+	}
+	return true;
 }
 
 // ---------------------------------------------------------------------------

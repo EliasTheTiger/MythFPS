@@ -3,10 +3,15 @@
 #include "Player/MythInteractionComponent.h"
 #include "Player/MythInventorySubsystem.h"
 #include "Combat/MythHealthComponent.h"
+#include "Combat/MythCombatFeedback.h"
+#include "Combat/MythMeleeComponent.h"
+#include "AI/MythCombatDirector.h"
+#include "AI/MythEnemy.h"
 #include "Combat/MythSparkPowerComponent.h"
 #include "Combat/MythWeapon.h"
 #include "Combat/MythWeapon_Sling.h"
 #include "Combat/MythWeapon_Gastraphetes.h"
+#include "Combat/MythWeapon_Blunderbuss.h"
 #include "Core/MythTypes.h"
 #include "Core/MythVisuals.h"
 #include "Core/MythAssetSettings.h"
@@ -30,6 +35,9 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
+#include "World/MythGrassField.h"
+#include "World/Exploration/MythExplorationSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "MythCharacter"
 
@@ -63,6 +71,8 @@ AMythCharacter::AMythCharacter()
 
 	SparkPower = CreateDefaultSubobject<UMythSparkPowerComponent>(TEXT("SparkPower"));
 	Interaction = CreateDefaultSubobject<UMythInteractionComponent>(TEXT("Interaction"));
+	CombatFeedback = CreateDefaultSubobject<UMythCombatFeedbackComponent>(TEXT("CombatFeedback"));
+	Melee = CreateDefaultSubobject<UMythMeleeComponent>(TEXT("Melee"));
 
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	Move->MaxWalkSpeed = WalkSpeed;
@@ -83,6 +93,7 @@ AMythCharacter::AMythCharacter()
 
 	StartingWeapons.Add(AMythWeapon_Sling::StaticClass());
 	StartingWeapons.Add(AMythWeapon_Gastraphetes::StaticClass());
+	StartingWeapons.Add(AMythWeapon_Blunderbuss::StaticClass());
 }
 
 void AMythCharacter::BeginPlay()
@@ -349,6 +360,7 @@ void AMythCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 	Input->BindAction(Config->Reload, ETriggerEvent::Started, this, &AMythCharacter::Input_Reload);
 	Input->BindAction(Config->Interact, ETriggerEvent::Started, this, &AMythCharacter::Input_Interact);
 	Input->BindAction(Config->Power, ETriggerEvent::Started, this, &AMythCharacter::Input_Power);
+	Input->BindAction(Config->Melee, ETriggerEvent::Started, this, &AMythCharacter::Input_Melee);
 	Input->BindAction(Config->UseFlask, ETriggerEvent::Started, this, &AMythCharacter::Input_UseFlask);
 	Input->BindAction(Config->NextWeapon, ETriggerEvent::Triggered, this, &AMythCharacter::Input_NextWeapon);
 	Input->BindAction(Config->Slot1, ETriggerEvent::Started, this, &AMythCharacter::Input_Slot1);
@@ -392,6 +404,14 @@ void AMythCharacter::Input_JumpStarted()
 		{
 			UnCrouch();
 		}
+		if (CanJump())
+		{
+			UMythAudioSubsystem::Play2D(this, TEXT("Jump"));
+			if (FMath::FRand() < 0.25f)
+			{
+				UMythAudioSubsystem::Play2D(this, TEXT("HeroEffort"));
+			}
+		}
 		Jump();
 	}
 }
@@ -426,6 +446,7 @@ void AMythCharacter::Input_CrouchStarted()
 		Move->GroundFriction = 0.4f;
 		Move->BrakingDecelerationWalking = 250.f;
 		LaunchCharacter(GetVelocity().GetSafeNormal2D() * SlideBoost, false, false);
+		UMythAudioSubsystem::Play2D(this, TEXT("Slide"));
 		GetWorldTimerManager().SetTimer(SlideTimer, this, &AMythCharacter::EndSlide, SlideDuration, false);
 	}
 	Crouch();
@@ -508,7 +529,14 @@ void AMythCharacter::Input_Dash()
 	Direction = Direction.GetSafeNormal2D();
 	const float Lift = GetCharacterMovement()->IsMovingOnGround() ? 180.f : 60.f;
 	LaunchCharacter(Direction * DashStrength + FVector(0.f, 0.f, Lift), true, true);
+	UMythAudioSubsystem::Play2D(this, TEXT("Dash"));
 	UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetActorLocation(), 0.4f, this, 900.f);
+
+	// The first instant of a dash slips through attacks; dodging one that way is a perfect dodge.
+	DashInvulnerableUntil = Now + DashInvulnerability;
+	bPerfectDodgeArmed = true;
+	CombatFeedback->AddFovKick(4.f);
+	CombatFeedback->AddViewPunch(FRotator(0.f, 0.f, -LastMoveInput.X * 3.f));
 }
 
 void AMythCharacter::Input_FireStarted()
@@ -591,6 +619,15 @@ void AMythCharacter::Input_Power()
 	}
 }
 
+void AMythCharacter::Input_Melee()
+{
+	if (!bIsDead)
+	{
+		bWantsSprint = false;
+		Melee->TryMelee();
+	}
+}
+
 void AMythCharacter::Input_NextWeapon(const FInputActionValue& Value)
 {
 	const float Axis = Value.Get<float>();
@@ -626,6 +663,7 @@ void AMythCharacter::NotifyDamageDealt(bool bWeakPoint, bool bKilled)
 	LastHitMarkerTime = GetWorld()->GetTimeSeconds();
 	bLastHitWeak = bWeakPoint;
 	bLastHitKill = bKilled;
+	UMythAudioSubsystem::Play2D(this, bKilled ? TEXT("KillMarker") : TEXT("HitMarker"));
 
 	if (bIsDead)
 	{
@@ -655,13 +693,31 @@ void AMythCharacter::NotifyDamageDealt(bool bWeakPoint, bool bKilled)
 
 void AMythCharacter::AddRecoil(float PitchDegrees, float YawDegrees)
 {
-	if (AController* PC = GetController())
-	{
-		FRotator Rotation = PC->GetControlRotation();
-		Rotation.Pitch += PitchDegrees;
-		Rotation.Yaw += YawDegrees;
-		PC->SetControlRotation(Rotation);
-	}
+	// Applied smoothly by the feedback component; part of the climb returns after the burst.
+	CombatFeedback->AddRecoil(PitchDegrees, YawDegrees);
+}
+
+void AMythCharacter::NotifyWeaponFired()
+{
+	LastShotTime = GetWorld()->GetTimeSeconds();
+}
+
+void AMythCharacter::SetInvulnerableFor(float Seconds)
+{
+	InvulnerableUntil = FMath::Max(InvulnerableUntil, GetWorld()->GetTimeSeconds() + Seconds);
+}
+
+bool AMythCharacter::IsInvulnerable() const
+{
+	return GetWorld()->GetTimeSeconds() < InvulnerableUntil;
+}
+
+void AMythCharacter::PerfectDodge(const FVector& ThreatLocation)
+{
+	CombatFeedback->ReportPerfectDodge(ThreatLocation);
+	SparkPower->AddEnergy(PerfectDodgeEnergy);
+	// The dodge refunds itself, so a perfect read can chain into the next move.
+	DashCharges = FMath::Min(DashCharges + 1, GetMaxDashCharges());
 }
 
 void AMythCharacter::GiveAmmoFraction(float Fraction)
@@ -693,18 +749,46 @@ float AMythCharacter::TakeDamage(float DamageAmount, const FDamageEvent& DamageE
 	{
 		return 0.f;
 	}
+	const float Now = GetWorld()->GetTimeSeconds();
+	const bool bFromOthers = EventInstigator != GetController() && (EventInstigator || DamageCauser);
+	if (bFromOthers && Now < InvulnerableUntil)
+	{
+		return 0.f;
+	}
+	if (bFromOthers && Now < DashInvulnerableUntil)
+	{
+		// Only a real attack counts as a perfect dodge (not a dash through burning grass).
+		const APawn* Attacker = EventInstigator ? EventInstigator->GetPawn() : (DamageCauser ? DamageCauser->GetInstigator() : nullptr);
+		const bool bFromEnemy = Cast<AMythEnemy>(Attacker) != nullptr || Cast<AMythEnemy>(DamageCauser) != nullptr;
+		if (bPerfectDodgeArmed && bFromEnemy)
+		{
+			bPerfectDodgeArmed = false;
+			PerfectDodge(DamageCauser ? DamageCauser->GetActorLocation() : GetActorLocation());
+		}
+		return 0.f;
+	}
 	if (const UMythSettingsSubsystem* Settings = UMythSettingsSubsystem::Get(this))
 	{
 		DamageAmount *= Settings->GetIncomingDamageScale();
 	}
 	const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	if (Applied > 0.f && !bIsDead)
+	{
+		UMythAudioSubsystem::Play2D(this, TEXT("HeroHurt"), FMath::Clamp(0.6f + Applied / 40.f, 0.6f, 1.f));
+	}
 	if (Applied > 0.f && EventInstigator != GetController())
 	{
-		LastDamageTakenTime = GetWorld()->GetTimeSeconds();
+		LastDamageTakenTime = Now;
 		if (DamageCauser)
 		{
 			const APawn* Attacker = EventInstigator ? EventInstigator->GetPawn() : nullptr;
 			LastDamageSource = Attacker ? Attacker->GetActorLocation() : DamageCauser->GetActorLocation();
+		}
+		const float Taken = Applied * (1.f - Health->DamageReduction);
+		CombatFeedback->ReportPlayerHurt(Taken, Health->MaxHealth, DamageCauser ? LastDamageSource : GetActorLocation() + GetActorForwardVector() * 100.f);
+		if (UMythCombatDirector* Director = UMythCombatDirector::Get(this))
+		{
+			Director->NotifyPlayerDamaged(Taken / FMath::Max(Health->MaxHealth, 1.f));
 		}
 	}
 	return Applied;
@@ -717,6 +801,7 @@ void AMythCharacter::HandleDeath(UMythHealthComponent* HealthComponent, AControl
 		return;
 	}
 	bIsDead = true;
+	UMythAudioSubsystem::Play2D(this, TEXT("HeroDeath"));
 	Input_FireCompleted();
 	EndSlide();
 	GetCharacterMovement()->DisableMovement();
@@ -757,7 +842,13 @@ void AMythCharacter::UpdateViewBob(float DeltaSeconds)
 
 	if (Move->IsMovingOnGround() && Speed > 50.f && !bSliding)
 	{
+		const float OldPhase = BobPhase;
 		BobPhase += DeltaSeconds * (6.f + 6.f * SpeedAlpha);
+		// A footfall at every low point of the bob.
+		if (FMath::FloorToInt(BobPhase / PI) != FMath::FloorToInt(OldPhase / PI) && !bIsDead)
+		{
+			PlayFootstep(SpeedAlpha);
+		}
 	}
 	else
 	{
@@ -782,14 +873,68 @@ void AMythCharacter::UpdateViewBob(float DeltaSeconds)
 	WeaponAnchor->SetRelativeLocation(WeaponAnchorBaseLocation + Bob * 0.6f + FVector(bSliding ? -4.f : 0.f, 0.f, bSliding ? -3.f : 0.f));
 }
 
+void AMythCharacter::PlayFootstep(float SpeedAlpha)
+{
+	// Grass fields and the grove sound soft; everything else is stone.
+	bool bGrass = false;
+	const AActor* Floor = GetCharacterMovement()->CurrentFloor.HitResult.GetActor();
+	if (Floor && Floor->IsA<AMythGrassField>())
+	{
+		bGrass = true;
+	}
+	else if (const UMythExplorationSubsystem* Exploration = UMythExplorationSubsystem::Get(this))
+	{
+		bGrass = Exploration->GetCurrentRegionId() == FName(TEXT("Grove"));
+	}
+	const float Volume = (0.45f + 0.55f * SpeedAlpha) * (bIsCrouched ? 0.5f : 1.f);
+	UMythAudioSubsystem::Play2D(this, bGrass ? TEXT("StepGrass") : TEXT("StepStone"), Volume);
+}
+
+void AMythCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	if (FallSpeed > 900.f && !bIsDead)
+	{
+		CombatFeedback->ReportHeavyLanding(FallSpeed);
+	}
+	if (FallSpeed > 450.f && !bIsDead)
+	{
+		UMythAudioSubsystem::Play2D(this, TEXT("Land"), FMath::Clamp(FallSpeed / 1200.f, 0.4f, 1.f));
+	}
+	else
+	{
+		PlayFootstep(0.6f);
+	}
+	FallSpeed = 0.f;
+}
+
 void AMythCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (GetCharacterMovement()->IsFalling())
+	{
+		FallSpeed = FMath::Max(FallSpeed, -GetVelocity().Z);
+	}
 	if (!bIsDead)
 	{
 		UpdateMovementSpeed();
 		UpdateDashCharges();
 	}
+
+	// Speed reads through the lens: wider while sprinting, wider still while sliding.
+	float FovOffset = 0.f;
+	if (!bIsDead)
+	{
+		if (bSliding)
+		{
+			FovOffset = 8.f;
+		}
+		else if (GetCharacterMovement()->IsMovingOnGround() && GetVelocity().Size2D() > WalkSpeed * MoveSpeedScale * 1.1f)
+		{
+			FovOffset = 5.f;
+		}
+	}
+	CombatFeedback->SetSustainedFovOffset(FovOffset);
 	UpdateViewBob(DeltaSeconds);
 	UpdateHeroLook(DeltaSeconds);
 }

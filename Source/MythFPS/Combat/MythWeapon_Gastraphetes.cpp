@@ -4,6 +4,7 @@
 #include "Core/MythVisuals.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythGastraphetes"
 
@@ -25,12 +26,18 @@ AMythWeapon_Gastraphetes::AMythWeapon_Gastraphetes()
 	BaseStats.RecoilPitch = 2.2f;
 	BaseStats.RecoilYaw = 0.4f;
 	BaseStats.NoiseRange = 1800.f; // quieter than the sling
+	BaseStats.CameraShake = 0.2f;
+	BaseStats.ViewPunch = 2.2f;
 
 	AltFireCooldown = 2.5f;
 	TracerColor = FLinearColor(1.f, 0.85f, 0.6f);
 	BodyColor = MythPalette::Wood;
 	ArtName = TEXT("weapon_gastraphetes");
 	DetailColor = MythPalette::Bronze;
+	FireSound = TEXT("BoltFire");
+	AltFireSound = TEXT("BoltAlt");
+	ReloadSound = TEXT("ReloadBolt");
+	ReloadSoundLength = 0.85f;
 
 	// Long wooden stock with a bronze bow across it.
 	BodyMesh->SetRelativeScale3D(FVector(0.7f, 0.07f, 0.08f));
@@ -103,7 +110,7 @@ void AMythWeapon_Gastraphetes::AltFire()
 	LastFireTime = Now;
 	ConsumeAmmo(1);
 	SpawnBolt(true);
-	PlayFireFeedback(1.3f);
+	PlayFireFeedback(1.3f, true);
 	ReportNoise(0.6f);
 	Reload();
 }

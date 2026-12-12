@@ -43,6 +43,7 @@ struct FMythUserSettings
 	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Audio") float MusicVolume = 0.8f;
 	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Audio") float EffectsVolume = 1.f;
 	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Audio") float VoiceVolume = 1.f;
+	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Audio") float AmbienceVolume = 1.f;
 
 	// --- Controls ---
 	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Controls") float MouseSensitivity = 1.f;

@@ -4,6 +4,7 @@
 #include "AI/MythEnemy.h"
 #include "AI/Bosses/MythBoss.h"
 #include "Combat/MythHealthComponent.h"
+#include "Combat/MythCombatFeedback.h"
 #include "Combat/MythSparkPowerComponent.h"
 #include "Combat/MythWeapon.h"
 #include "Player/MythCharacter.h"
@@ -139,6 +140,7 @@ void AMythHUD::DrawHUD()
 	const AMythCharacter* Hero = Cast<AMythCharacter>(GetOwningPawn());
 	if (Hero)
 	{
+		DrawScreenEffects(Hero);
 		DrawDamageFeedback(Hero);
 		if (!Hero->IsDead())
 		{
@@ -146,6 +148,10 @@ void AMythHUD::DrawHUD()
 			{
 				DrawEnemyBars();
 			}
+			DrawStunMarkers();
+			DrawDamageNumbers(Hero);
+			DrawFinisherPrompt(Hero);
+			DrawStyleFeed(Hero);
 			DrawBossBar();
 			DrawCrosshair(Hero);
 			DrawVitals(Hero);
@@ -205,7 +211,8 @@ void AMythHUD::DrawCrosshair(const AMythCharacter* Hero)
 	if (SinceHit < 0.25f)
 	{
 		const float Alpha = 1.f - SinceHit / 0.25f;
-		FLinearColor MarkerColor = Hero->WasLastHitKill() ? FLinearColor(1.f, 0.2f, 0.15f) : (Hero->WasLastHitWeakPoint() ? MythPalette::Ichor : FLinearColor::White);
+		const bool bHeadshot = Hero->GetCombatFeedback() && Hero->GetCombatFeedback()->WasLastHitHeadshot();
+		FLinearColor MarkerColor = Hero->WasLastHitKill() ? FLinearColor(1.f, 0.2f, 0.15f) : (bHeadshot ? MythPalette::DivineGold : (Hero->WasLastHitWeakPoint() ? MythPalette::Ichor : FLinearColor::White));
 		MarkerColor.A = Alpha;
 		const float Inner = 10.f * UIScale, Outer = (Hero->WasLastHitKill() ? 24.f : 18.f) * UIScale;
 		for (const FVector2D Dir : { FVector2D(1.f, 1.f), FVector2D(-1.f, 1.f), FVector2D(1.f, -1.f), FVector2D(-1.f, -1.f) })

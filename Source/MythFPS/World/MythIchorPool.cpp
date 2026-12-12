@@ -12,6 +12,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 AMythIchorPool::AMythIchorPool()
 {
@@ -75,6 +76,7 @@ void AMythIchorPool::Ignite(AController* InInstigator)
 	bIgnited = true;
 	IgnitedBy = InInstigator;
 	IgniteTime = Age;
+	UMythAudioSubsystem::PlayAt(this, TEXT("FireIgnite"), GetActorLocation());
 	GetWorldTimerManager().SetTimer(FuseTimer, this, &AMythIchorPool::Explode, FuseTime, false);
 }
 
@@ -91,6 +93,7 @@ void AMythIchorPool::Explode()
 	UGameplayStatics::ApplyRadialDamageWithFalloff(World, ExplosionDamage, ExplosionDamage * 0.15f, Origin, ExplosionRadius * 0.3f, ExplosionRadius, 1.f,
 		UMythDamageType_Explosive::StaticClass(), { this }, this, IgnitedBy.Get(), ECC_Visibility);
 	AMythBurst::Spawn(World, Origin, MythPalette::Ichor, ExplosionRadius * 0.55f, 0.6f, 90000.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("Explosion"), Origin);
 	if (AMythFlame* Flame = AMythFlame::Spawn(World, GetActorLocation(), Radius * 0.8f))
 	{
 		Flame->SetLifeSpan(6.f);

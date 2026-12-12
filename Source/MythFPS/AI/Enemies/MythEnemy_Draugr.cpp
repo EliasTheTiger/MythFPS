@@ -12,6 +12,7 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythEnemy"
 
@@ -26,6 +27,7 @@ namespace
 AMythEnemy_Draugr::AMythEnemy_Draugr()
 {
 	EnemyRole = EMythEnemyRole::Shieldbearer;
+	VoiceSet = TEXT("Draugr");
 
 	// The shield is a hitbox of its own in front of the body: it blocks shots and bolts.
 	Shield = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Shield"));
@@ -147,6 +149,7 @@ void AMythEnemy_Draugr::BreakShield(AController* Breaker)
 {
 	ShieldHealth = 0.f;
 	AMythBurst::Spawn(GetWorld(), Shield->GetComponentLocation(), FrostBlue, 150.f, 0.35f, 20000.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("ShieldBreak"), Shield->GetComponentLocation());
 	// The shield halves fall away as physics debris.
 	Shield->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 	Shield->SetCollisionProfileName(TEXT("PhysicsActor"));

@@ -65,6 +65,16 @@ private:
 	void DrawDeathScreen();
 	void DrawFps(float DeltaSeconds);
 
+	// --- Combat feedback (MythHUD_Combat.cpp) ---
+	/** Hurt / low-health vignette, perfect-dodge flash, slow-motion tint. */
+	void DrawScreenEffects(const AMythCharacter* Hero);
+	void DrawDamageNumbers(const AMythCharacter* Hero);
+	void DrawStyleFeed(const AMythCharacter* Hero);
+	void DrawFinisherPrompt(const AMythCharacter* Hero);
+	void DrawStunMarkers();
+	/** Edge glow: bands of colour fading toward the centre. */
+	void DrawEdgeGlow(const FLinearColor& Color, float Alpha, float Thickness);
+
 	void DrawBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Fill, const FLinearColor& Back = FLinearColor(0.f, 0.f, 0.f, 0.55f));
 	void DrawLabel(const FString& Text, float X, float Y, const FLinearColor& Color, UFont* Font, float TextScale = 1.f, bool bCentered = false, bool bShadow = true);
 	TArray<FString> WrapText(const FString& Text, UFont* Font, float TextScale, float MaxWidth);
@@ -118,6 +128,9 @@ private:
 	bool bFocusedItemHorizontal = false;
 	bool bFocusedItemFound = false;
 	bool bMenuInputUsed = false;
+	/** Focus the last hover tick was played for. */
+	int32 LastSoundFocus = INDEX_NONE;
+	uint8 LastSoundScreen = 0;
 	/** Draw without interaction (the screen under a confirmation dialog). */
 	bool bMenuPassive = false;
 	float MenuScale = 1.f;
