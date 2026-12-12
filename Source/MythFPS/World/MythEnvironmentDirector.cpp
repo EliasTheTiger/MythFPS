@@ -190,7 +190,10 @@ void AMythEnvironmentDirector::Tick(float DeltaSeconds)
 			if (USkyLightComponent* SkyComponent = SkyActor->GetLightComponent())
 			{
 				SkyComponent->SetIntensity(FMath::Lerp(1.f, 0.6f, Storminess));
-				SkyComponent->RecaptureSky();
+				if (!SkyComponent->bRealTimeCapture)
+				{
+					SkyComponent->RecaptureSky();
+				}
 			}
 		}
 	}
