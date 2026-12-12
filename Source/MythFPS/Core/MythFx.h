@@ -57,3 +57,43 @@ protected:
 	float Age = 0.f;
 	float PeakIntensity = 20000.f;
 };
+
+/**
+ * Flickering fire: layered glowing cones and a dancing light. Used by burning grass,
+ * burning ichor and braziers. Bloom + Lumen make it read as fire without particles.
+ */
+UCLASS(NotPlaceable)
+class MYTHFPS_API AMythFlame : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AMythFlame();
+
+	static AMythFlame* Spawn(UWorld* World, const FVector& Location, float Size, bool bCastLight = true);
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** Shrinks the flame and destroys it. */
+	void Extinguish(float FadeTime = 0.8f);
+
+	void SetSize(float NewSize) { Size = NewSize; }
+
+protected:
+	virtual void BeginPlay() override;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fx")
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fx")
+	TArray<TObjectPtr<UStaticMeshComponent>> Tongues;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fx")
+	TObjectPtr<UPointLightComponent> Light;
+
+	float Size = 60.f;
+	float Age = 0.f;
+	float Seed = 0.f;
+	float FadeLeft = -1.f;
+	float FadeTotal = 1.f;
+};

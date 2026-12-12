@@ -1,6 +1,10 @@
 ﻿#include "World/MythArenaBuilder.h"
 #include "World/MythWorldObjects.h"
 #include "World/MythMeltableSeal.h"
+#include "World/MythBreakable.h"
+#include "World/MythGrassField.h"
+#include "World/MythIchorPool.h"
+#include "World/MythEnvironmentDirector.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEncounter.h"
 #include "Core/MythGameMode.h"
@@ -69,6 +73,7 @@ void AMythArenaBuilder::Build()
 	BuildSecretRoom();
 	BuildHorizon();
 	SpawnInteractables();
+	SpawnLivingWorld();
 	SpawnEnemies();
 }
 
@@ -103,7 +108,14 @@ UStaticMeshComponent* AMythArenaBuilder::AddShape(UStaticMesh* Mesh, const FVect
 	Component->SetCollisionProfileName(bCollision ? TEXT("BlockAll") : TEXT("NoCollision"));
 	Component->RegisterComponent();
 	AddInstanceComponent(Component);
-	MythVisuals::Tint(Component, Color);
+	if (CurrentSurface == EMythSurface::Plain || Color.GetLuminance() > 1.f)
+	{
+		MythVisuals::Tint(Component, Color);
+	}
+	else
+	{
+		MythVisuals::Paint(Component, CurrentSurface, Color);
+	}
 	GeneratedMeshes.Add(Component);
 	return Component;
 }
@@ -166,7 +178,9 @@ void AMythArenaBuilder::BuildLighting()
 	Params.Owner = this;
 
 	// Low warm sun: long shadows of the columns across the courtyard.
-	if (ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0.f, 0.f, 3000.f), FRotator(-32.f, 35.f, 0.f), Params))
+	ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>(FVector(0.f, 0.f, 3000.f), FRotator(-32.f, 35.f, 0.f), Params);
+	SunActor = Sun;
+	if (Sun)
 	{
 		if (UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
 		{
@@ -179,7 +193,9 @@ void AMythArenaBuilder::BuildLighting()
 
 	World->SpawnActor<ASkyAtmosphere>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
 
-	if (ASkyLight* Sky = World->SpawnActor<ASkyLight>(FVector(0.f, 0.f, 500.f), FRotator::ZeroRotator, Params))
+	ASkyLight* Sky = World->SpawnActor<ASkyLight>(FVector(0.f, 0.f, 500.f), FRotator::ZeroRotator, Params);
+	SkyActor = Sky;
+	if (Sky)
 	{
 		if (USkyLightComponent* SkyLight = Sky->GetLightComponent())
 		{
@@ -189,7 +205,9 @@ void AMythArenaBuilder::BuildLighting()
 		}
 	}
 
-	if (AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(FVector(0.f, 0.f, -200.f), FRotator::ZeroRotator, Params))
+	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(FVector(0.f, 0.f, -200.f), FRotator::ZeroRotator, Params);
+	FogActor = Fog;
+	if (Fog)
 	{
 		if (UExponentialHeightFogComponent* FogComponent = Fog->GetComponent())
 		{
@@ -203,9 +221,12 @@ void AMythArenaBuilder::BuildLighting()
 void AMythArenaBuilder::BuildGround()
 {
 	// Cliff-top plateau with a perimeter of ruined walls.
+	CurrentSurface = EMythSurface::Stone;
 	AddBlock(FVector(0.f, 0.f, -50.f), FVector(9200.f, 6200.f, 100.f), FLinearColor(0.3f, 0.28f, 0.25f));
 	// Paved road from the spawn to the temple.
+	CurrentSurface = EMythSurface::Marble;
 	AddBlock(FVector(-200.f, 0.f, 1.f), FVector(7800.f, 500.f, 4.f), MythPalette::MarbleDark);
+	CurrentSurface = EMythSurface::Stone;
 
 	const FLinearColor Wall = FLinearColor(0.38f, 0.35f, 0.31f);
 	AddBlock(FVector(-4600.f, 0.f, 350.f), FVector(200.f, 6200.f, 700.f), Wall);
@@ -226,26 +247,43 @@ void AMythArenaBuilder::BuildGround()
 void AMythArenaBuilder::BuildCourtyard()
 {
 	const FVector Center(-700.f, 0.f, 0.f);
+	CurrentSurface = EMythSurface::Marble;
 
-	// Ring of columns, some broken short.
+	// Ring of columns, some broken short. The intact ones are destructible:
+	// an explosive bolt topples them drum by drum onto whoever hides behind.
 	for (int32 Index = 0; Index < 12; ++Index)
 	{
 		const float Angle = Index * (2.f * PI / 12.f);
 		const FVector Base = Center + FVector(FMath::Cos(Angle) * 1100.f, FMath::Sin(Angle) * 1100.f, 0.f);
 		const bool bBroken = (Index % 3) != 0;
-		AddColumn(Base, 55.f, bBroken ? 150.f + (Index % 4) * 70.f : 520.f, MythPalette::Marble);
+		if (bBroken)
+		{
+			AddColumn(Base, 55.f, 150.f + (Index % 4) * 70.f, MythPalette::Marble);
+		}
+		else
+		{
+			SpawnBreakable(static_cast<uint8>(EMythBreakableKind::Column), Base, Index * 30.f, 520.f);
+		}
 	}
 	// Fallen column drums lying in the yard.
 	AddShape(MythVisuals::Cylinder(), Center + FVector(250.f, 520.f, 55.f), FVector(110.f, 110.f, 260.f), MythPalette::Marble, FRotator(90.f, 20.f, 0.f));
 	AddShape(MythVisuals::Cylinder(), Center + FVector(-420.f, -450.f, 55.f), FVector(110.f, 110.f, 200.f), MythPalette::Marble, FRotator(90.f, -40.f, 0.f));
 
-	// Low cover walls and Guild crates.
+	// Low cover walls and Guild crates (crates and amphorae break).
+	CurrentSurface = EMythSurface::Stone;
 	AddBlock(Center + FVector(-300.f, -200.f, 60.f), FVector(60.f, 360.f, 120.f), MythPalette::MarbleDark);
 	AddBlock(Center + FVector(450.f, -150.f, 60.f), FVector(360.f, 60.f, 120.f), MythPalette::MarbleDark);
 	AddBlock(Center + FVector(-100.f, 300.f, 60.f), FVector(260.f, 60.f, 120.f), MythPalette::MarbleDark, FRotator(0.f, 30.f, 0.f));
-	AddBlock(Center + FVector(700.f, 450.f, 50.f), FVector(100.f, 100.f, 100.f), MythPalette::Wood);
-	AddBlock(Center + FVector(780.f, 380.f, 40.f), FVector(80.f, 80.f, 80.f), MythPalette::Wood, FRotator(0.f, 25.f, 0.f));
-	AddBlock(Center + FVector(-800.f, 180.f, 50.f), FVector(100.f, 100.f, 100.f), MythPalette::Wood, FRotator(0.f, 10.f, 0.f));
+	const uint8 Crate = static_cast<uint8>(EMythBreakableKind::Crate);
+	const uint8 Amphora = static_cast<uint8>(EMythBreakableKind::Amphora);
+	SpawnBreakable(Crate, Center + FVector(700.f, 450.f, 0.f), 0.f);
+	SpawnBreakable(Crate, Center + FVector(800.f, 360.f, 0.f), 25.f);
+	SpawnBreakable(Crate, Center + FVector(-800.f, 180.f, 0.f), 10.f);
+	SpawnBreakable(Amphora, Center + FVector(620.f, 540.f, 0.f), 0.f, 0.f, true);
+	SpawnBreakable(Amphora, Center + FVector(-860.f, 300.f, 0.f), 40.f);
+	SpawnBreakable(Amphora, Center + FVector(-250.f, -420.f, 0.f), 70.f, 0.f, true);
+	SpawnBreakable(Amphora, Center + FVector(-180.f, -470.f, 0.f), 10.f);
+	CurrentSurface = EMythSurface::Marble;
 
 	// Two raised platforms for Guild sentinels, each with stairs facing the yard.
 	const float PlatformHeight = 240.f;
@@ -264,6 +302,7 @@ void AMythArenaBuilder::BuildTemple()
 	// Temple of the fallen smith-god: walls with a wide entrance facing west.
 	const float MinX = 2200.f, MaxX = 4200.f, HalfY = 1200.f, Height = 650.f;
 	const FLinearColor Stone = MythPalette::Marble * 0.92f;
+	CurrentSurface = EMythSurface::Marble;
 
 	AddWallWithDoor(FVector(MinX, -HalfY, 0.f), FVector(MinX, HalfY, 0.f), Height, 120.f, 700.f, Stone);
 	AddWallWithDoor(FVector(MinX, -HalfY, 0.f), FVector(MaxX, -HalfY, 0.f), Height, 120.f, 0.f, Stone);
@@ -288,6 +327,7 @@ void AMythArenaBuilder::BuildTemple()
 	}
 	AddBlock(FVector(3600.f, 0.f, 20.f), FVector(700.f, 700.f, 40.f), MythPalette::MarbleDark);
 	// Ichor seeping through cracks in the floor: the reason the Chthonians woke up.
+	CurrentSurface = EMythSurface::Glow;
 	AddShape(MythVisuals::Cube(), FVector(3000.f, 250.f, 2.f), FVector(600.f, 25.f, 6.f), MythPalette::Ichor * 3.f, FRotator(0.f, 25.f, 0.f), false);
 	AddShape(MythVisuals::Cube(), FVector(3150.f, -300.f, 2.f), FVector(450.f, 20.f, 6.f), MythPalette::Ichor * 3.f, FRotator(0.f, -35.f, 0.f), false);
 }
@@ -297,6 +337,7 @@ void AMythArenaBuilder::BuildSecretRoom()
 	// Small vault between the north platform and the outer wall, sealed with bronze.
 	const float FrontY = 2350.f, BackY = 3000.f, HalfX = 450.f, Height = 420.f;
 	const FLinearColor Stone = MythPalette::Bronze * 0.6f;
+	CurrentSurface = EMythSurface::Bronze;
 	AddWallWithDoor(FVector(-HalfX, FrontY, 0.f), FVector(HalfX, FrontY, 0.f), Height, 100.f, 300.f, Stone);
 	AddWallWithDoor(FVector(-HalfX, FrontY, 0.f), FVector(-HalfX, BackY, 0.f), Height, 100.f, 0.f, Stone);
 	AddWallWithDoor(FVector(HalfX, FrontY, 0.f), FVector(HalfX, BackY, 0.f), Height, 100.f, 0.f, Stone);
@@ -313,6 +354,7 @@ void AMythArenaBuilder::BuildHorizon()
 {
 	// A petrified god the size of a mountain: the constant reminder of the Twilight.
 	const FLinearColor Petrified = FLinearColor(0.16f, 0.15f, 0.17f);
+	CurrentSurface = EMythSurface::Basalt;
 	AddShape(MythVisuals::Cylinder(), FVector(22000.f, 14000.f, 5000.f), FVector(5000.f, 5000.f, 14000.f), Petrified, FRotator(0.f, 0.f, 8.f), false);
 	AddShape(MythVisuals::Sphere(), FVector(22600.f, 13200.f, 13500.f), FVector(4200.f, 4200.f, 4200.f), Petrified, FRotator::ZeroRotator, false);
 	// One arm raised to the sky, one shattered on the ground.
@@ -387,6 +429,65 @@ void AMythArenaBuilder::SpawnInteractables()
 			LOCTEXT("SealBody", "Гильдия запечатывает свои тайники бронзой, отлитой на ихоре: ни один лом её не возьмёт. Только жар, достойный кузнечного горна богов."));
 		FinishSpawn(Tablet);
 	}
+}
+
+void AMythArenaBuilder::SpawnBreakable(uint8 InKind, const FVector& Location, float Yaw, float InHeight, bool bIchor)
+{
+	if (AMythBreakable* Prop = BeginSpawn<AMythBreakable>(GetWorld(), Location, Yaw))
+	{
+		Prop->Kind = static_cast<EMythBreakableKind>(InKind);
+		if (InHeight > 0.f)
+		{
+			Prop->Height = InHeight;
+		}
+		Prop->bContainsIchor = bIchor;
+		FinishSpawn(Prop);
+	}
+}
+
+void AMythArenaBuilder::SpawnGrass(const FVector& Center, const FVector2D& HalfExtent)
+{
+	if (AMythGrassField* Field = BeginSpawn<AMythGrassField>(GetWorld(), Center, 0.f))
+	{
+		Field->HalfExtent = HalfExtent;
+		FinishSpawn(Field);
+	}
+}
+
+void AMythArenaBuilder::SpawnIchorPool(const FVector& Location, float InRadius)
+{
+	if (AMythIchorPool* Pool = BeginSpawn<AMythIchorPool>(GetWorld(), Location, 0.f))
+	{
+		Pool->Radius = InRadius;
+		FinishSpawn(Pool);
+	}
+}
+
+void AMythArenaBuilder::SpawnLivingWorld()
+{
+	UWorld* World = GetWorld();
+
+	// Day/night, clouds, weather and wind drive the lights spawned in BuildLighting.
+	if (AMythEnvironmentDirector* Director = BeginSpawn<AMythEnvironmentDirector>(World, FVector::ZeroVector, 0.f))
+	{
+		FinishSpawn(Director);
+		Director->Initialize(SunActor.Get(), SkyActor.Get(), FogActor.Get());
+	}
+
+	// Dry grass meadows on both sides of the road: Forge Heat or an ichor blast
+	// sets them alight and the wind carries the fire toward the enemies (or you).
+	SpawnGrass(FVector(-2450.f, 1550.f, 0.f), FVector2D(950.f, 1150.f));
+	SpawnGrass(FVector(-2450.f, -1550.f, 0.f), FVector2D(950.f, 1150.f));
+	SpawnGrass(FVector(1350.f, 850.f, 0.f), FVector2D(450.f, 380.f));
+	SpawnGrass(FVector(1350.f, -900.f, 0.f), FVector2D(450.f, 380.f));
+	SpawnGrass(FVector(-1100.f, 2050.f, 0.f), FVector2D(550.f, 380.f));
+
+	// Spilled ichor: shoot an explosive bolt (or burn it) when enemies stand close.
+	SpawnIchorPool(FVector(-1650.f, 950.f, 2.f), 170.f);
+	SpawnIchorPool(FVector(-700.f, -150.f, 2.f), 150.f);
+	SpawnIchorPool(FVector(1350.f, -450.f, 2.f), 190.f);
+	SpawnIchorPool(FVector(2900.f, 0.f, 2.f), 200.f);
+	SpawnIchorPool(FVector(400.f, 1700.f, 242.f), 120.f);
 }
 
 void AMythArenaBuilder::SpawnEnemy(EMythEnemyRole InRole, const FVector& Location, float Yaw)

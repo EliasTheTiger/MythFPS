@@ -101,3 +101,97 @@ void AMythBurst::Tick(float DeltaSeconds)
 	Ball->SetWorldScale3D(FVector(Diameter / 100.f));
 	Flash->SetIntensity(PeakIntensity * (1.f - T));
 }
+
+AMythFlame::AMythFlame()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	RootComponent = Root;
+
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		UStaticMeshComponent* Tongue = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Tongue%d"), Index));
+		Tongue->SetupAttachment(Root);
+		Tongue->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Tongue->SetCastShadow(false);
+		Tongue->SetGenerateOverlapEvents(false);
+		Tongues.Add(Tongue);
+	}
+
+	Light = CreateDefaultSubobject<UPointLightComponent>(TEXT("Light"));
+	Light->SetupAttachment(Root);
+	Light->SetCastShadows(false);
+	Light->SetLightColor(FLinearColor(1.f, 0.5f, 0.15f));
+}
+
+AMythFlame* AMythFlame::Spawn(UWorld* World, const FVector& Location, float InSize, bool bCastLight)
+{
+	if (!World)
+	{
+		return nullptr;
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AMythFlame* Flame = World->SpawnActor<AMythFlame>(AMythFlame::StaticClass(), FTransform(Location), Params);
+	if (Flame)
+	{
+		Flame->Size = InSize;
+		Flame->Light->SetVisibility(bCastLight);
+	}
+	return Flame;
+}
+
+void AMythFlame::BeginPlay()
+{
+	Super::BeginPlay();
+	Seed = FMath::FRandRange(0.f, 100.f);
+	const FLinearColor Colors[3] = { MythPalette::Ember * 6.f, FLinearColor(1.f, 0.6f, 0.15f) * 8.f, FLinearColor(1.f, 0.85f, 0.5f) * 10.f };
+	for (int32 Index = 0; Index < Tongues.Num(); ++Index)
+	{
+		Tongues[Index]->SetStaticMesh(MythVisuals::Cone());
+		MythVisuals::Paint(Tongues[Index], EMythSurface::Glow, Colors[Index]);
+	}
+	Light->SetAttenuationRadius(Size * 8.f);
+}
+
+void AMythFlame::Extinguish(float FadeTime)
+{
+	if (FadeLeft < 0.f)
+	{
+		FadeTotal = FMath::Max(FadeTime, 0.05f);
+		FadeLeft = FadeTotal;
+	}
+}
+
+void AMythFlame::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+
+	float Fade = FMath::Clamp(Age / 0.4f, 0.f, 1.f);
+	if (FadeLeft >= 0.f)
+	{
+		FadeLeft -= DeltaSeconds;
+		Fade *= FMath::Clamp(FadeLeft / FadeTotal, 0.f, 1.f);
+		if (FadeLeft <= 0.f)
+		{
+			Destroy();
+			return;
+		}
+	}
+
+	const float T = Age + Seed;
+	for (int32 Index = 0; Index < Tongues.Num(); ++Index)
+	{
+		const float Layer = 1.f - Index * 0.28f;
+		const float Flicker = 0.75f + 0.25f * FMath::Sin(T * (11.f + Index * 3.7f)) * FMath::Sin(T * (5.3f + Index));
+		const float Width = Size * Layer * 0.012f * Fade;
+		const float Height = Size * Layer * 0.02f * Flicker * Fade;
+		Tongues[Index]->SetRelativeScale3D(FVector(Width, Width, FMath::Max(Height, 0.001f)));
+		Tongues[Index]->SetRelativeLocation(FVector(FMath::Sin(T * 7.f + Index) * Size * 0.05f, FMath::Cos(T * 6.f + Index) * Size * 0.05f, Height * 50.f));
+		Tongues[Index]->SetRelativeRotation(FRotator(FMath::Sin(T * 3.f + Index) * 6.f, T * 40.f * (Index + 1), 0.f));
+	}
+	const float LightFlicker = 0.7f + 0.3f * FMath::Sin(T * 17.f) * FMath::Sin(T * 7.3f);
+	Light->SetIntensity(Size * 160.f * LightFlicker * Fade);
+	Light->SetRelativeLocation(FVector(0.f, 0.f, Size * 0.8f));
+}

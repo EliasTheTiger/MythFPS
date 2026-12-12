@@ -4,6 +4,7 @@
 #include "Core/MythFx.h"
 #include "Core/MythTypes.h"
 #include "Core/MythVisuals.h"
+#include "World/MythFireSubsystem.h"
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -155,6 +156,10 @@ void AMythProjectile::Explode()
 	UGameplayStatics::ApplyRadialDamageWithFalloff(World, ExplosionDamage, ExplosionDamage * 0.2f, Origin, ExplosionRadius * 0.3f, ExplosionRadius, 1.f,
 		UMythDamageType_Explosive::StaticClass(), Ignore, this, ShooterController, ECC_Visibility);
 
+	if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this))
+	{
+		Fire->IgniteAt(Origin, ExplosionRadius * 0.6f, ShooterController);
+	}
 	AMythBurst::Spawn(World, Origin, MythPalette::Ichor, ExplosionRadius * 0.6f, 0.45f, 60000.f);
 	UAISense_Hearing::ReportNoiseEvent(World, Origin, 1.f, Shooter, 5000.f);
 	Destroy();

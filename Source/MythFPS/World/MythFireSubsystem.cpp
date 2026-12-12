@@ -1,0 +1,64 @@
+﻿#include "World/MythFireSubsystem.h"
+#include "World/MythGrassField.h"
+#include "World/MythIchorPool.h"
+#include "Engine/World.h"
+
+UMythFireSubsystem* UMythFireSubsystem::Get(const UObject* WorldContextObject)
+{
+	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UMythFireSubsystem>() : nullptr;
+}
+
+void UMythFireSubsystem::RegisterField(AMythGrassField* Field)
+{
+	Fields.AddUnique(Field);
+}
+
+void UMythFireSubsystem::UnregisterField(AMythGrassField* Field)
+{
+	Fields.Remove(Field);
+}
+
+void UMythFireSubsystem::RegisterPool(AMythIchorPool* Pool)
+{
+	Pools.AddUnique(Pool);
+}
+
+void UMythFireSubsystem::UnregisterPool(AMythIchorPool* Pool)
+{
+	Pools.Remove(Pool);
+}
+
+void UMythFireSubsystem::IgniteAt(const FVector& Location, float Radius, AController* Instigator)
+{
+	// Copy: igniting can destroy pools and cause chain reactions that modify the arrays.
+	const TArray<TWeakObjectPtr<AMythGrassField>> FieldsCopy = Fields;
+	for (const TWeakObjectPtr<AMythGrassField>& Field : FieldsCopy)
+	{
+		if (Field.IsValid())
+		{
+			Field->IgniteSphere(Location, Radius, Instigator);
+		}
+	}
+	const TArray<TWeakObjectPtr<AMythIchorPool>> PoolsCopy = Pools;
+	for (const TWeakObjectPtr<AMythIchorPool>& Pool : PoolsCopy)
+	{
+		if (Pool.IsValid() && FVector::Dist2D(Pool->GetActorLocation(), Location) <= Radius + Pool->Radius)
+		{
+			Pool->Ignite(Instigator);
+		}
+	}
+}
+
+int32 UMythFireSubsystem::GetBurningCellCount() const
+{
+	int32 Count = 0;
+	for (const TWeakObjectPtr<AMythGrassField>& Field : Fields)
+	{
+		if (Field.IsValid())
+		{
+			Count += Field->GetBurningCellCount();
+		}
+	}
+	return Count;
+}

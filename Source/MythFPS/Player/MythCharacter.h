@@ -9,6 +9,8 @@ class UMythHealthComponent;
 class UMythSparkPowerComponent;
 class UMythInteractionComponent;
 class UMythInputConfig;
+class USkeletalMeshComponent;
+class UMaterialInstanceDynamic;
 class AMythWeapon;
 struct FInputActionValue;
 
@@ -141,6 +143,23 @@ protected:
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMythInputConfig> InputConfig;
+
+	// --- Heroine look: hands with bronze Spark bracers, full-body shadow ---
+	void SetupHeroLook();
+	void UpdateHeroLook(float DeltaSeconds);
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> HandLeft;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> HandRight;
+
+	/** Spark lines on the bracers: brightness = Spark energy, red pulse when wounded. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> BracerGlowMaterials;
+
+	float LastSparkEnergy = 0.f;
+	float SparkFlash = 0.f;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AMythWeapon>> Weapons;

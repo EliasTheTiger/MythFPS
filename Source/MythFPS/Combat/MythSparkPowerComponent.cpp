@@ -3,6 +3,7 @@
 #include "Combat/MythDamageTypes.h"
 #include "Core/MythFx.h"
 #include "Core/MythVisuals.h"
+#include "World/MythFireSubsystem.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "Player/MythCharacter.h"
 #include "Camera/CameraComponent.h"
@@ -118,6 +119,19 @@ bool UMythSparkPowerComponent::TryForgeHeat()
 	{
 		const FVector Point = Eye + Forward * (90.f + Index * 95.f) + FVector(0.f, 0.f, -25.f);
 		AMythBurst::Spawn(World, Point, MythPalette::Ember, 35.f + Index * 22.f, 0.25f + Index * 0.05f, 15000.f);
+	}
+
+	// The fire reaches the world: dry grass and ichor pools along the cone catch fire.
+	if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this))
+	{
+		for (int32 Index = 1; Index <= 3; ++Index)
+		{
+			FHitResult Ground;
+			const FVector Point = Eye + Forward * (Range * Index / 3.f);
+			FCollisionQueryParams GroundParams(SCENE_QUERY_STAT(MythForgeHeatGround), false, Hero);
+			const FVector FirePoint = World->LineTraceSingleByChannel(Ground, Point, Point - FVector(0.f, 0.f, 400.f), ECC_Visibility, GroundParams) ? Ground.ImpactPoint : Point;
+			Fire->IgniteAt(FirePoint, 90.f + 40.f * Index, HeroController);
+		}
 	}
 
 	UAISense_Hearing::ReportNoiseEvent(World, Eye, 1.f, Hero, 2500.f);

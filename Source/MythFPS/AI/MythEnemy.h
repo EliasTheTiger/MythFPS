@@ -3,12 +3,14 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Core/MythTypes.h"
+#include "Core/MythVisuals.h"
 #include "MythEnemy.generated.h"
 
 class UMythHealthComponent;
 class UStaticMeshComponent;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
+class UAnimSequence;
 
 /**
  * Enemy with a squad role. Three archetypes from the bestiary:
@@ -75,6 +77,16 @@ protected:
 	void Stagger(float Duration);
 	void DeathExplosion();
 
+	// --- Skeletal body (Epic mannequin skeleton + original armor, horns, crystals) ---
+	/** Swaps the primitive body for an animated skeletal one if the assets are installed. */
+	bool SetupSkeletalBody();
+	void BuildRoleLook();
+	/** Attaches a component to a bone, keeping a placement given relative to the bone in character axes. */
+	void AttachToBone(USceneComponent* Component, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& Scale);
+	UStaticMeshComponent* AddDecoration(UStaticMesh* Mesh, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color);
+	void PlayBodyAnim(UAnimSequence* Sequence, float DesiredDuration);
+	void UpdateDeathDissolve();
+
 	UFUNCTION()
 	void HandleDeath(UMythHealthComponent* HealthComponent, AController* Killer);
 
@@ -96,6 +108,16 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> HeadMaterial;
 
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Decorations;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> SkinMaterial;
+
+	bool bSkeletal = false;
+	float BodyScale = 1.f;
+	float DeathTime = -1.f;
+	FLinearColor RimColor = FLinearColor::Black;
 	FLinearColor HeadColor = FLinearColor::White;
 	TWeakObjectPtr<AActor> AttackTarget;
 	bool bAttacking = false;

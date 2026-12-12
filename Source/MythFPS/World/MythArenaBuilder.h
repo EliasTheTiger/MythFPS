@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Core/MythTypes.h"
+#include "Core/MythVisuals.h"
 #include "MythArenaBuilder.generated.h"
 
 class UStaticMeshComponent;
@@ -48,6 +49,11 @@ protected:
 	void BuildHorizon();
 	void SpawnInteractables();
 	void SpawnEnemies();
+	void SpawnLivingWorld();
+
+	void SpawnBreakable(uint8 InKind, const FVector& Location, float Yaw, float InHeight = 0.f, bool bIchor = false);
+	void SpawnGrass(const FVector& Center, const FVector2D& HalfExtent);
+	void SpawnIchorPool(const FVector& Location, float InRadius);
 
 	void SpawnEnemy(EMythEnemyRole InRole, const FVector& Location, float Yaw);
 
@@ -56,6 +62,13 @@ protected:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> GeneratedMeshes;
+
+	/** Surface preset used by AddShape for the section being built. */
+	EMythSurface CurrentSurface = EMythSurface::Stone;
+
+	TWeakObjectPtr<class ADirectionalLight> SunActor;
+	TWeakObjectPtr<class ASkyLight> SkyActor;
+	TWeakObjectPtr<class AExponentialHeightFog> FogActor;
 
 	bool bBuilt = false;
 };

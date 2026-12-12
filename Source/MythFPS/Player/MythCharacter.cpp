@@ -8,6 +8,11 @@
 #include "Combat/MythWeapon_Gastraphetes.h"
 #include "Core/MythTypes.h"
 #include "Core/MythVisuals.h"
+#include "Core/MythAssetSettings.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/SkeletalMesh.h"
+#include "Animation/AnimInstance.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -89,6 +94,7 @@ void AMythCharacter::BeginPlay()
 	Health->OnDeath.AddDynamic(this, &AMythCharacter::HandleDeath);
 
 	SpawnWeapons();
+	SetupHeroLook();
 
 	if (UMythProgressionSubsystem* Progression = UMythProgressionSubsystem::Get(this))
 	{
@@ -621,6 +627,128 @@ void AMythCharacter::Tick(float DeltaSeconds)
 		UpdateMovementSpeed();
 	}
 	UpdateViewBob(DeltaSeconds);
+	UpdateHeroLook(DeltaSeconds);
+}
+
+void AMythCharacter::SetupHeroLook()
+{
+	const UMythAssetSettings& Assets = UMythAssetSettings::Get();
+
+	// Full body (Quinn skeleton, own materials): invisible to the player's camera but
+	// casts her shadow and shows in reflections, so Ksantha is present in the world.
+	if (USkeletalMesh* BodyAsset = Assets.HeroBodyMesh.LoadSynchronous())
+	{
+		USkeletalMeshComponent* Body = GetMesh();
+		Body->SetSkeletalMesh(BodyAsset);
+		Body->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
+		Body->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+		CacheInitialMeshOffset(Body->GetRelativeLocation(), Body->GetRelativeRotation());
+		if (UClass* AnimClass = Assets.HeroBodyAnimClass.LoadSynchronous())
+		{
+			Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+			Body->SetAnimInstanceClass(AnimClass);
+		}
+		Body->SetOwnerNoSee(true);
+		Body->bCastHiddenShadow = true;
+		Body->SetCastShadow(true);
+		Body->SetVisibility(true);
+		if (MythVisuals::HasCreatureMaster())
+		{
+			// Bronze-skinned: the Spark slowly turns her into something more than human.
+			MythVisuals::Paint(Body, EMythSurface::HeroSkin, FLinearColor(0.52f, 0.36f, 0.26f));
+		}
+	}
+
+	if (!Assets.bShowHeroHands)
+	{
+		return;
+	}
+
+	auto MakeHand = [this, &Assets](const TSoftObjectPtr<USkeletalMesh>& Asset, const FTransform& Placement, const TCHAR* Name) -> USkeletalMeshComponent*
+	{
+		USkeletalMesh* HandAsset = Asset.LoadSynchronous();
+		if (!HandAsset)
+		{
+			return nullptr;
+		}
+		USkeletalMeshComponent* Hand = NewObject<USkeletalMeshComponent>(this, Name);
+		Hand->SetSkeletalMesh(HandAsset);
+		Hand->SetupAttachment(WeaponAnchor);
+		Hand->SetRelativeTransform(Placement);
+		Hand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Hand->SetCastShadow(false);
+		Hand->SetOnlyOwnerSee(true);
+		Hand->bSelfShadowOnly = true;
+		Hand->RegisterComponent();
+		AddInstanceComponent(Hand);
+		if (MythVisuals::HasCreatureMaster())
+		{
+			MythVisuals::Paint(Hand, EMythSurface::HeroSkin, FLinearColor(0.52f, 0.36f, 0.26f));
+		}
+
+		// Bronze bracer with glowing Spark lines on the forearm: a diegetic gauge.
+		auto AddBracerPart = [this, Hand, &Assets](UStaticMesh* Mesh, const FVector& Offset, const FVector& Scale, EMythSurface Surface, const FLinearColor& Color)
+		{
+			UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+			Part->SetStaticMesh(Mesh);
+			Part->SetupAttachment(Hand);
+			Part->SetRelativeTransform(FTransform(Assets.BracerRotation, Assets.BracerOffset + Offset, Scale));
+			Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Part->SetCastShadow(false);
+			Part->SetOnlyOwnerSee(true);
+			Part->RegisterComponent();
+			AddInstanceComponent(Part);
+			return MythVisuals::Paint(Part, Surface, Color);
+		};
+		AddBracerPart(MythVisuals::Cylinder(), FVector::ZeroVector, FVector(0.085f, 0.085f, 0.16f), EMythSurface::HeroArmor, MythPalette::Bronze);
+		for (int32 Ring = 0; Ring < 3; ++Ring)
+		{
+			if (UMaterialInstanceDynamic* Glow = AddBracerPart(MythVisuals::Cylinder(), FVector(-5.f + Ring * 5.f, 0.f, 0.f), FVector(0.088f, 0.088f, 0.008f), EMythSurface::Glow, MythPalette::DivineGold * 3.f))
+			{
+				BracerGlowMaterials.Add(Glow);
+			}
+		}
+		return Hand;
+	};
+
+	HandRight = MakeHand(Assets.HeroHandRight, Assets.HeroHandRightTransform, TEXT("HandRight"));
+	HandLeft = MakeHand(Assets.HeroHandLeft, Assets.HeroHandLeftTransform, TEXT("HandLeft"));
+	LastSparkEnergy = SparkPower->GetEnergy();
+}
+
+void AMythCharacter::UpdateHeroLook(float DeltaSeconds)
+{
+	if (BracerGlowMaterials.Num() == 0)
+	{
+		return;
+	}
+	// A sharp drop in energy means a power was used: flare the bracers.
+	const float Energy = SparkPower->GetEnergy();
+	if (Energy < LastSparkEnergy - 5.f)
+	{
+		SparkFlash = 1.f;
+	}
+	LastSparkEnergy = Energy;
+	SparkFlash = FMath::Max(0.f, SparkFlash - DeltaSeconds * 2.5f);
+
+	const float Time = GetWorld()->GetTimeSeconds();
+	const float Fraction = SparkPower->GetEnergyFraction();
+	const float HealthFraction = Health->GetHealthFraction();
+	const float Danger = bIsDead ? 0.f : FMath::Clamp((0.35f - HealthFraction) / 0.35f, 0.f, 1.f);
+	const float Pulse = 0.5f + 0.5f * FMath::Sin(Time * (2.f + 8.f * Danger));
+
+	FLinearColor Color = FMath::Lerp(MythPalette::DivineGold, FLinearColor(1.f, 0.08f, 0.03f), Danger * Pulse);
+	const float Strength = bIsDead ? 0.f : (0.4f + 3.f * Fraction + 8.f * SparkFlash) * (0.85f + 0.15f * Pulse);
+	for (int32 Index = 0; Index < BracerGlowMaterials.Num(); ++Index)
+	{
+		// Rings light up one by one as the Spark refills (three rings per bracer).
+		const float RingThreshold = (Index % 3) / 3.f;
+		const float RingOn = FMath::Clamp((Fraction - RingThreshold) * 3.f, 0.15f, 1.f);
+		if (UMaterialInstanceDynamic* MID = BracerGlowMaterials[Index])
+		{
+			MID->SetVectorParameterValue(TEXT("Color"), Color * Strength * RingOn);
+		}
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

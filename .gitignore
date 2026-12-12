@@ -10,3 +10,8 @@ Saved/
 *.sdf
 *.suo
 *.xcworkspace
+
+# Re-created by Tools/InstallContent.ps1 (engine template content + generated materials)
+Content/Characters/
+Content/XRMannequins/
+Content/Myth/

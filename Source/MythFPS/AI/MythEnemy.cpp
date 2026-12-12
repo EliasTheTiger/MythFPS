@@ -8,12 +8,19 @@
 #include "Core/MythFx.h"
 #include "Core/MythGameMode.h"
 #include "Core/MythVisuals.h"
+#include "World/MythFireSubsystem.h"
 #include "Player/MythCharacter.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Core/MythAssetSettings.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimMontage.h"
+#include "AnimationRuntime.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -98,6 +105,12 @@ void AMythEnemy::BeginPlay()
 {
 	Super::BeginPlay();
 	Health->OnDeath.AddDynamic(this, &AMythEnemy::HandleDeath);
+
+	bSkeletal = SetupSkeletalBody();
+	if (bSkeletal)
+	{
+		BuildRoleLook();
+	}
 
 	if (AMythGameMode* GameMode = GetWorld()->GetAuthGameMode<AMythGameMode>())
 	{
@@ -224,6 +237,21 @@ void AMythEnemy::BeginAttack(AActor* Target)
 	AttackStartTime = GetWorld()->GetTimeSeconds();
 	GetCharacterMovement()->StopMovementImmediately();
 	GetWorldTimerManager().SetTimer(AttackTimer, this, &AMythEnemy::ExecuteAttack, AttackWindup, false);
+
+	if (bSkeletal)
+	{
+		const UMythAssetSettings& Assets = UMythAssetSettings::Get();
+		UAnimSequence* Anim = nullptr;
+		if (EnemyRole == EMythEnemyRole::Shooter)
+		{
+			Anim = Assets.RangedAttackAnim.LoadSynchronous();
+		}
+		else if (Assets.MeleeAttackAnims.Num() > 0)
+		{
+			Anim = Assets.MeleeAttackAnims[FMath::RandRange(0, Assets.MeleeAttackAnims.Num() - 1)].LoadSynchronous();
+		}
+		PlayBodyAnim(Anim, AttackWindup + AttackRecovery);
+	}
 }
 
 void AMythEnemy::ExecuteAttack()
@@ -315,6 +343,18 @@ void AMythEnemy::Stagger(float Duration)
 	StaggerUntil = GetWorld()->GetTimeSeconds() + Duration;
 	InterruptAttack();
 	GetCharacterMovement()->StopMovementImmediately();
+	if (bSkeletal)
+	{
+		const TArray<TSoftObjectPtr<UAnimSequence>>& Reacts = UMythAssetSettings::Get().HitReactAnims;
+		if (Reacts.Num() > 0)
+		{
+			PlayBodyAnim(Reacts[FMath::RandRange(0, Reacts.Num() - 1)].LoadSynchronous(), FMath::Max(Duration * 1.6f, 0.5f));
+		}
+		else if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+		{
+			AnimInstance->StopSlotAnimation(0.1f, UMythAssetSettings::Get().MontageSlot);
+		}
+	}
 }
 
 float AMythEnemy::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
@@ -371,14 +411,41 @@ void AMythEnemy::HandleDeath(UMythHealthComponent* HealthComponent, AController*
 	WeakPoint->SetVisibility(false);
 	WeakPoint->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	// Simple ragdoll: the body parts fall as physics objects.
 	const FVector Impulse = (GetActorLocation() - (Killer && Killer->GetPawn() ? Killer->GetPawn()->GetActorLocation() : GetActorLocation() - GetActorForwardVector())).GetSafeNormal() * 300.f;
-	for (UStaticMeshComponent* Part : { BodyMesh.Get(), HeadMesh.Get() })
+	DeathTime = GetWorld()->GetTimeSeconds();
+	if (bSkeletal)
 	{
-		Part->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
-		Part->SetCollisionProfileName(TEXT("PhysicsActor"));
-		Part->SetSimulatePhysics(true);
-		Part->AddImpulse(Impulse + FVector(0.f, 0.f, 200.f), NAME_None, true);
+		// Full ragdoll on the mannequin physics asset; the armor stays bolted to the bones.
+		for (UStaticMeshComponent* Part : { BodyMesh.Get(), HeadMesh.Get() })
+		{
+			Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		USkeletalMeshComponent* Body = GetMesh();
+		if (UAnimInstance* AnimInstance = Body->GetAnimInstance())
+		{
+			AnimInstance->StopAllMontages(0.f);
+		}
+		Body->SetCollisionProfileName(TEXT("Ragdoll"));
+		Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+		Body->SetCollisionResponseToChannel(ECC_MythWeapon, ECR_Ignore);
+		Body->SetCollisionResponseToChannel(ECC_MythProjectile, ECR_Ignore);
+		Body->SetAllBodiesSimulatePhysics(true);
+		Body->SetSimulatePhysics(true);
+		Body->WakeAllRigidBodies();
+		Body->bBlendPhysics = true;
+		Body->AddImpulseToAllBodiesBelow(Impulse * 1.4f + FVector(0.f, 0.f, 150.f), NAME_None, true, true);
+	}
+	else
+	{
+		// Simple ragdoll: the body parts fall as physics objects.
+		for (UStaticMeshComponent* Part : { BodyMesh.Get(), HeadMesh.Get() })
+		{
+			Part->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+			Part->SetCollisionProfileName(TEXT("PhysicsActor"));
+			Part->SetSimulatePhysics(true);
+			Part->AddImpulse(Impulse + FVector(0.f, 0.f, 200.f), NAME_None, true);
+		}
 	}
 
 	if (bExplodesOnDeath)
@@ -415,6 +482,10 @@ void AMythEnemy::DeathExplosion()
 	AMythBurst::Spawn(GetWorld(), Origin, MythPalette::Ichor, 160.f, 0.35f, 40000.f);
 	UGameplayStatics::ApplyRadialDamageWithFalloff(GetWorld(), 22.f, 5.f, Origin, 120.f, 300.f, 1.f,
 		UMythDamageType_Explosive::StaticClass(), { this }, this, nullptr, ECC_Visibility);
+	if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this))
+	{
+		Fire->IgniteAt(Origin, 220.f, nullptr);
+	}
 }
 
 void AMythEnemy::Tick(float DeltaSeconds)
@@ -422,6 +493,7 @@ void AMythEnemy::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (IsDead())
 	{
+		UpdateDeathDissolve();
 		return;
 	}
 
@@ -436,6 +508,12 @@ void AMythEnemy::Tick(float DeltaSeconds)
 	{
 		HeadMaterial->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(HeadColor, MythPalette::Ember * 3.f, Heat));
 	}
+	if (SkinMaterial)
+	{
+		// The whole creature flares from within before the blow lands.
+		SkinMaterial->SetVectorParameterValue(TEXT("RimColor"), FMath::Lerp(RimColor, MythPalette::Ember * 4.f, Heat));
+		SkinMaterial->SetScalarParameterValue(TEXT("HeatGlow"), Heat);
+	}
 	const float Pulse = 0.75f + 0.25f * FMath::Sin(GetWorld()->GetTimeSeconds() * 4.f);
 	WeakPointGlow->SetIntensity((2000.f + 10000.f * Heat) * Pulse);
 
@@ -445,6 +523,241 @@ void AMythEnemy::Tick(float DeltaSeconds)
 		const FVector ToTarget = (AttackTarget->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
 		const FRotator Desired = ToTarget.Rotation();
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Desired, DeltaSeconds, 8.f));
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Skeletal body and role looks
+// ---------------------------------------------------------------------------
+
+bool AMythEnemy::SetupSkeletalBody()
+{
+	UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld())
+	{
+		return false;
+	}
+	const UMythAssetSettings& Assets = UMythAssetSettings::Get();
+	USkeletalMesh* SkinMesh = (EnemyRole == EMythEnemyRole::Shooter && !Assets.EnemyMeshAlt.IsNull())
+		? Assets.EnemyMeshAlt.LoadSynchronous() : Assets.EnemyMesh.LoadSynchronous();
+	if (!SkinMesh)
+	{
+		SkinMesh = Assets.EnemyMesh.LoadSynchronous();
+	}
+	UClass* AnimClass = Assets.EnemyAnimClass.LoadSynchronous();
+	if (!SkinMesh)
+	{
+		return false; // primitive look stays
+	}
+
+	const float HalfHeight = GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+	BodyScale = HalfHeight / 90.f;
+
+	USkeletalMeshComponent* Body = GetMesh();
+	Body->SetSkeletalMesh(SkinMesh);
+	Body->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight));
+	Body->SetRelativeRotation(FRotator(0.f, -90.f, 0.f));
+	Body->SetRelativeScale3D(FVector(BodyScale));
+	CacheInitialMeshOffset(Body->GetRelativeLocation(), Body->GetRelativeRotation());
+	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Body->SetCollisionObjectType(ECC_PhysicsBody);
+	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Body->SetVisibility(true);
+	Body->SetCastShadow(true);
+	if (AnimClass)
+	{
+		Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+		Body->SetAnimInstanceClass(AnimClass);
+	}
+
+	// The primitive parts become invisible hitboxes that ride on the bones.
+	BodyMesh->SetVisibility(false);
+	HeadMesh->SetVisibility(false);
+	BodyMesh->SetCastShadow(false);
+	HeadMesh->SetCastShadow(false);
+	return true;
+}
+
+void AMythEnemy::AttachToBone(USceneComponent* Component, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& Scale)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	const USkeletalMesh* SkinMesh = Body ? Cast<USkeletalMesh>(Body->GetSkinnedAsset()) : nullptr;
+	if (!Component || !SkinMesh)
+	{
+		return;
+	}
+	const FReferenceSkeleton& RefSkeleton = SkinMesh->GetRefSkeleton();
+	const int32 BoneIndex = RefSkeleton.FindBoneIndex(Bone);
+	if (BoneIndex == INDEX_NONE)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("MythEnemy: bone %s not found on %s"), *Bone.ToString(), *SkinMesh->GetName());
+		return;
+	}
+
+	// Bone placement in character space (X forward, Y right, Z up, origin at the capsule center),
+	// taken from the reference pose so it doesn't matter how the bone axes are oriented.
+	const FTransform BoneInMesh = FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, BoneIndex);
+	const FTransform BoneInCharacter = BoneInMesh * Body->GetRelativeTransform();
+	const FTransform Desired(Rotation, BoneInCharacter.GetLocation() + Offset * BodyScale, Scale);
+	Component->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, Bone);
+	Component->SetRelativeTransform(Desired.GetRelativeTransform(BoneInCharacter));
+}
+
+UStaticMeshComponent* AMythEnemy::AddDecoration(UStaticMesh* Mesh, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color)
+{
+	UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
+	Piece->SetStaticMesh(Mesh);
+	Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Piece->SetGenerateOverlapEvents(false);
+	Piece->SetupAttachment(GetMesh());
+	Piece->RegisterComponent();
+	AddInstanceComponent(Piece);
+	AttachToBone(Piece, Bone, Offset, Rotation, SizeCm * BodyScale / 100.f);
+	MythVisuals::Paint(Piece, Surface, Color);
+	if (Surface == EMythSurface::Glow)
+	{
+		Piece->SetCastShadow(false);
+	}
+	Decorations.Add(Piece);
+	return Piece;
+}
+
+void AMythEnemy::BuildRoleLook()
+{
+	UStaticMesh* Cube = MythVisuals::Cube();
+	UStaticMesh* Sphere = MythVisuals::Sphere();
+	UStaticMesh* Cylinder = MythVisuals::Cylinder();
+	UStaticMesh* Cone = MythVisuals::Cone();
+	const FLinearColor IchorGlow = MythPalette::Ichor * 4.f;
+
+	// Hitboxes follow the animated skeleton.
+	auto KeepScale = [](const UStaticMeshComponent* C) { return C->GetRelativeScale3D(); };
+
+	EMythSurface Skin = EMythSurface::Flesh;
+	FLinearColor SkinColor = MythPalette::Flesh;
+
+	switch (EnemyRole)
+	{
+	case EMythEnemyRole::Chaser:
+	{
+		// "Изъеденный рабочий": a Guild digger rotting from ichor. Rusted face guard,
+		// ichor crystals bursting out of the back and shoulder, glowing node in the chest.
+		Skin = EMythSurface::Flesh; SkinColor = MythPalette::Flesh; RimColor = MythPalette::Ichor * 0.6f;
+		AttachToBone(BodyMesh, TEXT("spine_02"), FVector(0.f, 0.f, -12.f), FRotator::ZeroRotator, FVector(0.5f, 0.5f, 1.2f));
+		AttachToBone(HeadMesh, TEXT("head"), FVector(2.f, 0.f, 6.f), FRotator::ZeroRotator, FVector(0.3f));
+		AttachToBone(WeakPoint, TEXT("spine_03"), FVector(16.f, 0.f, 0.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.8f);
+		AddDecoration(Cylinder, TEXT("head"), FVector(11.f, 0.f, 6.f), FRotator(90.f, 0.f, 0.f), FVector(24.f, 24.f, 6.f), EMythSurface::Bronze, MythPalette::Rust);
+		AddDecoration(Cube, TEXT("head"), FVector(14.5f, 0.f, 9.f), FRotator::ZeroRotator, FVector(2.f, 15.f, 2.5f), EMythSurface::Glow, IchorGlow);
+		AddDecoration(Cone, TEXT("spine_04"), FVector(-14.f, 7.f, 8.f), FRotator(-40.f, 0.f, 20.f), FVector(10.f, 10.f, 34.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+		AddDecoration(Cone, TEXT("spine_04"), FVector(-15.f, -6.f, 2.f), FRotator(-55.f, 0.f, -15.f), FVector(8.f, 8.f, 26.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+		AddDecoration(Cone, TEXT("spine_02"), FVector(-15.f, 3.f, -2.f), FRotator(-65.f, 0.f, 5.f), FVector(7.f, 7.f, 18.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+		AddDecoration(Cone, TEXT("clavicle_l"), FVector(0.f, 0.f, 10.f), FRotator(0.f, 0.f, -25.f), FVector(8.f, 8.f, 24.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+		AddDecoration(Sphere, TEXT("upperarm_r"), FVector(0.f, 4.f, 4.f), FRotator::ZeroRotator, FVector(15.f, 13.f, 13.f), EMythSurface::Flesh, MythPalette::Rust);
+		AddDecoration(Cube, TEXT("spine_01"), FVector(0.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(30.f, 38.f, 9.f), EMythSurface::Wood, MythPalette::Wood); // tool belt
+		break;
+	}
+	case EMythEnemyRole::Shooter:
+	{
+		// "Часовой Гильдии": a bronze automaton. Tall helm with a single glowing lens
+		// (the weak point), pauldrons, an ichor boiler on the back and an arm crossbow.
+		Skin = EMythSurface::Automaton; SkinColor = MythPalette::Bronze; RimColor = MythPalette::Ember * 0.4f;
+		AttachToBone(BodyMesh, TEXT("spine_02"), FVector(0.f, 0.f, -10.f), FRotator::ZeroRotator, FVector(0.5f, 0.55f, 1.3f));
+		AttachToBone(HeadMesh, TEXT("head"), FVector(0.f, 0.f, 8.f), FRotator::ZeroRotator, FVector(0.32f, 0.32f, 0.36f));
+		AttachToBone(WeakPoint, TEXT("head"), FVector(15.f, 0.f, 8.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.75f);
+		AddDecoration(Cylinder, TEXT("head"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(28.f, 28.f, 32.f), EMythSurface::Bronze, MythPalette::Bronze);
+		AddDecoration(Cone, TEXT("head"), FVector(0.f, 0.f, 30.f), FRotator::ZeroRotator, FVector(29.f, 29.f, 12.f), EMythSurface::Bronze, MythPalette::Bronze * 0.8f);
+		AddDecoration(Cube, TEXT("head"), FVector(0.f, 0.f, 37.f), FRotator::ZeroRotator, FVector(4.f, 30.f, 10.f), EMythSurface::Bronze, MythPalette::Rust); // crest
+		AddDecoration(Sphere, TEXT("clavicle_l"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(26.f, 24.f, 16.f), EMythSurface::Bronze, MythPalette::Bronze);
+		AddDecoration(Sphere, TEXT("clavicle_r"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(26.f, 24.f, 16.f), EMythSurface::Bronze, MythPalette::Bronze);
+		AddDecoration(Cylinder, TEXT("spine_04"), FVector(-22.f, 0.f, -2.f), FRotator::ZeroRotator, FVector(22.f, 22.f, 42.f), EMythSurface::Bronze, MythPalette::Bronze * 0.7f);
+		AddDecoration(Cylinder, TEXT("spine_04"), FVector(-22.f, 0.f, -2.f), FRotator::ZeroRotator, FVector(23.f, 23.f, 5.f), EMythSurface::Glow, IchorGlow);
+		AddDecoration(Cube, TEXT("lowerarm_r"), FVector(6.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(42.f, 7.f, 7.f), EMythSurface::Wood, MythPalette::Wood);
+		AddDecoration(Cube, TEXT("lowerarm_r"), FVector(18.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(5.f, 34.f, 4.f), EMythSurface::Bronze, MythPalette::Bronze);
+		AddDecoration(Cube, TEXT("spine_03"), FVector(10.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(10.f, 34.f, 38.f), EMythSurface::Bronze, MythPalette::Bronze * 0.9f); // breastplate
+		break;
+	}
+	case EMythEnemyRole::Tank:
+	{
+		// "Слепой страж": an eyeless chthonian of living basalt with a crown of horns,
+		// spines down the back and a pulsing core on the back (its weak point).
+		Skin = EMythSurface::Chthonian; SkinColor = MythPalette::Basalt; RimColor = MythPalette::Ichor * 0.3f;
+		AttachToBone(BodyMesh, TEXT("spine_02"), FVector(0.f, 0.f, -14.f), FRotator::ZeroRotator, FVector(0.75f, 0.9f, 1.6f));
+		AttachToBone(HeadMesh, TEXT("head"), FVector(2.f, 0.f, 8.f), FRotator::ZeroRotator, FVector(0.38f));
+		AttachToBone(WeakPoint, TEXT("spine_03"), FVector(-24.f, 0.f, 0.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.8f);
+		AddDecoration(Sphere, TEXT("head"), FVector(5.f, 0.f, 4.f), FRotator::ZeroRotator, FVector(25.f, 23.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		AddDecoration(Cone, TEXT("head"), FVector(0.f, 10.f, 16.f), FRotator(0.f, 0.f, 38.f), FVector(10.f, 10.f, 38.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		AddDecoration(Cone, TEXT("head"), FVector(0.f, -10.f, 16.f), FRotator(0.f, 0.f, -38.f), FVector(10.f, 10.f, 38.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		AddDecoration(Cone, TEXT("head"), FVector(-5.f, 0.f, 20.f), FRotator(-25.f, 0.f, 0.f), FVector(8.f, 8.f, 30.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		AddDecoration(Cone, TEXT("head"), FVector(-4.f, 14.f, 6.f), FRotator(0.f, 0.f, 75.f), FVector(7.f, 7.f, 24.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		AddDecoration(Cone, TEXT("head"), FVector(-4.f, -14.f, 6.f), FRotator(0.f, 0.f, -75.f), FVector(7.f, 7.f, 24.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		for (const TCHAR* SpineBone : { TEXT("spine_02"), TEXT("spine_03"), TEXT("spine_04"), TEXT("spine_05") })
+		{
+			AddDecoration(Cone, SpineBone, FVector(-17.f, 9.f, 2.f), FRotator(-60.f, 0.f, 15.f), FVector(12.f, 12.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
+			AddDecoration(Cone, SpineBone, FVector(-17.f, -9.f, 2.f), FRotator(-60.f, 0.f, -15.f), FVector(12.f, 12.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		}
+		AddDecoration(Sphere, TEXT("clavicle_l"), FVector(0.f, 0.f, 10.f), FRotator(0.f, 20.f, 0.f), FVector(36.f, 32.f, 26.f), EMythSurface::Basalt, MythPalette::Basalt);
+		AddDecoration(Sphere, TEXT("clavicle_r"), FVector(0.f, 0.f, 10.f), FRotator(0.f, -20.f, 0.f), FVector(36.f, 32.f, 26.f), EMythSurface::Basalt, MythPalette::Basalt);
+		AddDecoration(Cylinder, TEXT("lowerarm_l"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(20.f, 20.f, 30.f), EMythSurface::Basalt, MythPalette::Basalt);
+		AddDecoration(Cylinder, TEXT("lowerarm_r"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(20.f, 20.f, 30.f), EMythSurface::Basalt, MythPalette::Basalt);
+		break;
+	}
+	}
+
+	// Skin: the procedural creature material (veins, rim light, dissolve). Without the
+	// installed master the mannequin keeps its own materials (they support skinning).
+	if (MythVisuals::HasCreatureMaster())
+	{
+		SkinMaterial = MythVisuals::Paint(GetMesh(), Skin, SkinColor);
+		if (SkinMaterial)
+		{
+			SkinMaterial->SetVectorParameterValue(TEXT("RimColor"), RimColor);
+			SkinMaterial->SetScalarParameterValue(TEXT("Dissolve"), 0.f);
+		}
+	}
+}
+
+void AMythEnemy::PlayBodyAnim(UAnimSequence* Sequence, float DesiredDuration)
+{
+	UAnimInstance* AnimInstance = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+	if (!Sequence || !AnimInstance)
+	{
+		return;
+	}
+	const float Length = Sequence->GetPlayLength();
+	const float Rate = DesiredDuration > 0.f ? FMath::Clamp(Length / DesiredDuration, 0.6f, 2.2f) : 1.f;
+	AnimInstance->PlaySlotAnimationAsDynamicMontage(Sequence, UMythAssetSettings::Get().MontageSlot, 0.12f, 0.2f, Rate);
+}
+
+void AMythEnemy::UpdateDeathDissolve()
+{
+	if (DeathTime < 0.f)
+	{
+		return;
+	}
+	const float Since = GetWorld()->GetTimeSeconds() - DeathTime;
+	const float Dissolve = FMath::Clamp((Since - 6.f) / 3.f, 0.f, 1.f);
+	if (SkinMaterial)
+	{
+		SkinMaterial->SetScalarParameterValue(TEXT("Dissolve"), Dissolve);
+	}
+	// Armor crumbles away with the body.
+	if (Dissolve > 0.f)
+	{
+		const float Shrink = 1.f - Dissolve;
+		for (UStaticMeshComponent* Piece : Decorations)
+		{
+			if (Piece)
+			{
+				if (Shrink < 0.35f)
+				{
+					Piece->SetVisibility(false);
+				}
+			}
+		}
+		if (!SkinMaterial && Since > 8.5f && bSkeletal)
+		{
+			GetMesh()->SetVisibility(false);
+		}
 	}
 }
 

@@ -18,7 +18,8 @@ public class MythFPS : ModuleRules
 			"AIModule",
 			"NavigationSystem",
 			"GameplayTasks",
-			"PhysicsCore"
+			"PhysicsCore",
+			"DeveloperSettings"
 		});
 	}
 }
