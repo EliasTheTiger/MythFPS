@@ -104,12 +104,6 @@ public:
 	/** Movement direction for direct steering when no navmesh exists. */
 	FVector GetHeadLocation() const;
 
-	/** Creature voice <VoiceSet><Kind> (Alert, Attack, Pain, Death) from the head, rate-limited. */
-	void PlayVoice(const TCHAR* Kind, float Chance = 1.f);
-
-	/** Voice set of this creature (Tools/gen/audio_voice.py): Ghoul, Harpy, Draugr, Navka, Scarab, Ushumgal. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Sound") FName VoiceSet = TEXT("Ghoul");
-
 	// --- Reactions API (melee, finishers, AI) ---
 	bool IsStunned() const;
 	float GetPoiseFraction() const { return MaxPoise > 0.f ? FMath::Clamp(Poise / MaxPoise, 0.f, 1.f) : 1.f; }
@@ -129,6 +123,12 @@ public:
 	bool CanEvade() const;
 	/** Quick sidestep; returns true if it happened. */
 	bool TryEvade(const FVector& Direction);
+
+	/** Creature voice <VoiceSet><Kind> (Alert, Attack, Pain, Death) from the head, rate-limited. */
+	void PlayVoice(const TCHAR* Kind, float Chance = 1.f);
+
+	/** Voice set of this creature (Tools/gen/audio_voice.py): Ghoul, Harpy, Draugr, Navka, Scarab, Ushumgal. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Sound") FName VoiceSet = TEXT("Ghoul");
 
 protected:
 	virtual void PostInitializeComponents() override;
