@@ -26,6 +26,8 @@ AMythWeapon_Gastraphetes::AMythWeapon_Gastraphetes()
 	BaseStats.RecoilPitch = 2.2f;
 	BaseStats.RecoilYaw = 0.4f;
 	BaseStats.NoiseRange = 1800.f; // quieter than the sling
+	BaseStats.CameraShake = 0.2f;
+	BaseStats.ViewPunch = 2.2f;
 
 	AltFireCooldown = 2.5f;
 	TracerColor = FLinearColor(1.f, 0.85f, 0.6f);

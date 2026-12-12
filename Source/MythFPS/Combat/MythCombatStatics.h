@@ -11,6 +11,7 @@ struct FMythHitOutcome
 {
 	bool bHitDamageable = false;
 	bool bWeakPoint = false;
+	bool bHeadshot = false;
 	bool bKilled = false;
 	float DamageDealt = 0.f;
 };
@@ -33,4 +34,7 @@ namespace MythCombat
 
 	/** True if the component is tagged as a glowing weak point. */
 	MYTHFPS_API bool IsWeakPoint(const UPrimitiveComponent* Component);
+
+	/** True if the component is an enemy's head hitbox. */
+	MYTHFPS_API bool IsHead(const UPrimitiveComponent* Component);
 }

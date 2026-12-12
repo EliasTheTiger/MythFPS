@@ -2,6 +2,7 @@
 #include "Combat/MythHealthComponent.h"
 #include "Core/MythTypes.h"
 #include "Player/MythCharacter.h"
+#include "AI/MythEnemy.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/PrimitiveComponent.h"
 #include "GameFramework/Controller.h"
@@ -9,6 +10,11 @@
 bool MythCombat::IsWeakPoint(const UPrimitiveComponent* Component)
 {
 	return Component && Component->ComponentHasTag(MythTags::WeakPoint);
+}
+
+bool MythCombat::IsHead(const UPrimitiveComponent* Component)
+{
+	return Component && Component->ComponentHasTag(MythTags::Head);
 }
 
 FMythHitOutcome MythCombat::DealPointDamage(
@@ -30,6 +36,7 @@ FMythHitOutcome MythCombat::DealPointDamage(
 
 	UPrimitiveComponent* HitComponent = Hit.GetComponent();
 	Outcome.bWeakPoint = IsWeakPoint(HitComponent);
+	Outcome.bHeadshot = !Outcome.bWeakPoint && IsHead(HitComponent);
 	const float FinalDamage = BaseDamage * (Outcome.bWeakPoint ? WeakPointMultiplier : 1.f);
 
 	UMythHealthComponent* Health = HitActor->FindComponentByClass<UMythHealthComponent>();
@@ -44,7 +51,9 @@ FMythHitOutcome MythCombat::DealPointDamage(
 		HitComponent->AddImpulseAtLocation(ShotDirection.GetSafeNormal() * Impulse, Hit.ImpactPoint);
 	}
 
-	if (Outcome.bHitDamageable && InstigatorController)
+	// Enemies report their own hits to the heroine (with headshots, poise breaks and kills);
+	// other damageables (seals, breakables) only get the plain hit marker here.
+	if (Outcome.bHitDamageable && InstigatorController && !Cast<AMythEnemy>(HitActor))
 	{
 		if (AMythCharacter* Player = Cast<AMythCharacter>(InstigatorController->GetPawn()))
 		{
