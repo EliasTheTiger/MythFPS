@@ -7,6 +7,8 @@
 #include "World/MythEnvironmentDirector.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEncounter.h"
+#include "AI/MythBestiary.h"
+#include "AI/Bosses/MythBossArena.h"
 #include "Core/MythGameMode.h"
 #include "Core/MythVisuals.h"
 #include "Components/StaticMeshComponent.h"
@@ -623,13 +625,7 @@ void AMythArenaBuilder::SpawnLivingWorld()
 
 void AMythArenaBuilder::SpawnEnemy(EMythEnemyRole InRole, const FVector& Location, float Yaw)
 {
-	const FTransform Transform(FRotator(0.f, Yaw, 0.f), Location);
-	AMythEnemy* Enemy = GetWorld()->SpawnActorDeferred<AMythEnemy>(AMythEnemy::StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
-	if (Enemy)
-	{
-		Enemy->EnemyRole = InRole;
-		Enemy->FinishSpawning(Transform);
-	}
+	MythBestiary::SpawnEnemy(GetWorld(), InRole, FTransform(FRotator(0.f, Yaw, 0.f), Location), false);
 }
 
 void AMythArenaBuilder::SpawnEnemies()
@@ -644,6 +640,12 @@ void AMythArenaBuilder::SpawnEnemies()
 	// A blind guardian before the temple: sneak, or flank to hit its back.
 	SpawnEnemy(EMythEnemyRole::Tank, FVector(1700.f, 0.f, 140.f), 180.f);
 	SpawnEnemy(EMythEnemyRole::Chaser, FVector(1500.f, 600.f, 110.f), 180.f);
+	// Guests from the other pantheons, drawn by the ichor.
+	SpawnEnemy(EMythEnemyRole::Flyer, FVector(-200.f, -1200.f, 500.f), 150.f);    // harpy over the south meadow
+	SpawnEnemy(EMythEnemyRole::Flyer, FVector(600.f, 1100.f, 500.f), 210.f);      // and one over the north platform
+	SpawnEnemy(EMythEnemyRole::Caster, FVector(450.f, -1550.f, 360.f), 170.f);    // scarab priest beside the south sentinel
+	SpawnEnemy(EMythEnemyRole::Shieldbearer, FVector(1650.f, -400.f, 110.f), 180.f); // draugr guarding the portico
+	SpawnEnemy(EMythEnemyRole::Summoner, FVector(1300.f, 1900.f, 110.f), 220.f);  // navka witch at the edge of the grass
 
 	// Ambush: when the altar is touched, Chthonians break out of the temple floor.
 	AMythEncounter* Ambush = GetWorld()->SpawnActorDeferred<AMythEncounter>(AMythEncounter::StaticClass(), FTransform::Identity, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -664,7 +666,22 @@ void AMythArenaBuilder::SpawnEnemies()
 		AddSpawn(EMythEnemyRole::Chaser, FVector(3900.f, 800.f, 110.f), 180.f);
 		AddSpawn(EMythEnemyRole::Shooter, FVector(3900.f, -800.f, 120.f), 180.f);
 		AddSpawn(EMythEnemyRole::Chaser, FVector(1600.f, 900.f, 110.f), 0.f);
+		AddSpawn(EMythEnemyRole::Shieldbearer, FVector(2600.f, 0.f, 110.f), 0.f);
+		AddSpawn(EMythEnemyRole::Flyer, FVector(3200.f, 900.f, 450.f), 180.f);
 		Ambush->FinishSpawning(FTransform::Identity);
+	}
+
+	// Boss: once the ambush is beaten, a portal in the temple opens onto the Cedar Gates,
+	// a walled arena far south of the sanctuary where Ushumgal waits.
+	AMythBossArena* BossArena = GetWorld()->SpawnActorDeferred<AMythBossArena>(AMythBossArena::StaticClass(), FTransform(FVector(0.f, -12000.f, 0.f)), nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (BossArena)
+	{
+		BossArena->ActivationEvent = AMythGameMode::EventAltarActivated;
+		BossArena->bRequireAreaCleared = true;
+		BossArena->EntryPortalLocation = FVector(3950.f, -950.f, 0.f); // temple, between the south columns and the wall
+		BossArena->EntryPortalYaw = 90.f;
+		BossArena->ReturnLocation = FVector(3300.f, -500.f, 120.f);
+		BossArena->FinishSpawning(FTransform(FVector(0.f, -12000.f, 0.f)));
 	}
 }
 

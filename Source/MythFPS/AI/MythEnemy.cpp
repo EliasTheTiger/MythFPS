@@ -128,6 +128,7 @@ void AMythEnemy::ApplyRoleDefaults()
 	FLinearColor BodyColor = MythPalette::Flesh;
 	switch (EnemyRole)
 	{
+	default: // other archetypes are subclasses with their own ApplyRoleDefaults
 	case EMythEnemyRole::Chaser:
 		GetCapsuleComponent()->SetCapsuleSize(38.f, 88.f);
 		Health->MaxHealth = 70.f;
@@ -186,6 +187,11 @@ void AMythEnemy::ApplyRoleDefaults()
 		break;
 	}
 
+	FinishRoleDefaults(BodyColor);
+}
+
+void AMythEnemy::FinishRoleDefaults(const FLinearColor& BodyColor)
+{
 	GetCharacterMovement()->MaxWalkSpeed = MoveSpeed;
 	if (!GetWorld() || !GetWorld()->IsGameWorld())
 	{
@@ -194,6 +200,20 @@ void AMythEnemy::ApplyRoleDefaults()
 	MythVisuals::Tint(BodyMesh, BodyColor);
 	HeadMaterial = MythVisuals::Tint(HeadMesh, HeadColor);
 	MythVisuals::Tint(WeakPoint, MythPalette::Ichor * 5.f);
+}
+
+void AMythEnemy::ApplySkin(EMythSurface Skin, const FLinearColor& SkinColor, const FLinearColor& InRimColor)
+{
+	RimColor = InRimColor;
+	if (bSkeletal && MythVisuals::HasCreatureMaster())
+	{
+		SkinMaterial = MythVisuals::Paint(GetMesh(), Skin, SkinColor);
+		if (SkinMaterial)
+		{
+			SkinMaterial->SetVectorParameterValue(TEXT("RimColor"), RimColor);
+			SkinMaterial->SetScalarParameterValue(TEXT("Dissolve"), 0.f);
+		}
+	}
 }
 
 FText AMythEnemy::GetDisplayName() const
@@ -242,7 +262,7 @@ void AMythEnemy::BeginAttack(AActor* Target)
 	{
 		const UMythAssetSettings& Assets = UMythAssetSettings::Get();
 		UAnimSequence* Anim = nullptr;
-		if (EnemyRole == EMythEnemyRole::Shooter)
+		if (MythRoles::IsRanged(EnemyRole))
 		{
 			Anim = Assets.RangedAttackAnim.LoadSynchronous();
 		}
@@ -448,6 +468,9 @@ void AMythEnemy::HandleDeath(UMythHealthComponent* HealthComponent, AController*
 		}
 	}
 
+	OnDied(Killer);
+	OnEnemyDied.Broadcast(this);
+
 	if (bExplodesOnDeath)
 	{
 		// Ichor mutants burst shortly after death: don't stand next to them.
@@ -649,6 +672,7 @@ void AMythEnemy::BuildRoleLook()
 
 	switch (EnemyRole)
 	{
+	default: // other archetypes are subclasses with their own BuildRoleLook
 	case EMythEnemyRole::Chaser:
 	{
 		// "Изъеденный рабочий": a Guild digger rotting from ichor. Rusted face guard,
