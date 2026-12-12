@@ -38,6 +38,16 @@ void UMythSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	Load();
 	ApplyGlobal();
+	// A render scale near zero (left over from an early build) makes the whole picture blurry:
+	// restore native resolution once.
+	if (UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+	{
+		if (User->GetResolutionScaleNormalized() < 0.5f)
+		{
+			User->SetResolutionScaleNormalized(1.f);
+			User->ApplySettings(false);
+		}
+	}
 	BeginGraphicsEdit();
 }
 
