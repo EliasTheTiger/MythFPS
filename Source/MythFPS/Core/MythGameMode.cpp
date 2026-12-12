@@ -7,6 +7,8 @@
 #include "Player/MythPlayerController.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "World/MythArenaBuilder.h"
+#include "World/Exploration/MythRegionBuilder.h"
+#include "World/Exploration/MythExplorationSubsystem.h"
 #include "GameFramework/PlayerStart.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
@@ -53,6 +55,20 @@ void AMythGameMode::StartPlay()
 		Builder->Build();
 		Builder->PlacePlayers();
 	}
+
+	// The rest of the Woven Lands: regions linked by Gates of the Weave.
+	if (AMythRegionBuilder* Regions = World->SpawnActor<AMythRegionBuilder>(AMythRegionBuilder::StaticClass(), FTransform::Identity, Params))
+	{
+		Regions->BuildRegions();
+	}
+	// After a death (the level restarts) continue from the region the heroine was exploring.
+	if (UMythExplorationSubsystem* Exploration = UMythExplorationSubsystem::Get(this))
+	{
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			Exploration->ApplyCheckpoint(It->Get());
+		}
+	}
 }
 
 void AMythGameMode::RestartPlayer(AController* NewPlayer)
@@ -61,6 +77,10 @@ void AMythGameMode::RestartPlayer(AController* NewPlayer)
 	if (Arena.IsValid())
 	{
 		Arena->PlacePlayers();
+		if (UMythExplorationSubsystem* Exploration = UMythExplorationSubsystem::Get(this))
+		{
+			Exploration->ApplyCheckpoint(NewPlayer);
+		}
 	}
 }
 
@@ -139,7 +159,7 @@ FText AMythGameMode::GetObjectiveText() const
 	{
 		return LOCTEXT("ObjSecret", "Найдите тайник за бронзовой печатью (расплавьте её Кузнечным жаром, Q)");
 	}
-	return LOCTEXT("ObjDone", "Срез пройден. Исследуйте руины, прокачайтесь (Tab) или начните заново");
+	return LOCTEXT("ObjDone", "Святилище пройдено. Врата Сплетения у входа ведут дальше: Некрополь Ирсу и Велесово урочище");
 }
 
 #undef LOCTEXT_NAMESPACE
