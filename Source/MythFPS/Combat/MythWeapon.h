@@ -135,6 +135,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	FLinearColor DetailColor = FLinearColor(0.1f, 0.9f, 0.8f);
 
+	/** Base name of the generated weapon model (<ArtName>_metal/_wood/_glow); empty = primitives. */
+	FString ArtName;
+
+	/** True once the generated model replaced the primitive body. */
+	bool bHasArtModel = false;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	float AltFireCooldown = 0.8f;
 

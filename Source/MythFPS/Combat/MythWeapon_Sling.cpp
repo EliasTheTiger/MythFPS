@@ -29,6 +29,7 @@ AMythWeapon_Sling::AMythWeapon_Sling()
 	AltFireCooldown = 0.7f;
 	TracerColor = FLinearColor(1.f, 0.75f, 0.45f);
 	BodyColor = MythPalette::Bronze;
+	ArtName = TEXT("weapon_sling");
 	DetailColor = MythPalette::Ichor;
 
 	// Bronze box receiver with a glowing ichor drum.

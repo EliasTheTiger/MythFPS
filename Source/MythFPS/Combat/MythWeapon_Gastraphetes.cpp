@@ -29,6 +29,7 @@ AMythWeapon_Gastraphetes::AMythWeapon_Gastraphetes()
 	AltFireCooldown = 2.5f;
 	TracerColor = FLinearColor(1.f, 0.85f, 0.6f);
 	BodyColor = MythPalette::Wood;
+	ArtName = TEXT("weapon_gastraphetes");
 	DetailColor = MythPalette::Bronze;
 
 	// Long wooden stock with a bronze bow across it.

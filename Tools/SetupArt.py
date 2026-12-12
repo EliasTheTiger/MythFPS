@@ -226,7 +226,12 @@ def make_textured_master():
     macro = g.scalar("MacroVariation", 0.25)
 
     wp = g.node(unreal.MaterialExpressionWorldPosition, -2200)
-    p = g.div(wp, tile)
+    # Moving things (creature armor, weapons, debris) project in local space so the texture sticks.
+    local_space = g.scalar("LocalSpace", 0.0)
+    pre_skinned = g.node(unreal.MaterialExpressionPreSkinnedPosition, -2600)
+    local_pos = g.node(unreal.MaterialExpressionVertexInterpolator, -2400)
+    g.link(pre_skinned, local_pos, "VS")
+    p = g.div(g.lerp(wp, local_pos, local_space), tile)
     uv_x = g.append(g.mask(p, g=True), g.mask(p, b=True))   # YZ plane (faces looking along X)
     uv_y = g.append(g.mask(p, r=True), g.mask(p, b=True))   # XZ plane
     uv_z = g.append(g.mask(p, r=True), g.mask(p, g=True))   # XY plane

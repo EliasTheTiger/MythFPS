@@ -83,6 +83,8 @@ protected:
 	void BuildRoleLook();
 	/** Attaches a component to a bone, keeping a placement given relative to the bone in character axes. */
 	void AttachToBone(USceneComponent* Component, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& Scale);
+	/** Generated creature part (Art/Generated) at real size; returns nullptr if not installed. */
+	UStaticMeshComponent* AddArtPart(const TCHAR* ArtName, FName Bone, const FVector& Offset, const FRotator& Rotation, float Scale, EMythSurface Surface, const FLinearColor& Color);
 	UStaticMeshComponent* AddDecoration(UStaticMesh* InMesh, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& SizeCm, EMythSurface Surface, const FLinearColor& Color);
 	void PlayBodyAnim(UAnimSequence* Sequence, float DesiredDuration);
 	void UpdateDeathDissolve();

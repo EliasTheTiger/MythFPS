@@ -622,6 +622,17 @@ UStaticMeshComponent* AMythEnemy::AddDecoration(UStaticMesh* InMesh, FName Bone,
 	return Piece;
 }
 
+UStaticMeshComponent* AMythEnemy::AddArtPart(const TCHAR* ArtName, FName Bone, const FVector& Offset, const FRotator& Rotation, float Scale, EMythSurface Surface, const FLinearColor& Color)
+{
+	UStaticMesh* Mesh = MythVisuals::ArtMesh(ArtName);
+	if (!Mesh)
+	{
+		return nullptr;
+	}
+	// AddDecoration expects a size relative to a 100 cm primitive: pass the scale through it.
+	return AddDecoration(Mesh, Bone, Offset, Rotation, FVector(Scale * 100.f), Surface, Color);
+}
+
 void AMythEnemy::BuildRoleLook()
 {
 	UStaticMesh* Cube = MythVisuals::Cube();
@@ -646,12 +657,23 @@ void AMythEnemy::BuildRoleLook()
 		AttachToBone(BodyMesh, TEXT("spine_02"), FVector(0.f, 0.f, -12.f), FRotator::ZeroRotator, FVector(0.5f, 0.5f, 1.2f));
 		AttachToBone(HeadMesh, TEXT("head"), FVector(2.f, 0.f, 6.f), FRotator::ZeroRotator, FVector(0.3f));
 		AttachToBone(WeakPoint, TEXT("spine_03"), FVector(16.f, 0.f, 0.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.8f);
-		AddDecoration(Cylinder, TEXT("head"), FVector(11.f, 0.f, 6.f), FRotator(90.f, 0.f, 0.f), FVector(24.f, 24.f, 6.f), EMythSurface::Bronze, MythPalette::Rust);
+		if (!AddArtPart(TEXT("mask_worker"), TEXT("head"), FVector(6.f, 0.f, 6.f), FRotator::ZeroRotator, 1.f, EMythSurface::Bronze, MythPalette::Rust))
+		{
+			AddDecoration(Cylinder, TEXT("head"), FVector(11.f, 0.f, 6.f), FRotator(90.f, 0.f, 0.f), FVector(24.f, 24.f, 6.f), EMythSurface::Bronze, MythPalette::Rust);
+		}
 		AddDecoration(Cube, TEXT("head"), FVector(14.5f, 0.f, 9.f), FRotator::ZeroRotator, FVector(2.f, 15.f, 2.5f), EMythSurface::Glow, IchorGlow);
-		AddDecoration(Cone, TEXT("spine_04"), FVector(-14.f, 7.f, 8.f), FRotator(-40.f, 0.f, 20.f), FVector(10.f, 10.f, 34.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
-		AddDecoration(Cone, TEXT("spine_04"), FVector(-15.f, -6.f, 2.f), FRotator(-55.f, 0.f, -15.f), FVector(8.f, 8.f, 26.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
-		AddDecoration(Cone, TEXT("spine_02"), FVector(-15.f, 3.f, -2.f), FRotator(-65.f, 0.f, 5.f), FVector(7.f, 7.f, 18.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
-		AddDecoration(Cone, TEXT("clavicle_l"), FVector(0.f, 0.f, 10.f), FRotator(0.f, 0.f, -25.f), FVector(8.f, 8.f, 24.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+		if (AddArtPart(TEXT("crystal_cluster"), TEXT("spine_04"), FVector(-14.f, 0.f, 4.f), FRotator(55.f, 0.f, 0.f), 1.1f, EMythSurface::Glow, MythPalette::Ichor * 2.5f))
+		{
+			AddArtPart(TEXT("crystal_cluster"), TEXT("clavicle_l"), FVector(0.f, -2.f, 8.f), FRotator(0.f, 40.f, -30.f), 0.6f, EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+			AddArtPart(TEXT("crystal_cluster"), TEXT("spine_02"), FVector(-14.f, 4.f, -2.f), FRotator(70.f, 110.f, 0.f), 0.5f, EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+		}
+		else
+		{
+			AddDecoration(Cone, TEXT("spine_04"), FVector(-14.f, 7.f, 8.f), FRotator(40.f, 0.f, 20.f), FVector(10.f, 10.f, 34.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+			AddDecoration(Cone, TEXT("spine_04"), FVector(-15.f, -6.f, 2.f), FRotator(55.f, 0.f, -15.f), FVector(8.f, 8.f, 26.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+			AddDecoration(Cone, TEXT("spine_02"), FVector(-15.f, 3.f, -2.f), FRotator(65.f, 0.f, 5.f), FVector(7.f, 7.f, 18.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+			AddDecoration(Cone, TEXT("clavicle_l"), FVector(0.f, 0.f, 10.f), FRotator(0.f, 0.f, -25.f), FVector(8.f, 8.f, 24.f), EMythSurface::Glow, MythPalette::Ichor * 2.5f);
+		}
 		AddDecoration(Sphere, TEXT("upperarm_r"), FVector(0.f, 4.f, 4.f), FRotator::ZeroRotator, FVector(15.f, 13.f, 13.f), EMythSurface::Flesh, MythPalette::Rust);
 		AddDecoration(Cube, TEXT("spine_01"), FVector(0.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(30.f, 38.f, 9.f), EMythSurface::Wood, MythPalette::Wood); // tool belt
 		break;
@@ -663,16 +685,37 @@ void AMythEnemy::BuildRoleLook()
 		Skin = EMythSurface::Automaton; SkinColor = MythPalette::Bronze; RimColor = MythPalette::Ember * 0.4f;
 		AttachToBone(BodyMesh, TEXT("spine_02"), FVector(0.f, 0.f, -10.f), FRotator::ZeroRotator, FVector(0.5f, 0.55f, 1.3f));
 		AttachToBone(HeadMesh, TEXT("head"), FVector(0.f, 0.f, 8.f), FRotator::ZeroRotator, FVector(0.32f, 0.32f, 0.36f));
-		AttachToBone(WeakPoint, TEXT("head"), FVector(15.f, 0.f, 8.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.75f);
-		AddDecoration(Cylinder, TEXT("head"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(28.f, 28.f, 32.f), EMythSurface::Bronze, MythPalette::Bronze);
-		AddDecoration(Cone, TEXT("head"), FVector(0.f, 0.f, 30.f), FRotator::ZeroRotator, FVector(29.f, 29.f, 12.f), EMythSurface::Bronze, MythPalette::Bronze * 0.8f);
-		AddDecoration(Cube, TEXT("head"), FVector(0.f, 0.f, 37.f), FRotator::ZeroRotator, FVector(4.f, 30.f, 10.f), EMythSurface::Bronze, MythPalette::Rust); // crest
-		AddDecoration(Sphere, TEXT("clavicle_l"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(26.f, 24.f, 16.f), EMythSurface::Bronze, MythPalette::Bronze);
-		AddDecoration(Sphere, TEXT("clavicle_r"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(26.f, 24.f, 16.f), EMythSurface::Bronze, MythPalette::Bronze);
-		AddDecoration(Cylinder, TEXT("spine_04"), FVector(-22.f, 0.f, -2.f), FRotator::ZeroRotator, FVector(22.f, 22.f, 42.f), EMythSurface::Bronze, MythPalette::Bronze * 0.7f);
-		AddDecoration(Cylinder, TEXT("spine_04"), FVector(-22.f, 0.f, -2.f), FRotator::ZeroRotator, FVector(23.f, 23.f, 5.f), EMythSurface::Glow, IchorGlow);
-		AddDecoration(Cube, TEXT("lowerarm_r"), FVector(6.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(42.f, 7.f, 7.f), EMythSurface::Wood, MythPalette::Wood);
-		AddDecoration(Cube, TEXT("lowerarm_r"), FVector(18.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(5.f, 34.f, 4.f), EMythSurface::Bronze, MythPalette::Bronze);
+		if (AddArtPart(TEXT("helm_sentinel"), TEXT("head"), FVector(0.f, 0.f, -6.f), FRotator::ZeroRotator, 1.f, EMythSurface::Bronze, MythPalette::Bronze))
+		{
+			// The lens sits in the helm's socket.
+			AttachToBone(WeakPoint, TEXT("head"), FVector(15.f, 0.f, 2.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.6f);
+		}
+		else
+		{
+			AttachToBone(WeakPoint, TEXT("head"), FVector(15.f, 0.f, 8.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.75f);
+			AddDecoration(Cylinder, TEXT("head"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(28.f, 28.f, 32.f), EMythSurface::Bronze, MythPalette::Bronze);
+			AddDecoration(Cone, TEXT("head"), FVector(0.f, 0.f, 30.f), FRotator::ZeroRotator, FVector(29.f, 29.f, 12.f), EMythSurface::Bronze, MythPalette::Bronze * 0.8f);
+			AddDecoration(Cube, TEXT("head"), FVector(0.f, 0.f, 37.f), FRotator::ZeroRotator, FVector(4.f, 30.f, 10.f), EMythSurface::Bronze, MythPalette::Rust); // crest
+		}
+		if (!AddArtPart(TEXT("pauldron"), TEXT("clavicle_r"), FVector(0.f, 4.f, 4.f), FRotator::ZeroRotator, 1.f, EMythSurface::Bronze, MythPalette::Bronze))
+		{
+			AddDecoration(Sphere, TEXT("clavicle_r"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(26.f, 24.f, 16.f), EMythSurface::Bronze, MythPalette::Bronze);
+			AddDecoration(Sphere, TEXT("clavicle_l"), FVector(0.f, 0.f, 9.f), FRotator::ZeroRotator, FVector(26.f, 24.f, 16.f), EMythSurface::Bronze, MythPalette::Bronze);
+		}
+		else
+		{
+			AddArtPart(TEXT("pauldron"), TEXT("clavicle_l"), FVector(0.f, -4.f, 4.f), FRotator(0.f, 180.f, 0.f), 1.f, EMythSurface::Bronze, MythPalette::Bronze);
+		}
+		if (!AddArtPart(TEXT("boiler_tank"), TEXT("spine_04"), FVector(-24.f, 0.f, -2.f), FRotator::ZeroRotator, 1.f, EMythSurface::Bronze, MythPalette::Bronze * 0.8f))
+		{
+			AddDecoration(Cylinder, TEXT("spine_04"), FVector(-22.f, 0.f, -2.f), FRotator::ZeroRotator, FVector(22.f, 22.f, 42.f), EMythSurface::Bronze, MythPalette::Bronze * 0.7f);
+		}
+		AddDecoration(Cylinder, TEXT("spine_04"), FVector(-24.f, 0.f, -2.f), FRotator::ZeroRotator, FVector(23.f, 23.f, 4.f), EMythSurface::Glow, IchorGlow);
+		if (!AddArtPart(TEXT("arm_crossbow"), TEXT("lowerarm_r"), FVector(4.f, 0.f, 0.f), FRotator::ZeroRotator, 1.f, EMythSurface::Bronze, MythPalette::Bronze))
+		{
+			AddDecoration(Cube, TEXT("lowerarm_r"), FVector(6.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(42.f, 7.f, 7.f), EMythSurface::Wood, MythPalette::Wood);
+			AddDecoration(Cube, TEXT("lowerarm_r"), FVector(18.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(5.f, 34.f, 4.f), EMythSurface::Bronze, MythPalette::Bronze);
+		}
 		AddDecoration(Cube, TEXT("spine_03"), FVector(10.f, 0.f, 0.f), FRotator::ZeroRotator, FVector(10.f, 34.f, 38.f), EMythSurface::Bronze, MythPalette::Bronze * 0.9f); // breastplate
 		break;
 	}
@@ -684,19 +727,48 @@ void AMythEnemy::BuildRoleLook()
 		AttachToBone(BodyMesh, TEXT("spine_02"), FVector(0.f, 0.f, -14.f), FRotator::ZeroRotator, FVector(0.75f, 0.9f, 1.6f));
 		AttachToBone(HeadMesh, TEXT("head"), FVector(2.f, 0.f, 8.f), FRotator::ZeroRotator, FVector(0.38f));
 		AttachToBone(WeakPoint, TEXT("spine_03"), FVector(-24.f, 0.f, 0.f), FRotator::ZeroRotator, KeepScale(WeakPoint) * 0.8f);
-		AddDecoration(Sphere, TEXT("head"), FVector(5.f, 0.f, 4.f), FRotator::ZeroRotator, FVector(25.f, 23.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
-		AddDecoration(Cone, TEXT("head"), FVector(0.f, 10.f, 16.f), FRotator(0.f, 0.f, 38.f), FVector(10.f, 10.f, 38.f), EMythSurface::Chthonian, MythPalette::Basalt);
-		AddDecoration(Cone, TEXT("head"), FVector(0.f, -10.f, 16.f), FRotator(0.f, 0.f, -38.f), FVector(10.f, 10.f, 38.f), EMythSurface::Chthonian, MythPalette::Basalt);
-		AddDecoration(Cone, TEXT("head"), FVector(-5.f, 0.f, 20.f), FRotator(-25.f, 0.f, 0.f), FVector(8.f, 8.f, 30.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		if (!AddArtPart(TEXT("chthonian_face"), TEXT("head"), FVector(0.f, 0.f, -4.f), FRotator::ZeroRotator, 1.f, EMythSurface::Basalt, MythPalette::Basalt))
+		{
+			AddDecoration(Sphere, TEXT("head"), FVector(5.f, 0.f, 4.f), FRotator::ZeroRotator, FVector(25.f, 23.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		}
+		if (AddArtPart(TEXT("horn_curved_R"), TEXT("head"), FVector(-2.f, 9.f, 16.f), FRotator::ZeroRotator, 1.15f, EMythSurface::Basalt, MythPalette::Basalt))
+		{
+			AddArtPart(TEXT("horn_curved_L"), TEXT("head"), FVector(-2.f, -9.f, 16.f), FRotator::ZeroRotator, 1.15f, EMythSurface::Basalt, MythPalette::Basalt);
+		}
+		else
+		{
+			AddDecoration(Cone, TEXT("head"), FVector(0.f, 10.f, 16.f), FRotator(0.f, 0.f, 38.f), FVector(10.f, 10.f, 38.f), EMythSurface::Chthonian, MythPalette::Basalt);
+			AddDecoration(Cone, TEXT("head"), FVector(0.f, -10.f, 16.f), FRotator(0.f, 0.f, -38.f), FVector(10.f, 10.f, 38.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		}
+		AddDecoration(Cone, TEXT("head"), FVector(-5.f, 0.f, 20.f), FRotator(25.f, 0.f, 0.f), FVector(8.f, 8.f, 30.f), EMythSurface::Chthonian, MythPalette::Basalt);
 		AddDecoration(Cone, TEXT("head"), FVector(-4.f, 14.f, 6.f), FRotator(0.f, 0.f, 75.f), FVector(7.f, 7.f, 24.f), EMythSurface::Chthonian, MythPalette::Basalt);
 		AddDecoration(Cone, TEXT("head"), FVector(-4.f, -14.f, 6.f), FRotator(0.f, 0.f, -75.f), FVector(7.f, 7.f, 24.f), EMythSurface::Chthonian, MythPalette::Basalt);
+		const bool bArtSpines = AddArtPart(TEXT("spine_plate"), TEXT("spine_03"), FVector(-16.f, 0.f, 0.f), FRotator::ZeroRotator, 1.1f, EMythSurface::Basalt, MythPalette::Basalt) != nullptr;
+		if (bArtSpines)
+		{
+			AddArtPart(TEXT("spine_plate"), TEXT("spine_05"), FVector(-15.f, 0.f, 2.f), FRotator(-10.f, 0.f, 0.f), 1.f, EMythSurface::Basalt, MythPalette::Basalt);
+			AddArtPart(TEXT("spine_plate"), TEXT("spine_01"), FVector(-15.f, 0.f, 0.f), FRotator(10.f, 0.f, 0.f), 0.9f, EMythSurface::Basalt, MythPalette::Basalt);
+		}
 		for (const TCHAR* SpineBone : { TEXT("spine_02"), TEXT("spine_03"), TEXT("spine_04"), TEXT("spine_05") })
 		{
-			AddDecoration(Cone, SpineBone, FVector(-17.f, 9.f, 2.f), FRotator(-60.f, 0.f, 15.f), FVector(12.f, 12.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
-			AddDecoration(Cone, SpineBone, FVector(-17.f, -9.f, 2.f), FRotator(-60.f, 0.f, -15.f), FVector(12.f, 12.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
+			if (bArtSpines)
+			{
+				break;
+			}
+			AddDecoration(Cone, SpineBone, FVector(-17.f, 9.f, 2.f), FRotator(60.f, 0.f, 15.f), FVector(12.f, 12.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
+			AddDecoration(Cone, SpineBone, FVector(-17.f, -9.f, 2.f), FRotator(60.f, 0.f, -15.f), FVector(12.f, 12.f, 28.f), EMythSurface::Chthonian, MythPalette::Basalt);
 		}
-		AddDecoration(Sphere, TEXT("clavicle_l"), FVector(0.f, 0.f, 10.f), FRotator(0.f, 20.f, 0.f), FVector(36.f, 32.f, 26.f), EMythSurface::Basalt, MythPalette::Basalt);
-		AddDecoration(Sphere, TEXT("clavicle_r"), FVector(0.f, 0.f, 10.f), FRotator(0.f, -20.f, 0.f), FVector(36.f, 32.f, 26.f), EMythSurface::Basalt, MythPalette::Basalt);
+		if (AddArtPart(TEXT("basalt_shoulder"), TEXT("clavicle_l"), FVector(0.f, -2.f, 4.f), FRotator(0.f, 20.f, 0.f), 1.f, EMythSurface::Basalt, MythPalette::Basalt))
+		{
+			AddArtPart(TEXT("basalt_shoulder"), TEXT("clavicle_r"), FVector(0.f, 2.f, 4.f), FRotator(0.f, 160.f, 0.f), 1.f, EMythSurface::Basalt, MythPalette::Basalt);
+			AddArtPart(TEXT("horn_spike"), TEXT("clavicle_l"), FVector(0.f, -6.f, 18.f), FRotator(0.f, 0.f, -20.f), 1.f, EMythSurface::Basalt, MythPalette::Basalt);
+			AddArtPart(TEXT("horn_spike"), TEXT("clavicle_r"), FVector(0.f, 6.f, 18.f), FRotator(0.f, 0.f, 20.f), 1.f, EMythSurface::Basalt, MythPalette::Basalt);
+		}
+		else
+		{
+			AddDecoration(Sphere, TEXT("clavicle_l"), FVector(0.f, 0.f, 10.f), FRotator(0.f, 20.f, 0.f), FVector(36.f, 32.f, 26.f), EMythSurface::Basalt, MythPalette::Basalt);
+			AddDecoration(Sphere, TEXT("clavicle_r"), FVector(0.f, 0.f, 10.f), FRotator(0.f, -20.f, 0.f), FVector(36.f, 32.f, 26.f), EMythSurface::Basalt, MythPalette::Basalt);
+		}
 		AddDecoration(Cylinder, TEXT("lowerarm_l"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(20.f, 20.f, 30.f), EMythSurface::Basalt, MythPalette::Basalt);
 		AddDecoration(Cylinder, TEXT("lowerarm_r"), FVector::ZeroVector, FRotator::ZeroRotator, FVector(20.f, 20.f, 30.f), EMythSurface::Basalt, MythPalette::Basalt);
 		break;

@@ -53,6 +53,39 @@ void AMythWeapon::BeginPlay()
 	DetailMesh->SetStaticMesh(MythVisuals::Cylinder());
 	MythVisuals::Tint(BodyMesh, BodyColor);
 	MythVisuals::Tint(DetailMesh, DetailColor * 2.f);
+
+	// Generated model (split by material) replaces the primitive body when installed.
+	if (!ArtName.IsEmpty())
+	{
+		struct FPart { const TCHAR* Suffix; EMythSurface Surface; FLinearColor Color; };
+		const FPart Parts[] = {
+			{ TEXT("_metal"), EMythSurface::Bronze, MythPalette::Bronze },
+			{ TEXT("_wood"), EMythSurface::Wood, MythPalette::Wood },
+			{ TEXT("_glow"), EMythSurface::Glow, DetailColor * 3.f },
+			{ TEXT(""), EMythSurface::Bronze, BodyColor },
+		};
+		for (const FPart& Part : Parts)
+		{
+			const FString Name = ArtName + Part.Suffix;
+			if (UStaticMesh* Mesh = MythVisuals::ArtMesh(*Name))
+			{
+				UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
+				Piece->SetStaticMesh(Mesh);
+				Piece->SetupAttachment(KickRoot);
+				Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Piece->SetCastShadow(false);
+				Piece->RegisterComponent();
+				AddInstanceComponent(Piece);
+				MythVisuals::Paint(Piece, Part.Surface, Part.Color);
+				bHasArtModel = true;
+			}
+		}
+		if (bHasArtModel)
+		{
+			BodyMesh->SetVisibility(false);
+			DetailMesh->SetVisibility(false);
+		}
+	}
 	MuzzleFlash->SetLightColor(TracerColor);
 
 	const FMythWeaponStats Stats = GetStats();

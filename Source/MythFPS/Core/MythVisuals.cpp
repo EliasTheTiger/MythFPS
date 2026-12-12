@@ -339,6 +339,10 @@ UMaterialInstanceDynamic* MythVisuals::Paint(UMeshComponent* Mesh, EMythSurface 
 		return nullptr;
 	}
 	UMaterialInstanceDynamic* MID = MakeSurface(Mesh, Surface, Color);
+	if (MID && Mesh->Mobility == EComponentMobility::Movable)
+	{
+		MID->SetScalarParameterValue(TEXT("LocalSpace"), 1.f); // textured masters only; ignored elsewhere
+	}
 	const int32 NumSlots = FMath::Max(1, Mesh->GetNumMaterials());
 	for (int32 Slot = 0; Slot < NumSlots; ++Slot)
 	{
