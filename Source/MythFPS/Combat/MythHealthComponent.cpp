@@ -123,7 +123,7 @@ void UMythHealthComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		{
 			const float Packet = BurnAccumulator;
 			BurnAccumulator = 0.f;
-			UGameplayStatics::ApplyDamage(GetOwner(), Packet, BurnInstigator.Get(), BurnCauser.Get(), UMythDamageType_Fire::StaticClass());
+			UGameplayStatics::ApplyDamage(GetOwner(), Packet, BurnInstigator.Get(), BurnCauser.Get(), UMythDamageType_Burn::StaticClass());
 		}
 		if (BurnTimeLeft <= 0.f)
 		{

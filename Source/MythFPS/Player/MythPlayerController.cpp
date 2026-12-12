@@ -7,8 +7,8 @@
 #include "GameFramework/Pawn.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
-#include "Core/MythAudio.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythPlayerController"
 
