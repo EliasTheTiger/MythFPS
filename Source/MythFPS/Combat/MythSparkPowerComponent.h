@@ -4,6 +4,18 @@
 #include "Components/ActorComponent.h"
 #include "MythSparkPowerComponent.generated.h"
 
+/** Bonuses from skills and relics (additive deltas, 0.1 = +10%). */
+struct FMythSparkBonus
+{
+	float MaxEnergyBonus = 0.f;
+	float EnergyRegenMultiplier = 0.f;
+	float DamageMultiplier = 0.f;
+	float CostMultiplier = 0.f;
+	float RangeMultiplier = 0.f;
+	float KnockbackMultiplier = 0.f;
+	float BurnMultiplier = 0.f;
+};
+
 /**
  * The Spark in the heroine's chest: an energy pool and the first power,
  * "Кузнечный жар" (Forge Heat) - a cone of fire that burns enemies and melts bronze.
@@ -35,8 +47,14 @@ public:
 	void SetForgeHeatLevel(int32 NewLevel) { ForgeHeatLevel = FMath::Clamp(NewLevel, 0, 5); }
 	int32 GetForgeHeatLevel() const { return ForgeHeatLevel; }
 
+	/** Progression bonuses on top of the Forge Heat level. */
+	void SetBonus(const FMythSparkBonus& NewBonus);
+	const FMythSparkBonus& GetBonus() const { return Bonus; }
+
 	float GetEnergy() const { return Energy; }
-	float GetEnergyFraction() const { return MaxEnergy > 0.f ? Energy / MaxEnergy : 0.f; }
+	/** MaxEnergy plus progression bonuses. */
+	float GetMaxEnergy() const { return FMath::Max(1.f, MaxEnergy + Bonus.MaxEnergyBonus); }
+	float GetEnergyFraction() const { return Energy / GetMaxEnergy(); }
 	float GetForgeHeatCost() const;
 	bool CanUseForgeHeat() const;
 
@@ -53,4 +71,5 @@ private:
 	float Energy = 100.f;
 	float LastUseTime = -1000.f;
 	int32 ForgeHeatLevel = 0;
+	FMythSparkBonus Bonus;
 };

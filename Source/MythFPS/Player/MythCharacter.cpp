@@ -14,6 +14,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Animation/AnimInstance.h"
 #include "Progression/MythProgressionSubsystem.h"
+#include "Core/MythSettingsSubsystem.h"
+#include "InputMappingContext.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -101,7 +103,15 @@ void AMythCharacter::BeginPlay()
 		Progression->OnProgressionChanged.AddDynamic(this, &AMythCharacter::ApplyProgression);
 	}
 	ApplyProgression();
+	RefillAllAmmo();  // magazines sized with the forge mods and skills
 	Health->Heal(Health->MaxHealth);
+	DashCharges = GetMaxDashCharges();
+
+	if (UMythSettingsSubsystem* Settings = UMythSettingsSubsystem::Get(this))
+	{
+		Settings->OnSettingsChanged.AddUObject(this, &AMythCharacter::ApplyUserSettings);
+	}
+	ApplyUserSettings();
 }
 
 void AMythCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -109,6 +119,10 @@ void AMythCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (UMythProgressionSubsystem* Progression = UMythProgressionSubsystem::Get(this))
 	{
 		Progression->OnProgressionChanged.RemoveDynamic(this, &AMythCharacter::ApplyProgression);
+	}
+	if (UMythSettingsSubsystem* Settings = UMythSettingsSubsystem::Get(this))
+	{
+		Settings->OnSettingsChanged.RemoveAll(this);
 	}
 	for (AMythWeapon* Weapon : Weapons)
 	{
@@ -152,23 +166,103 @@ void AMythCharacter::ApplyProgression()
 	{
 		return;
 	}
+	auto ToWeaponBonus = [](const FMythStatBlock& Stats)
+	{
+		FMythWeaponBonus Bonus;
+		Bonus.DamageMultiplier = Stats.WeaponDamageMultiplier;
+		Bonus.FireRateMultiplier = Stats.FireRateMultiplier;
+		Bonus.MagazineMultiplier = Stats.MagazineMultiplier;
+		Bonus.ReserveMultiplier = Stats.ReserveMultiplier;
+		Bonus.ReloadSpeedMultiplier = Stats.ReloadSpeedMultiplier;
+		Bonus.SpreadMultiplier = Stats.SpreadMultiplier;
+		Bonus.WeakPointBonus = Stats.WeakPointBonus;
+		Bonus.AltFireCooldownMultiplier = Stats.AltFireCooldownMultiplier;
+		Bonus.ExplosionDamageMultiplier = Stats.ExplosionDamageMultiplier;
+		return Bonus;
+	};
 	for (AMythWeapon* Weapon : Weapons)
 	{
 		if (Cast<AMythWeapon_Sling>(Weapon))
 		{
 			Weapon->SetUpgradeLevel(Progression->GetUpgradeLevel(EMythUpgrade::SlingForge));
+			Weapon->SetBonus(ToWeaponBonus(Progression->GetWeaponStats(EMythWeaponKind::Sling)));
 		}
 		else if (Cast<AMythWeapon_Gastraphetes>(Weapon))
 		{
 			Weapon->SetUpgradeLevel(Progression->GetUpgradeLevel(EMythUpgrade::CrossbowForge));
+			Weapon->SetBonus(ToWeaponBonus(Progression->GetWeaponStats(EMythWeaponKind::Gastraphetes)));
+		}
+		else if (Weapon)
+		{
+			Weapon->SetBonus(ToWeaponBonus(Progression->GetTotalStats()));
 		}
 	}
-	SparkPower->SetForgeHeatLevel(Progression->GetUpgradeLevel(EMythUpgrade::ForgeHeat));
 
-	const float NewMax = BaseMaxHealth + VitalityHealthPerLevel * Progression->GetUpgradeLevel(EMythUpgrade::Vitality);
+	const FMythStatBlock& Stats = Progression->GetTotalStats();
+	SparkPower->SetForgeHeatLevel(Progression->GetUpgradeLevel(EMythUpgrade::ForgeHeat));
+	FMythSparkBonus SparkBonus;
+	SparkBonus.MaxEnergyBonus = Stats.MaxEnergyBonus;
+	SparkBonus.EnergyRegenMultiplier = Stats.EnergyRegenMultiplier;
+	SparkBonus.DamageMultiplier = Stats.PowerDamageMultiplier;
+	SparkBonus.CostMultiplier = Stats.PowerCostMultiplier;
+	SparkBonus.RangeMultiplier = Stats.PowerRangeMultiplier;
+	SparkBonus.KnockbackMultiplier = Stats.PowerKnockbackMultiplier;
+	SparkBonus.BurnMultiplier = Stats.BurnDamageMultiplier;
+	SparkPower->SetBonus(SparkBonus);
+
+	const float NewMax = FMath::Max(10.f, BaseMaxHealth + VitalityHealthPerLevel * Progression->GetUpgradeLevel(EMythUpgrade::Vitality) + Stats.MaxHealthBonus);
 	if (!FMath::IsNearlyEqual(NewMax, Health->MaxHealth))
 	{
 		Health->SetMaxHealth(NewMax, true);
+	}
+	Health->DamageReduction = FMath::Clamp(Stats.DamageReduction, 0.f, 0.6f);
+	Health->RegenPerSecond = BaseRegenPerSecond * FMath::Max(0.f, 1.f + Stats.RegenRateMultiplier);
+	Health->RegenCapFraction = FMath::Clamp(BaseRegenCapFraction + Stats.RegenCapBonus, 0.f, 1.f);
+
+	MoveSpeedScale = FMath::Max(0.5f, 1.f + Stats.MoveSpeedMultiplier);
+	DashCooldownScale = FMath::Max(0.25f, 1.f + Stats.DashCooldownMultiplier);
+	const int32 OldMaxCharges = GetMaxDashCharges();
+	ExtraDashCharges = FMath::Clamp(Stats.ExtraDashCharges, 0, 3);
+	if (GetMaxDashCharges() > OldMaxCharges)
+	{
+		DashCharges += GetMaxDashCharges() - OldMaxCharges;
+	}
+	DashCharges = FMath::Min(DashCharges, GetMaxDashCharges());
+	HealOnKill = Stats.HealOnKill;
+	EnergyOnKill = Stats.EnergyOnKill;
+	EnergyOnWeakPoint = Stats.EnergyOnWeakPoint;
+}
+
+void AMythCharacter::ApplyUserSettings()
+{
+	const UMythSettingsSubsystem* SettingsSubsystem = UMythSettingsSubsystem::Get(this);
+	if (!SettingsSubsystem)
+	{
+		return;
+	}
+	const FMythUserSettings& Settings = SettingsSubsystem->GetSettings();
+	FirstPersonCamera->SetFieldOfView(Settings.FieldOfView);
+	MouseSensitivity = Settings.MouseSensitivity;
+	GamepadLookRate = 70.f * Settings.GamepadSensitivity;
+	bInvertLookY = Settings.bInvertY;
+	BobScale = Settings.bCameraBob ? 1.f : 0.f;
+
+	// Rebuild the key mapping with the player's bindings (the actions and their handlers stay).
+	if (InputConfig)
+	{
+		UInputMappingContext* OldContext = InputConfig->Context;
+		InputConfig->Context = InputConfig->BuildContext(&Settings.KeyOverrides);
+		if (APlayerController* PC = Cast<APlayerController>(GetController()))
+		{
+			if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+			{
+				if (OldContext)
+				{
+					Subsystem->RemoveMappingContext(OldContext);
+				}
+				Subsystem->AddMappingContext(InputConfig->Context, 0);
+			}
+		}
 	}
 }
 
@@ -207,7 +301,8 @@ UMythInputConfig* AMythCharacter::GetOrCreateInputConfig()
 {
 	if (!InputConfig)
 	{
-		InputConfig = UMythInputConfig::CreateDefault(this);
+		const UMythSettingsSubsystem* Settings = UMythSettingsSubsystem::Get(this);
+		InputConfig = UMythInputConfig::CreateDefault(this, Settings ? &Settings->GetSettings().KeyOverrides : nullptr);
 	}
 	return InputConfig;
 }
@@ -254,7 +349,6 @@ void AMythCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 	Input->BindAction(Config->Interact, ETriggerEvent::Started, this, &AMythCharacter::Input_Interact);
 	Input->BindAction(Config->Power, ETriggerEvent::Started, this, &AMythCharacter::Input_Power);
 	Input->BindAction(Config->NextWeapon, ETriggerEvent::Triggered, this, &AMythCharacter::Input_NextWeapon);
-	Input->BindAction(Config->ToggleUpgrades, ETriggerEvent::Started, this, &AMythCharacter::Input_ToggleUpgrades);
 	Input->BindAction(Config->Slot1, ETriggerEvent::Started, this, &AMythCharacter::Input_Slot1);
 	Input->BindAction(Config->Slot2, ETriggerEvent::Started, this, &AMythCharacter::Input_Slot2);
 	Input->BindAction(Config->Slot3, ETriggerEvent::Started, this, &AMythCharacter::Input_Slot3);
@@ -353,18 +447,55 @@ void AMythCharacter::EndSlide()
 	GetCharacterMovement()->BrakingDecelerationWalking = DefaultBrakingDeceleration;
 }
 
+int32 AMythCharacter::GetMaxDashCharges() const
+{
+	return 1 + ExtraDashCharges;
+}
+
+float AMythCharacter::GetEffectiveDashCooldown() const
+{
+	return FMath::Max(0.1f, DashCooldown * DashCooldownScale);
+}
+
+void AMythCharacter::UpdateDashCharges()
+{
+	const float Now = GetWorld()->GetTimeSeconds();
+	const float Cooldown = GetEffectiveDashCooldown();
+	while (DashCharges < GetMaxDashCharges() && Now - DashRechargeStartTime >= Cooldown)
+	{
+		DashCharges++;
+		DashRechargeStartTime += Cooldown;
+	}
+	if (DashCharges >= GetMaxDashCharges())
+	{
+		DashRechargeStartTime = Now;
+	}
+}
+
 float AMythCharacter::GetDashReadiness() const
 {
-	return FMath::Clamp((GetWorld()->GetTimeSeconds() - LastDashTime) / DashCooldown, 0.f, 1.f);
+	if (DashCharges >= GetMaxDashCharges())
+	{
+		return 1.f;
+	}
+	const float Partial = FMath::Clamp((GetWorld()->GetTimeSeconds() - DashRechargeStartTime) / GetEffectiveDashCooldown(), 0.f, 1.f);
+	return FMath::Clamp((DashCharges + Partial) / GetMaxDashCharges(), 0.f, 1.f);
 }
 
 void AMythCharacter::Input_Dash()
 {
 	const float Now = GetWorld()->GetTimeSeconds();
-	if (bIsDead || Now - LastDashTime < DashCooldown)
+	UpdateDashCharges();
+	// A short lockout keeps two charges from firing on one key bounce.
+	if (bIsDead || DashCharges <= 0 || Now - LastDashTime < 0.2f)
 	{
 		return;
 	}
+	if (DashCharges >= GetMaxDashCharges())
+	{
+		DashRechargeStartTime = Now;
+	}
+	DashCharges--;
 	LastDashTime = Now;
 
 	FVector Direction = GetActorForwardVector() * LastMoveInput.Y + GetActorRightVector() * LastMoveInput.X;
@@ -381,7 +512,7 @@ void AMythCharacter::Input_Dash()
 void AMythCharacter::Input_FireStarted()
 {
 	bFireHeld = true;
-	if (bIsDead || bUpgradeMenuOpen)
+	if (bIsDead)
 	{
 		return;
 	}
@@ -403,7 +534,7 @@ void AMythCharacter::Input_FireCompleted()
 
 void AMythCharacter::Input_AltFire()
 {
-	if (bIsDead || bUpgradeMenuOpen)
+	if (bIsDead)
 	{
 		return;
 	}
@@ -423,7 +554,7 @@ void AMythCharacter::Input_Reload()
 
 void AMythCharacter::Input_Interact()
 {
-	if (!bIsDead && !bUpgradeMenuOpen)
+	if (!bIsDead)
 	{
 		Interaction->TryInteract();
 	}
@@ -431,7 +562,7 @@ void AMythCharacter::Input_Interact()
 
 void AMythCharacter::Input_Power()
 {
-	if (!bIsDead && !bUpgradeMenuOpen)
+	if (!bIsDead)
 	{
 		SparkPower->TryForgeHeat();
 	}
@@ -449,37 +580,18 @@ void AMythCharacter::Input_NextWeapon(const FInputActionValue& Value)
 	EquipWeapon((CurrentWeaponIndex + Step + Weapons.Num()) % Weapons.Num());
 }
 
-void AMythCharacter::Input_ToggleUpgrades()
+void AMythCharacter::CancelHeldInputs()
 {
-	if (bIsDead)
-	{
-		return;
-	}
-	bUpgradeMenuOpen = !bUpgradeMenuOpen;
-	if (bUpgradeMenuOpen)
-	{
-		Input_FireCompleted();
-	}
+	bWantsSprint = false;
+	Input_FireCompleted();
 }
 
 void AMythCharacter::HandleSlot(int32 SlotIndex)
 {
-	if (bIsDead)
+	if (!bIsDead)
 	{
-		return;
+		EquipWeapon(SlotIndex);
 	}
-	if (bUpgradeMenuOpen)
-	{
-		if (UMythProgressionSubsystem* Progression = UMythProgressionSubsystem::Get(this))
-		{
-			if (SlotIndex >= 0 && SlotIndex < static_cast<int32>(EMythUpgrade::Count))
-			{
-				Progression->TryPurchase(static_cast<EMythUpgrade>(SlotIndex));
-			}
-		}
-		return;
-	}
-	EquipWeapon(SlotIndex);
 }
 
 // ---------------------------------------------------------------------------
@@ -491,6 +603,31 @@ void AMythCharacter::NotifyDamageDealt(bool bWeakPoint, bool bKilled)
 	LastHitMarkerTime = GetWorld()->GetTimeSeconds();
 	bLastHitWeak = bWeakPoint;
 	bLastHitKill = bKilled;
+
+	if (bIsDead)
+	{
+		return;
+	}
+	// Skill and relic perks that trigger on hits.
+	if (bWeakPoint && EnergyOnWeakPoint > 0.f)
+	{
+		SparkPower->AddEnergy(EnergyOnWeakPoint);
+	}
+	if (bKilled)
+	{
+		if (HealOnKill > 0.f)
+		{
+			Health->Heal(HealOnKill);
+		}
+		if (EnergyOnKill > 0.f)
+		{
+			SparkPower->AddEnergy(EnergyOnKill);
+		}
+		if (UMythProgressionSubsystem* Progression = UMythProgressionSubsystem::Get(this))
+		{
+			Progression->RegisterKill();
+		}
+	}
 }
 
 void AMythCharacter::AddRecoil(float PitchDegrees, float YawDegrees)
@@ -533,6 +670,10 @@ float AMythCharacter::TakeDamage(float DamageAmount, const FDamageEvent& DamageE
 	{
 		return 0.f;
 	}
+	if (const UMythSettingsSubsystem* Settings = UMythSettingsSubsystem::Get(this))
+	{
+		DamageAmount *= Settings->GetIncomingDamageScale();
+	}
 	const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 	if (Applied > 0.f && EventInstigator != GetController())
 	{
@@ -553,7 +694,6 @@ void AMythCharacter::HandleDeath(UMythHealthComponent* HealthComponent, AControl
 		return;
 	}
 	bIsDead = true;
-	bUpgradeMenuOpen = false;
 	Input_FireCompleted();
 	EndSlide();
 	GetCharacterMovement()->DisableMovement();
@@ -566,7 +706,7 @@ void AMythCharacter::HandleDeath(UMythHealthComponent* HealthComponent, AControl
 	}
 	if (UMythProgressionSubsystem* Progression = UMythProgressionSubsystem::Get(this))
 	{
-		Progression->SaveToDisk();
+		Progression->RegisterDeath();
 	}
 	GetWorldTimerManager().SetTimer(RestartTimer, this, &AMythCharacter::RestartAfterDeath, 4.f, false);
 }
@@ -583,7 +723,7 @@ void AMythCharacter::UpdateMovementSpeed()
 {
 	const bool bForward = LastMoveInput.Y > 0.3f;
 	const bool bCanSprint = bWantsSprint && bForward && !bIsCrouched && !bFireHeld;
-	GetCharacterMovement()->MaxWalkSpeed = bCanSprint ? SprintSpeed : WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = (bCanSprint ? SprintSpeed : WalkSpeed) * MoveSpeedScale;
 }
 
 void AMythCharacter::UpdateViewBob(float DeltaSeconds)
@@ -601,7 +741,7 @@ void AMythCharacter::UpdateViewBob(float DeltaSeconds)
 		BobPhase = FMath::FInterpTo(BobPhase, FMath::RoundToFloat(BobPhase / PI) * PI, DeltaSeconds, 6.f);
 	}
 
-	const float Amplitude = BobAmplitude * SpeedAlpha;
+	const float Amplitude = BobAmplitude * SpeedAlpha * BobScale;
 	const FVector Bob(0.f, FMath::Cos(BobPhase * 0.5f) * Amplitude * 0.6f, FMath::Sin(BobPhase) * Amplitude);
 	const float DeathDrop = bIsDead ? -BaseEyeHeight * 0.8f : 0.f;
 	const float EyeHeight = bIsCrouched ? CrouchedEyeHeight : BaseEyeHeight;
@@ -625,6 +765,7 @@ void AMythCharacter::Tick(float DeltaSeconds)
 	if (!bIsDead)
 	{
 		UpdateMovementSpeed();
+		UpdateDashCharges();
 	}
 	UpdateViewBob(DeltaSeconds);
 	UpdateHeroLook(DeltaSeconds);
