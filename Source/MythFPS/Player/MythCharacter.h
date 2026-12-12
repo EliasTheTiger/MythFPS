@@ -151,7 +151,7 @@ private:
 	void UpdateHeroLook(float DeltaSeconds);
 	/** Ksantha's leather-and-bronze gauntlets, modelled around the weapon grip. */
 	void BuildGauntlet(bool bRightHand);
-	UStaticMeshComponent* AddHandPart(USceneComponent* Parent, UStaticMesh* Mesh, const FVector& Center, const FVector& SizeCm, const FRotator& Rotation, int32 Look);
+	UStaticMeshComponent* AddHandPart(USceneComponent* Parent, UStaticMesh* InMesh, const FVector& Center, const FVector& SizeCm, const FRotator& Rotation, int32 Look);
 
 	UPROPERTY(Transient)
 	TObjectPtr<USkeletalMeshComponent> HandLeft;

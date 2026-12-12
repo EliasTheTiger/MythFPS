@@ -49,7 +49,7 @@ AMythCharacter::AMythCharacter()
 
 	WeaponAnchor = CreateDefaultSubobject<USceneComponent>(TEXT("WeaponAnchor"));
 	WeaponAnchor->SetupAttachment(FirstPersonCamera);
-	WeaponAnchor->SetRelativeLocation(FVector(32.f, 15.f, -16.f));
+	WeaponAnchor->SetRelativeLocation(FVector(44.f, 14.f, -12.f));  // high enough for both gauntlets to stay in frame
 
 	Health = CreateDefaultSubobject<UMythHealthComponent>(TEXT("Health"));
 	Health->MaxHealth = BaseMaxHealth;
@@ -722,10 +722,10 @@ void AMythCharacter::SetupHeroLook()
 	LastSparkEnergy = SparkPower->GetEnergy();
 }
 
-UStaticMeshComponent* AMythCharacter::AddHandPart(USceneComponent* Parent, UStaticMesh* Mesh, const FVector& Center, const FVector& SizeCm, const FRotator& Rotation, int32 Look)
+UStaticMeshComponent* AMythCharacter::AddHandPart(USceneComponent* Parent, UStaticMesh* InMesh, const FVector& Center, const FVector& SizeCm, const FRotator& Rotation, int32 Look)
 {
 	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
-	Part->SetStaticMesh(Mesh);
+	Part->SetStaticMesh(InMesh);
 	Part->SetupAttachment(Parent);
 	Part->SetRelativeTransform(FTransform(Rotation, Center, SizeCm / 100.f));
 	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -767,21 +767,21 @@ void AMythCharacter::BuildGauntlet(bool bRightHand)
 	FVector Forearm;
 	if (bRightHand)
 	{
-		// Right hand around the rear grip: palm on the right side, fingers wrapped under
-		// the weapon and up its left side, thumb resting on top.
-		const FVector G(-17.f, 0.f, 0.f);
-		AddHandPart(WeaponAnchor, Cube, G + FVector(0.f, 6.2f, -1.5f), FVector(9.5f, 3.4f, 9.f), FRotator::ZeroRotator, Leather);
-		AddHandPart(WeaponAnchor, Cube, G + FVector(0.5f, 7.6f, 1.f), FVector(8.f, 1.2f, 5.f), FRotator::ZeroRotator, Bronze); // back plate
+		// Right hand around the grip: palm on the left side (the face the camera sees), fingers wrapped under
+		// the weapon and up its right side, thumb resting on top.
+		const FVector G(-8.f, 0.f, 0.f);
+		AddHandPart(WeaponAnchor, Cube, G + FVector(0.f, -6.2f, -1.5f), FVector(9.5f, 3.4f, 9.f), FRotator::ZeroRotator, Leather);
+		AddHandPart(WeaponAnchor, Cube, G + FVector(0.5f, -7.6f, 1.f), FVector(8.f, 1.2f, 5.f), FRotator::ZeroRotator, Bronze); // back plate
 		for (int32 Finger = 0; Finger < 4; ++Finger)
 		{
 			const float X = -3.3f + Finger * 2.25f;
-			AddHandPart(WeaponAnchor, Cube, G + FVector(X, 1.2f, -7.f), FVector(2.1f, 10.f, 2.6f), FRotator::ZeroRotator, Leather);
-			AddHandPart(WeaponAnchor, Cube, G + FVector(X, -5.6f, -3.6f), FVector(2.1f, 2.4f, 5.2f), FRotator(0.f, 0.f, -8.f), Leather);
-			AddHandPart(WeaponAnchor, Sphere, G + FVector(X, 6.8f, -6.4f), FVector(2.6f, 2.6f, 2.6f), FRotator::ZeroRotator, Bronze); // knuckle studs
+			AddHandPart(WeaponAnchor, Cube, G + FVector(X, -1.2f, -7.f), FVector(2.1f, 10.f, 2.6f), FRotator::ZeroRotator, Leather);
+			AddHandPart(WeaponAnchor, Cube, G + FVector(X, 5.6f, -3.6f), FVector(2.1f, 2.4f, 5.2f), FRotator(0.f, 0.f, 8.f), Leather);
+			AddHandPart(WeaponAnchor, Sphere, G + FVector(X, -6.8f, -6.4f), FVector(2.6f, 2.6f, 2.6f), FRotator::ZeroRotator, Bronze); // knuckle studs
 		}
-		AddHandPart(WeaponAnchor, Cube, G + FVector(4.5f, -2.f, 6.2f), FVector(7.f, 2.4f, 2.4f), FRotator(0.f, -18.f, 0.f), Leather); // thumb
-		Wrist = G + FVector(-4.f, 6.f, -3.f);
-		Forearm = FVector(-1.f, 0.38f, -0.5f).GetSafeNormal();
+		AddHandPart(WeaponAnchor, Cube, G + FVector(4.5f, 2.f, 6.2f), FVector(7.f, 2.4f, 2.4f), FRotator(0.f, 18.f, 0.f), Leather); // thumb
+		Wrist = G + FVector(-4.f, -6.f, -3.f);
+		Forearm = FVector(-0.6f, 0.6f, -0.55f).GetSafeNormal();  // out to the lower-right corner
 	}
 	else
 	{
@@ -797,7 +797,7 @@ void AMythCharacter::BuildGauntlet(bool bRightHand)
 		}
 		AddHandPart(WeaponAnchor, Cube, G + FVector(2.f, -5.8f, -3.5f), FVector(7.f, 2.4f, 2.4f), FRotator(0.f, 12.f, 20.f), Leather);
 		Wrist = G + FVector(-3.f, -2.f, -9.5f);
-		Forearm = FVector(-1.f, -0.6f, -0.65f).GetSafeNormal();
+		Forearm = FVector(-1.f, -0.45f, -0.35f).GetSafeNormal();  // shallow, so the bracer shows bottom-left
 	}
 
 	// Forearm with the bronze bracer: three Spark rings light up as the Spark refills.
