@@ -11,6 +11,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythEnemy"
 
@@ -24,6 +25,7 @@ namespace
 AMythEnemy_NavkaWitch::AMythEnemy_NavkaWitch()
 {
 	EnemyRole = EMythEnemyRole::Summoner;
+	VoiceSet = TEXT("Navka");
 }
 
 FText AMythEnemy_NavkaWitch::GetDisplayName() const
@@ -178,6 +180,7 @@ void AMythEnemy_NavkaWitch::ThrowWisp(AActor* Target)
 	Params.Owner = this;
 	Params.Instigator = this;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	UMythAudioSubsystem::PlayAt(this, TEXT("WispCast"), Muzzle);
 	if (AMythProjectile* Wisp = GetWorld()->SpawnActor<AMythProjectile>(AMythProjectile::StaticClass(), FTransform(Direction.Rotation(), Muzzle), Params))
 	{
 		Wisp->Damage = AttackDamage;

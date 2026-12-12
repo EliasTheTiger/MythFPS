@@ -15,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythBoss"
 
@@ -31,6 +32,7 @@ AMythBoss_Ushumgal::AMythBoss_Ushumgal()
 	// Heavy: knockback barely moves it.
 	GetCharacterMovement()->Mass = 2000.f;
 	GetCharacterMovement()->MaxAcceleration = 3000.f;
+	VoiceSet = TEXT("Ushumgal");
 }
 
 FText AMythBoss_Ushumgal::GetDisplayName() const
@@ -338,6 +340,8 @@ void AMythBoss_Ushumgal::DoSlam(float DamageScale)
 	const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const FVector Feet = GetActorLocation() + GetActorForwardVector() * 120.f - FVector(0.f, 0.f, HalfHeight);
 	AMythBurst::Spawn(GetWorld(), Feet, TiaraGold, SlamRange, 0.35f, 50000.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("BossSlam"), Feet);
+	UMythAudioSubsystem::PlayAt(this, TEXT("Shockwave"), Feet, 0.8f);
 
 	if (ACharacter* Player = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 	{
@@ -368,6 +372,7 @@ void AMythBoss_Ushumgal::SecondShockwave()
 	const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, HalfHeight - 5.f);
 	const float WaveRange = ArenaRadius > 0.f ? ArenaRadius * 1.05f : 2200.f;
 	AMythShockwave::Spawn(GetWorld(), Feet, WaveRange, 1500.f, 20.f, this, SapFire);
+	UMythAudioSubsystem::PlayAt(this, TEXT("Shockwave"), Feet, 0.7f, 1.1f);
 }
 
 void AMythBoss_Ushumgal::DoVolley(AActor* Target)
@@ -414,6 +419,7 @@ void AMythBoss_Ushumgal::DoSummon()
 	// Phase 2: forest guardians claw out of the ground. Phase 3: harpies dive from the sky.
 	const EMythEnemyRole SpawnRole = Phase >= 3 ? EMythEnemyRole::Flyer : EMythEnemyRole::Chaser;
 	AMythBurst::Spawn(GetWorld(), GetActorLocation(), MythPalette::Ichor, 300.f, 0.5f, 40000.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("Summon"), GetActorLocation());
 	for (int32 Index = 0; Index < 2; ++Index)
 	{
 		const float Edge = ArenaRadius > 0.f ? ArenaRadius * 0.6f : 800.f;
@@ -525,6 +531,9 @@ void AMythBoss_Ushumgal::Tick(float DeltaSeconds)
 
 void AMythBoss_Ushumgal::OnPhaseTransitionBegin(int32 NewPhase)
 {
+	// The guardian's roar announces every new phase.
+	LastVoiceTime = -100.f;
+	PlayVoice(TEXT("Alert"));
 	bCharging = false;
 	CurrentMove = EUshumgalMove::None;
 	GetCharacterMovement()->MaxWalkSpeed = MoveSpeed;

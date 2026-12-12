@@ -5,6 +5,7 @@
 #include "Core/MythVisuals.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythSling"
 
@@ -33,6 +34,9 @@ AMythWeapon_Sling::AMythWeapon_Sling()
 	BodyColor = MythPalette::Bronze;
 	ArtName = TEXT("weapon_sling");
 	DetailColor = MythPalette::Ichor;
+	FireSound = TEXT("SlingFire");
+	AltFireSound = TEXT("SlingRicochet");
+	ReloadSound = TEXT("ReloadSling");
 
 	// Bronze box receiver with a glowing ichor drum.
 	BodyMesh->SetRelativeScale3D(FVector(0.55f, 0.09f, 0.11f));
@@ -76,20 +80,22 @@ void AMythWeapon_Sling::AltFire()
 		const bool bDamageable = HitActor && HitActor->FindComponentByClass<UMythHealthComponent>() != nullptr;
 		if (bDamageable)
 		{
-			MythCombat::DealPointDamage(this, GetWielderController(), Hit, Direction, Damage, Stats.WeakPointMultiplier, DamageType, Stats.ImpactImpulse * 2.f);
+			const FMythHitOutcome Outcome = MythCombat::DealPointDamage(this, GetWielderController(), Hit, Direction, Damage, Stats.WeakPointMultiplier, DamageType, Stats.ImpactImpulse * 2.f);
+			UMythAudioSubsystem::PlayImpact(this, Hit, Outcome.bWeakPoint);
 			AMythBurst::Spawn(GetWorld(), Hit.ImpactPoint, MythPalette::Ichor, 26.f, 0.15f, 6000.f);
 			break;
 		}
 
 		// Bounce off the surface and keep going, a little weaker.
 		AMythBurst::Spawn(GetWorld(), Hit.ImpactPoint, MythPalette::Ichor, 12.f, 0.1f, 3000.f);
+		UMythAudioSubsystem::PlayAt(this, TEXT("ImpactStone"), Hit.ImpactPoint, 0.8f, 1.15f);
 		Direction = FMath::GetReflectionVector(Direction, Hit.ImpactNormal);
 		SegmentStart = Hit.ImpactPoint + Hit.ImpactNormal * 2.f;
 		VisualStart = SegmentStart;
 		Damage *= 0.85f;
 	}
 
-	PlayFireFeedback(2.5f);
+	PlayFireFeedback(2.5f, true);
 	ReportNoise(1.f);
 	if (AmmoInMagazine <= 0)
 	{

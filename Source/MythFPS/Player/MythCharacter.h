@@ -28,6 +28,9 @@ class MYTHFPS_API AMythCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
+	/** Console/capture helper: equip weapon slot Index (0 sling, 1 gastraphetes). */
+	void DebugEquipWeapon(int32 Index) { EquipWeapon(Index); }
+
 	AMythCharacter();
 
 	virtual void Tick(float DeltaSeconds) override;
@@ -241,6 +244,9 @@ private:
 	void PerfectDodge(const FVector& ThreatLocation);
 
 	float BobPhase = 0.f;
+	void PlayFootstep(float SpeedAlpha);
+	/** Fastest downward speed of the current fall (landing sound). */
+	float FallSpeed = 0.f;
 	FVector CameraBaseLocation = FVector::ZeroVector;
 	FVector WeaponAnchorBaseLocation = FVector::ZeroVector;
 	FRotator LastControlRotation = FRotator::ZeroRotator;

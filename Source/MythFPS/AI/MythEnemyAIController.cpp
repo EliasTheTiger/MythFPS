@@ -219,8 +219,14 @@ void AMythEnemyAIController::SetAIState(EMythAIState NewState)
 	{
 		return;
 	}
+	const EMythAIState OldState = AIState;
 	AIState = NewState;
 	StateEnterTime = GetWorld()->GetTimeSeconds();
+	if (NewState == EMythAIState::Chase && OldState != EMythAIState::Chase && Enemy.IsValid())
+	{
+		// The war cry when it spots the heroine.
+		Enemy->PlayVoice(TEXT("Alert"));
+	}
 	bHasMoveGoal = false;
 
 	UCharacterMovementComponent* Move = Enemy.IsValid() ? Enemy->GetCharacterMovement() : nullptr;

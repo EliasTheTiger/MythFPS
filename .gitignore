@@ -22,3 +22,6 @@ Build/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Local Python packages used by the Codex mesh generator (third-party binaries)
+Art/Generated/.deps/

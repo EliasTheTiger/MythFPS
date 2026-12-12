@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythInteractable"
 
@@ -68,6 +69,10 @@ void AMythInteractableBase::Interact_Implementation(APawn* InteractingPawn)
 	}
 	UMythProgressionSubsystem* Progression = UMythProgressionSubsystem::Get(this);
 	OnInteract(InteractingPawn, Progression);
+	if (!InteractSound.IsNone())
+	{
+		UMythAudioSubsystem::PlayAt(this, InteractSound, GetActorLocation() + FVector(0.f, 0.f, 80.f));
+	}
 
 	if (Progression && !CodexEntry.Id.IsNone())
 	{

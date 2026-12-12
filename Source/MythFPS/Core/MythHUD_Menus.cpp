@@ -21,6 +21,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythMenus"
 
@@ -150,6 +151,7 @@ bool AMythHUD::MenuInteract(const FBox2D& Rect, bool bHorizontal, bool& bOutFocu
 	if (bActivated || OutHorizontal != 0)
 	{
 		bMenuInputUsed = true;
+		UMythAudioSubsystem::Play2D(this, TEXT("UIClick"), OutHorizontal != 0 ? 0.6f : 1.f, OutHorizontal != 0 ? 1.15f : 1.f);
 	}
 	return bActivated;
 }
@@ -462,6 +464,15 @@ void AMythHUD::DrawMenus(AMythPlayerController* PC)
 		DrawScreen(PC->GetTopMenu());
 	}
 	EndMenuFrame();
+
+	// A soft tick when the focus moves to another item (not when a new screen opens).
+	const int32 Focus = PC->GetMenuFocus();
+	if (static_cast<uint8>(PC->GetTopMenu()) == LastSoundScreen && Focus != LastSoundFocus && LastSoundFocus != INDEX_NONE)
+	{
+		UMythAudioSubsystem::Play2D(this, TEXT("UIHover"));
+	}
+	LastSoundFocus = Focus;
+	LastSoundScreen = static_cast<uint8>(PC->GetTopMenu());
 }
 
 // ---------------------------------------------------------------------------
@@ -1055,6 +1066,7 @@ void AMythHUD::DrawSettingsAudio(float X, float& Y, float W)
 		{ LOCTEXT("VolMusic", "Музыка"), &S.MusicVolume },
 		{ LOCTEXT("VolEffects", "Эффекты"), &S.EffectsVolume },
 		{ LOCTEXT("VolVoice", "Голоса"), &S.VoiceVolume },
+		{ LOCTEXT("VolAmbience", "Окружение"), &S.AmbienceVolume },
 	};
 	for (const FVolumeRow& Row : Rows)
 	{
@@ -1065,7 +1077,7 @@ void AMythHUD::DrawSettingsAudio(float X, float& Y, float W)
 		}
 		Y += Step;
 	}
-	DrawMenuParagraph(LOCTEXT("AudioNote", "Общая громкость действует на весь звук; музыка, эффекты и голоса регулируются отдельно.").ToString(), X + 20.f, Y + 10.f, W - 40.f, MythMenuColors::Dim, 0.95f);
+	DrawMenuParagraph(LOCTEXT("AudioNote", "Общая громкость действует на весь звук; музыка, эффекты, голоса и звуки окружения регулируются отдельно.").ToString(), X + 20.f, Y + 10.f, W - 40.f, MythMenuColors::Dim, 0.95f);
 }
 
 void AMythHUD::DrawSettingsControls(float X, float& Y, float W)

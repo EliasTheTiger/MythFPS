@@ -29,6 +29,7 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythEnemy"
 
@@ -271,6 +272,7 @@ void AMythEnemy::BeginAttack(AActor* Target)
 	AttackStartTime = GetWorld()->GetTimeSeconds();
 	GetCharacterMovement()->StopMovementImmediately();
 	GetWorldTimerManager().SetTimer(AttackTimer, this, &AMythEnemy::ExecuteAttack, AttackWindup, false);
+	PlayVoice(TEXT("Attack"), IsBoss() ? 1.f : 0.6f);
 
 	if (bSkeletal)
 	{
@@ -307,6 +309,7 @@ void AMythEnemy::ExecuteAttack()
 		const float Time = FVector::Dist(Muzzle, Target->GetActorLocation()) / ProjectileSpeed;
 		const FVector Aim = Target->GetActorLocation() + Target->GetVelocity() * Time * 0.5f + FVector(0.f, 0.f, 20.f);
 		const FVector Direction = (Aim - Muzzle).GetSafeNormal();
+		UMythAudioSubsystem::PlayAt(this, TEXT("OrbCast"), Muzzle, 0.8f, 1.2f);
 
 		FActorSpawnParameters Params;
 		Params.Owner = this;
@@ -461,6 +464,7 @@ float AMythEnemy::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent
 
 	if (Applied > 0.f && !bKilled)
 	{
+		PlayVoice(TEXT("Pain"), IsBoss() ? 0.35f : 0.6f);
 		if (UsesPoise())
 		{
 			// Poise: weak points, heads, the bracer and blasts wear it down fastest.
@@ -536,6 +540,7 @@ float AMythEnemy::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent
 void AMythEnemy::HandleDeath(UMythHealthComponent* HealthComponent, AController* Killer)
 {
 	InterruptAttack();
+	PlayVoice(TEXT("Death"));
 
 	if (AMythEnemyAIController* AI = Cast<AMythEnemyAIController>(GetController()))
 	{
@@ -631,12 +636,31 @@ void AMythEnemy::DeathExplosion()
 {
 	const FVector Origin = BodyMesh->GetComponentLocation();
 	AMythBurst::Spawn(GetWorld(), Origin, MythPalette::Ichor, 160.f, 0.35f, 40000.f);
+	UMythAudioSubsystem::PlayAt(this, TEXT("Explosion"), Origin, 0.7f, 1.15f);
 	UGameplayStatics::ApplyRadialDamageWithFalloff(GetWorld(), 22.f, 5.f, Origin, 120.f, 300.f, 1.f,
 		UMythDamageType_Explosive::StaticClass(), { this }, this, nullptr, ECC_Visibility);
 	if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this))
 	{
 		Fire->IgniteAt(Origin, 220.f, nullptr);
 	}
+}
+
+void AMythEnemy::PlayVoice(const TCHAR* Kind, float Chance)
+{
+	if (VoiceSet.IsNone() || FMath::FRand() > Chance)
+	{
+		return;
+	}
+	const float Now = GetWorld()->GetTimeSeconds();
+	const bool bDeath = FCString::Strcmp(Kind, TEXT("Death")) == 0;
+	if (!bDeath && Now - LastVoiceTime < 0.8f)
+	{
+		return;
+	}
+	LastVoiceTime = Now;
+	// Bigger bodies (brutes) sound deeper.
+	const float Pitch = FMath::Clamp(FMath::Pow(FMath::Max(BodyScale, 0.1f), -0.35f), 0.75f, 1.25f);
+	UMythAudioSubsystem::PlayAt(this, FName(*FString::Printf(TEXT("%s%s"), *VoiceSet.ToString(), Kind)), GetHeadLocation(), 1.f, Pitch);
 }
 
 void AMythEnemy::Tick(float DeltaSeconds)
