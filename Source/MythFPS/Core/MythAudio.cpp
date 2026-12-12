@@ -80,6 +80,15 @@ namespace MythAudioLocal
 		{ TEXT("Altar"),         TEXT("SFX"), 0.9f,  0.f,   5000.f, 0.5f },
 		{ TEXT("Pickup"),        TEXT("SFX"), 0.6f,  0.03f, 2000.f, 0.1f },
 		{ TEXT("Lore"),          TEXT("SFX"), 0.7f,  0.f,   2000.f, 0.5f },
+		// third weapon and close combat (wired to the combat feedback events)
+		{ TEXT("BlunderbussFire"),   TEXT("SFX"), 0.9f, 0.04f, 6000.f, 0.05f },
+		{ TEXT("ReloadBlunderbuss"), TEXT("SFX"), 0.6f, 0.02f, 1500.f, 0.2f },
+		{ TEXT("MeleeHit"),      TEXT("SFX"), 0.9f,  0.06f, 2500.f, 0.05f },
+		{ TEXT("MeleeWhiff"),    TEXT("SFX"), 0.5f,  0.08f, 1500.f, 0.05f },
+		{ TEXT("Finisher"),      TEXT("SFX"), 1.f,   0.03f, 3000.f, 0.3f },
+		{ TEXT("PerfectDodge"),  TEXT("SFX"), 0.8f,  0.f,   0.f,    0.3f },
+		{ TEXT("PoiseBreak"),    TEXT("SFX"), 0.9f,  0.04f, 3500.f, 0.1f },
+		{ TEXT("StreakUp"),      TEXT("UI"),  0.6f,  0.f,   0.f,    0.3f },
 		// UI
 		{ TEXT("UIClick"),       TEXT("UI"),  0.7f,  0.03f, 0.f, 0.f },
 		{ TEXT("UIHover"),       TEXT("UI"),  0.5f,  0.05f, 0.f, 0.03f },

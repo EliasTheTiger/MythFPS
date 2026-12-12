@@ -41,6 +41,10 @@ AMythWeapon_Blunderbuss::AMythWeapon_Blunderbuss()
 	BaseStats.ViewPunch = 3.5f;
 
 	AltFireCooldown = 5.f;
+	FireSound = TEXT("BlunderbussFire");
+	AltFireSound = TEXT("Shockwave");
+	ReloadSound = TEXT("ReloadBlunderbuss");
+	ReloadSoundLength = 1.9f;
 	TracerColor = FLinearColor(1.f, 0.7f, 0.35f);
 	BodyColor = MythPalette::Bronze;
 	DetailColor = MythPalette::Ember;
@@ -233,7 +237,7 @@ void AMythWeapon_Blunderbuss::AltFire()
 		AMythBurst::Spawn(World, Eye + Forward * (110.f + Index * 150.f) + FVector(0.f, 0.f, -20.f), FLinearColor(0.75f, 0.85f, 1.f), 50.f + Index * 40.f, 0.2f + Index * 0.05f, 14000.f);
 	}
 
-	PlayFireFeedback(1.6f);
+	PlayFireFeedback(1.6f, true);
 	ReportNoise(1.5f);
 	if (Wielder.IsValid())
 	{

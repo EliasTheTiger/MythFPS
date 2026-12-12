@@ -4,6 +4,8 @@
 #include "GameFramework/Character.h"
 #include "MythCharacter.generated.h"
 
+enum class EMythCombatEvent : uint8;
+
 class UCameraComponent;
 class UMythHealthComponent;
 class UMythSparkPowerComponent;
@@ -245,6 +247,8 @@ private:
 
 	float BobPhase = 0.f;
 	void PlayFootstep(float SpeedAlpha);
+	/** Sounds for melee, finishers, dodges, poise breaks and streaks (CombatFeedback events). */
+	void HandleCombatEventSound(EMythCombatEvent Event, const FVector& Location, float Magnitude);
 	/** Fastest downward speed of the current fall (landing sound). */
 	float FallSpeed = 0.f;
 	FVector CameraBaseLocation = FVector::ZeroVector;

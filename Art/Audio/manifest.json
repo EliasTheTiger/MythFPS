@@ -774,6 +774,150 @@
   "seconds": 2.62
  },
  {
+  "name": "S_BlunderbussFire_01",
+  "folder": "SFX",
+  "cue": "BlunderbussFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.484
+ },
+ {
+  "name": "S_BlunderbussFire_02",
+  "folder": "SFX",
+  "cue": "BlunderbussFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.36
+ },
+ {
+  "name": "S_BlunderbussFire_03",
+  "folder": "SFX",
+  "cue": "BlunderbussFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.364
+ },
+ {
+  "name": "S_ReloadBlunderbuss",
+  "folder": "SFX",
+  "cue": "ReloadBlunderbuss",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.853
+ },
+ {
+  "name": "S_MeleeHit_01",
+  "folder": "SFX",
+  "cue": "MeleeHit",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.42
+ },
+ {
+  "name": "S_MeleeHit_02",
+  "folder": "SFX",
+  "cue": "MeleeHit",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.42
+ },
+ {
+  "name": "S_MeleeHit_03",
+  "folder": "SFX",
+  "cue": "MeleeHit",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.42
+ },
+ {
+  "name": "S_MeleeWhiff_01",
+  "folder": "SFX",
+  "cue": "MeleeWhiff",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.3
+ },
+ {
+  "name": "S_MeleeWhiff_02",
+  "folder": "SFX",
+  "cue": "MeleeWhiff",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.3
+ },
+ {
+  "name": "S_MeleeWhiff_03",
+  "folder": "SFX",
+  "cue": "MeleeWhiff",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.3
+ },
+ {
+  "name": "S_Finisher_01",
+  "folder": "SFX",
+  "cue": "Finisher",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.628
+ },
+ {
+  "name": "S_Finisher_02",
+  "folder": "SFX",
+  "cue": "Finisher",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.515
+ },
+ {
+  "name": "S_PerfectDodge",
+  "folder": "SFX",
+  "cue": "PerfectDodge",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.351
+ },
+ {
+  "name": "S_PoiseBreak_01",
+  "folder": "SFX",
+  "cue": "PoiseBreak",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.399
+ },
+ {
+  "name": "S_PoiseBreak_02",
+  "folder": "SFX",
+  "cue": "PoiseBreak",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.414
+ },
+ {
+  "name": "S_StreakUp",
+  "folder": "UI",
+  "cue": "StreakUp",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.329
+ },
+ {
   "name": "S_UIClick",
   "folder": "UI",
   "cue": "UIClick",

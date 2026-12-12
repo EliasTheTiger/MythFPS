@@ -98,6 +98,7 @@ AMythCharacter::AMythCharacter()
 void AMythCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	CombatFeedback->OnCombatEvent.AddUObject(this, &AMythCharacter::HandleCombatEventSound);
 
 	CameraBaseLocation = FirstPersonCamera->GetRelativeLocation();
 	WeaponAnchorBaseLocation = WeaponAnchor->GetRelativeLocation();
@@ -865,6 +866,20 @@ void AMythCharacter::PlayFootstep(float SpeedAlpha)
 	}
 	const float Volume = (0.45f + 0.55f * SpeedAlpha) * (bIsCrouched ? 0.5f : 1.f);
 	UMythAudioSubsystem::Play2D(this, bGrass ? TEXT("StepGrass") : TEXT("StepStone"), Volume);
+}
+
+void AMythCharacter::HandleCombatEventSound(EMythCombatEvent Event, const FVector& Location, float Magnitude)
+{
+	switch (Event)
+	{
+	case EMythCombatEvent::MeleeHit:     UMythAudioSubsystem::PlayAt(this, TEXT("MeleeHit"), Location); break;
+	case EMythCombatEvent::MeleeWhiff:   UMythAudioSubsystem::Play2D(this, TEXT("MeleeWhiff")); break;
+	case EMythCombatEvent::Finisher:     UMythAudioSubsystem::Play2D(this, TEXT("Finisher")); break;
+	case EMythCombatEvent::PerfectDodge: UMythAudioSubsystem::Play2D(this, TEXT("PerfectDodge")); break;
+	case EMythCombatEvent::PoiseBreak:   UMythAudioSubsystem::PlayAt(this, TEXT("PoiseBreak"), Location); break;
+	case EMythCombatEvent::StreakUp:     UMythAudioSubsystem::Play2D(this, TEXT("StreakUp")); break;
+	default: break;  // shots, hits, hurt and landings have their own sounds
+	}
 }
 
 void AMythCharacter::Landed(const FHitResult& Hit)
