@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.8",
+	"EngineAssociation": "5.9",
 	"Category": "",
 	"Description": "MythFPS (working title): vertical slice of a mythological first-person shooter",
 	"Modules": [

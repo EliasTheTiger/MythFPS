@@ -389,13 +389,13 @@ void AMythArenaBuilder::SpawnInteractables()
 	}
 }
 
-void AMythArenaBuilder::SpawnEnemy(EMythEnemyRole Role, const FVector& Location, float Yaw)
+void AMythArenaBuilder::SpawnEnemy(EMythEnemyRole InRole, const FVector& Location, float Yaw)
 {
 	const FTransform Transform(FRotator(0.f, Yaw, 0.f), Location);
 	AMythEnemy* Enemy = GetWorld()->SpawnActorDeferred<AMythEnemy>(AMythEnemy::StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 	if (Enemy)
 	{
-		Enemy->Role = Role;
+		Enemy->EnemyRole = InRole;
 		Enemy->FinishSpawning(Transform);
 	}
 }
@@ -419,10 +419,10 @@ void AMythArenaBuilder::SpawnEnemies()
 	{
 		Ambush->ActivationEvent = AMythGameMode::EventAltarActivated;
 		Ambush->SpawnInterval = 0.45f;
-		auto AddSpawn = [Ambush](EMythEnemyRole Role, const FVector& Location, float Yaw)
+		auto AddSpawn = [Ambush](EMythEnemyRole InRole, const FVector& Location, float Yaw)
 		{
 			FMythEncounterSpawn Spawn;
-			Spawn.Role = Role;
+			Spawn.Role = InRole;
 			Spawn.Transform = FTransform(FRotator(0.f, Yaw, 0.f), Location);
 			Ambush->Spawns.Add(Spawn);
 		};

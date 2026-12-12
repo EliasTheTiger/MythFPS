@@ -177,7 +177,7 @@ void AMythEnemyAIController::SetAIState(EMythAIState NewState)
 
 bool AMythEnemyAIController::HasNavigation() const
 {
-	const UNavigationSystemV1* NavSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	UNavigationSystemV1* NavSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	return NavSystem && NavSystem->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) != nullptr;
 }
 
@@ -327,14 +327,14 @@ void AMythEnemyAIController::TickChase(float DeltaSeconds)
 	UMythCombatDirector* Director = UMythCombatDirector::Get(this);
 	const bool bInRange = bVisible && Distance <= Self->AttackRange;
 
-	if (bInRange && Self->CanStartAttack() && Director && Director->RequestAttackToken(Self, Self->Role))
+	if (bInRange && Self->CanStartAttack() && Director && Director->RequestAttackToken(Self, Self->EnemyRole))
 	{
 		StopMoving();
 		Self->BeginAttack(Victim);
 		return;
 	}
 
-	if (Self->Role == EMythEnemyRole::Shooter)
+	if (Self->EnemyRole == EMythEnemyRole::Shooter)
 	{
 		// Keep preferred distance, strafe, and close in only without line of sight.
 		if (!bVisible)
@@ -358,7 +358,7 @@ void AMythEnemyAIController::TickChase(float DeltaSeconds)
 
 	// Melee roles: rush in when allowed to attack, otherwise circle at a menacing distance.
 	const bool bHasToken = Director && Director->HasToken(Self);
-	const bool bWaitingForToken = Director && !bHasToken && bVisible && Distance < Self->AttackRange * 2.5f && !Director->RequestAttackToken(Self, Self->Role);
+	const bool bWaitingForToken = Director && !bHasToken && bVisible && Distance < Self->AttackRange * 2.5f && !Director->RequestAttackToken(Self, Self->EnemyRole);
 	if (bWaitingForToken)
 	{
 		const FVector Circle = TargetLocation - ToTarget * Self->AttackRange * 2.f + Side * StrafeSign * 250.f;

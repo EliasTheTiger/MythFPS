@@ -113,7 +113,7 @@ void AMythEnemy::ApplyRoleDefaults()
 	UStaticMesh* Cone = MythVisuals::Cone();
 
 	FLinearColor BodyColor = MythPalette::Flesh;
-	switch (Role)
+	switch (EnemyRole)
 	{
 	case EMythEnemyRole::Chaser:
 		GetCapsuleComponent()->SetCapsuleSize(38.f, 88.f);
@@ -185,7 +185,7 @@ void AMythEnemy::ApplyRoleDefaults()
 
 FText AMythEnemy::GetDisplayName() const
 {
-	switch (Role)
+	switch (EnemyRole)
 	{
 	case EMythEnemyRole::Shooter: return LOCTEXT("Shooter", "Часовой Гильдии");
 	case EMythEnemyRole::Tank: return LOCTEXT("Tank", "Слепой страж");
@@ -238,7 +238,7 @@ void AMythEnemy::ExecuteAttack()
 	AController* MyController = GetController();
 	const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
 
-	if (Role == EMythEnemyRole::Shooter)
+	if (EnemyRole == EMythEnemyRole::Shooter)
 	{
 		// Lead the target a little.
 		const FVector Muzzle = WeakPoint->GetComponentLocation() + GetActorForwardVector() * 30.f;
@@ -262,7 +262,7 @@ void AMythEnemy::ExecuteAttack()
 	}
 	else
 	{
-		if (Role == EMythEnemyRole::Chaser)
+		if (EnemyRole == EMythEnemyRole::Chaser)
 		{
 			LaunchCharacter(ToTarget.GetSafeNormal2D() * 650.f, true, false);
 		}

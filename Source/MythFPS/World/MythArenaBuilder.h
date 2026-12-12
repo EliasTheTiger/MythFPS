@@ -49,7 +49,7 @@ protected:
 	void SpawnInteractables();
 	void SpawnEnemies();
 
-	void SpawnEnemy(EMythEnemyRole Role, const FVector& Location, float Yaw);
+	void SpawnEnemy(EMythEnemyRole InRole, const FVector& Location, float Yaw);
 
 	UPROPERTY(VisibleAnywhere, Category = "Arena")
 	TObjectPtr<USceneComponent> Root;

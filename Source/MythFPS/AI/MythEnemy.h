@@ -29,9 +29,9 @@ public:
 	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy", meta = (ExposeOnSpawn = true))
-	EMythEnemyRole Role = EMythEnemyRole::Chaser;
+	EMythEnemyRole EnemyRole = EMythEnemyRole::Chaser;
 
-	// --- Stats (filled from Role in BeginPlay, can be tweaked per instance) ---
+	// --- Stats (filled from EnemyRole in BeginPlay, can be tweaked per instance) ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float MoveSpeed = 500.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float AttackRange = 170.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Stats") float PreferredDistance = 0.f;

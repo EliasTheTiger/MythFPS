@@ -57,7 +57,7 @@ void AMythEncounter::SpawnNext()
 	AMythEnemy* Enemy = GetWorld()->SpawnActorDeferred<AMythEnemy>(AMythEnemy::StaticClass(), WorldTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 	if (Enemy)
 	{
-		Enemy->Role = Spawn.Role;
+		Enemy->EnemyRole = Spawn.Role;
 		Enemy->FinishSpawning(WorldTransform);
 		// Ambushers know exactly where the heroine is.
 		if (AMythEnemyAIController* AI = Cast<AMythEnemyAIController>(Enemy->GetController()))

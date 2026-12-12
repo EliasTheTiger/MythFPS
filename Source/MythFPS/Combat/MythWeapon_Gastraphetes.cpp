@@ -1,4 +1,5 @@
 ﻿#include "Combat/MythWeapon_Gastraphetes.h"
+#include "Player/MythCharacter.h"
 #include "Combat/MythProjectile.h"
 #include "Core/MythVisuals.h"
 #include "Components/StaticMeshComponent.h"

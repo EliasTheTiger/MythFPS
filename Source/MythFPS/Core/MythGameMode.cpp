@@ -10,6 +10,7 @@
 #include "GameFramework/PlayerStart.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
+#include "UObject/Package.h"
 
 #define LOCTEXT_NAMESPACE "MythGameMode"
 
@@ -32,12 +33,17 @@ void AMythGameMode::StartPlay()
 		return;
 	}
 	UWorld* World = GetWorld();
-	const bool bHasPlayerStart = TActorIterator<APlayerStart>(World) ? true : false;
+	// Engine stock maps (e.g. /Engine/Maps/Entry, the slice's default map) ship with their own
+	// PlayerStart, so only a PlayerStart on a project map means "hand-built level".
+	const bool bIsEngineMap = World->GetOutermost()->GetName().StartsWith(TEXT("/Engine/"));
+	const bool bHasPlayerStart = !bIsEngineMap && (TActorIterator<APlayerStart>(World) ? true : false);
 	const bool bHasBuilder = TActorIterator<AMythArenaBuilder>(World) ? true : false;
 	if (bHasPlayerStart || bHasBuilder)
 	{
+		UE_LOG(LogTemp, Log, TEXT("MythGameMode: level has its own PlayerStart or arena builder, skipping generated arena."));
 		return;
 	}
+	UE_LOG(LogTemp, Log, TEXT("MythGameMode: building generated arena on map %s."), *World->GetOutermost()->GetName());
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
