@@ -117,6 +117,7 @@ protected:
 	void Input_Interact();
 	void Input_Power();
 	void Input_Melee();
+	void Input_UseFlask();
 	void Input_NextWeapon(const FInputActionValue& Value);
 	void Input_Slot1() { HandleSlot(0); }
 	void Input_Slot2() { HandleSlot(1); }

@@ -5,6 +5,7 @@
 #include "World/MythGrassField.h"
 #include "World/MythIchorPool.h"
 #include "World/MythEnvironmentDirector.h"
+#include "World/Interaction/MythInteractionSetPieces.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEncounter.h"
 #include "AI/MythBestiary.h"
@@ -79,6 +80,7 @@ void AMythArenaBuilder::Build()
 	SpawnInteractables();
 	SpawnLivingWorld();
 	SpawnEnemies();
+	MythInteractionSetPieces::BuildSanctuary(GetWorld());
 }
 
 void AMythArenaBuilder::PlacePlayers()

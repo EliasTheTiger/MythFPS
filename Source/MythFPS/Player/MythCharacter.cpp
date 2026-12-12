@@ -1,6 +1,7 @@
 ﻿#include "Player/MythCharacter.h"
 #include "Player/MythInputConfig.h"
 #include "Player/MythInteractionComponent.h"
+#include "Player/MythInventorySubsystem.h"
 #include "Combat/MythHealthComponent.h"
 #include "Combat/MythCombatFeedback.h"
 #include "Combat/MythMeleeComponent.h"
@@ -361,6 +362,7 @@ void AMythCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompo
 	Input->BindAction(Config->Interact, ETriggerEvent::Started, this, &AMythCharacter::Input_Interact);
 	Input->BindAction(Config->Power, ETriggerEvent::Started, this, &AMythCharacter::Input_Power);
 	Input->BindAction(Config->Melee, ETriggerEvent::Started, this, &AMythCharacter::Input_Melee);
+	Input->BindAction(Config->UseFlask, ETriggerEvent::Started, this, &AMythCharacter::Input_UseFlask);
 	Input->BindAction(Config->NextWeapon, ETriggerEvent::Triggered, this, &AMythCharacter::Input_NextWeapon);
 	Input->BindAction(Config->Slot1, ETriggerEvent::Started, this, &AMythCharacter::Input_Slot1);
 	Input->BindAction(Config->Slot2, ETriggerEvent::Started, this, &AMythCharacter::Input_Slot2);
@@ -546,6 +548,11 @@ void AMythCharacter::Input_FireStarted()
 		return;
 	}
 	bWantsSprint = false;
+	if (Interaction->IsHolding())
+	{
+		Interaction->Throw(); // a carried object is thrown instead of firing
+		return;
+	}
 	if (AMythWeapon* Weapon = GetCurrentWeapon())
 	{
 		Weapon->StartFire();
@@ -567,6 +574,11 @@ void AMythCharacter::Input_AltFire()
 	{
 		return;
 	}
+	if (Interaction->IsHolding())
+	{
+		Interaction->Drop();
+		return;
+	}
 	if (AMythWeapon* Weapon = GetCurrentWeapon())
 	{
 		Weapon->AltFire();
@@ -586,6 +598,17 @@ void AMythCharacter::Input_Interact()
 	if (!bIsDead)
 	{
 		Interaction->TryInteract();
+	}
+}
+
+void AMythCharacter::Input_UseFlask()
+{
+	if (!bIsDead)
+	{
+		if (UMythInventorySubsystem* Inventory = UMythInventorySubsystem::Get(this))
+		{
+			Inventory->UseFlask(this);
+		}
 	}
 }
 
