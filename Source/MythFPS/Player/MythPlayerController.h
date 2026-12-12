@@ -139,6 +139,30 @@ public:
 	UFUNCTION(Exec)
 	void MythCapture(float Delay, int32 Width, int32 Height);
 
+	/** Console: turn the view toward a world point. */
+	UFUNCTION(Exec)
+	void MythAimAt(float X, float Y, float Z);
+
+	/** Console: hold the fire button for Seconds. */
+	UFUNCTION(Exec)
+	void MythFire(float Seconds);
+
+	/** Console: press interact (E). */
+	UFUNCTION(Exec)
+	void MythInteract();
+
+	/** Console: use the Spark power (Q). */
+	UFUNCTION(Exec)
+	void MythPower();
+
+	/** Console: toggle the progression screen (Tab). */
+	UFUNCTION(Exec)
+	void MythTab();
+
+	/** Console: run any console command after Delay seconds, e.g. "MythLater 5 ProfileGPU". */
+	UFUNCTION(Exec)
+	void MythLater(float Delay, const FString& Command);
+
 protected:
 	virtual void BeginPlay() override;
 

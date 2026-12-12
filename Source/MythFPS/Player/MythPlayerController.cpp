@@ -517,4 +517,65 @@ void AMythPlayerController::MythCapture(float Delay, int32 Width, int32 Height)
 	}), FMath::Max(0.01f, Delay), false);
 }
 
+void AMythPlayerController::MythAimAt(float X, float Y, float Z)
+{
+	FVector Eye;
+	FRotator Unused;
+	GetPlayerViewPoint(Eye, Unused);
+	SetControlRotation((FVector(X, Y, Z) - Eye).Rotation());
+}
+
+void AMythPlayerController::MythFire(float Seconds)
+{
+	AMythCharacter* Hero = Cast<AMythCharacter>(GetPawn());
+	if (!Hero)
+	{
+		return;
+	}
+	Hero->DebugFire(true);
+	TWeakObjectPtr<AMythCharacter> WeakHero(Hero);
+	FTimerHandle Handle;
+	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakHero]()
+	{
+		if (WeakHero.IsValid())
+		{
+			WeakHero->DebugFire(false);
+		}
+	}), FMath::Max(0.05f, Seconds), false);
+}
+
+void AMythPlayerController::MythInteract()
+{
+	if (AMythCharacter* Hero = Cast<AMythCharacter>(GetPawn()))
+	{
+		Hero->DebugInteract();
+	}
+}
+
+void AMythPlayerController::MythPower()
+{
+	if (AMythCharacter* Hero = Cast<AMythCharacter>(GetPawn()))
+	{
+		Hero->DebugPower();
+	}
+}
+
+void AMythPlayerController::MythTab()
+{
+	ToggleProgressionMenu();
+}
+
+void AMythPlayerController::MythLater(float Delay, const FString& Command)
+{
+	TWeakObjectPtr<AMythPlayerController> WeakThis(this);
+	FTimerHandle Handle;
+	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakThis, Command]()
+	{
+		if (WeakThis.IsValid())
+		{
+			WeakThis->ConsoleCommand(Command);
+		}
+	}), FMath::Max(0.01f, Delay), false);
+}
+
 #undef LOCTEXT_NAMESPACE

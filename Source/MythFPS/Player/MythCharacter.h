@@ -32,6 +32,10 @@ class MYTHFPS_API AMythCharacter : public ACharacter
 public:
 	/** Console/capture helper: equip weapon slot Index (0 sling, 1 gastraphetes). */
 	void DebugEquipWeapon(int32 Index) { EquipWeapon(Index); }
+	/** Console/capture helpers: the same actions as the fire, interact and Spark power keys. */
+	void DebugFire(bool bPressed) { if (bPressed) { Input_FireStarted(); } else { Input_FireCompleted(); } }
+	void DebugInteract() { Input_Interact(); }
+	void DebugPower() { Input_Power(); }
 
 	AMythCharacter();
 
