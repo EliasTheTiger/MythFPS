@@ -2,6 +2,7 @@
 #include "Core/MythGameMode.h"
 #include "Core/MythVisuals.h"
 #include "AI/MythEnemy.h"
+#include "AI/Bosses/MythBoss.h"
 #include "Combat/MythHealthComponent.h"
 #include "Combat/MythSparkPowerComponent.h"
 #include "Combat/MythWeapon.h"
@@ -127,6 +128,7 @@ void AMythHUD::DrawHUD()
 		if (!Hero->IsDead())
 		{
 			DrawEnemyBars();
+			DrawBossBar();
 			DrawCrosshair(Hero);
 			DrawVitals(Hero);
 			DrawWeaponInfo(Hero);
@@ -341,7 +343,7 @@ void AMythHUD::DrawEnemyBars()
 	{
 		const AMythEnemy* Enemy = *It;
 		const UMythHealthComponent* Health = Enemy->GetHealth();
-		if (!Health || Health->IsDead() || Now - Health->GetLastDamageTime() > 5.f)
+		if (Enemy->IsBoss() || !Health || Health->IsDead() || Now - Health->GetLastDamageTime() > 5.f)
 		{
 			continue;
 		}
@@ -355,6 +357,56 @@ void AMythHUD::DrawEnemyBars()
 		DrawBar(Screen.X - W * 0.5f, Screen.Y, W, 6.f * UIScale, Health->GetHealthFraction(), Health->IsBurning() ? MythPalette::Ember : HealthColor);
 		DrawLabel(Enemy->GetDisplayName().ToString(), Screen.X, Screen.Y - 18.f * UIScale, HudDim, Small, 0.8f, true);
 	}
+}
+
+void AMythHUD::DrawBossBar()
+{
+	const APawn* Player = GetOwningPawn();
+	if (!Player)
+	{
+		return;
+	}
+	// The nearest living boss within sight of the fight gets the wide bar under the objective.
+	const AMythBoss* Boss = nullptr;
+	float BestDistance = 6000.f;
+	for (TActorIterator<AMythBoss> It(GetWorld()); It; ++It)
+	{
+		const float Distance = FVector::Dist(It->GetActorLocation(), Player->GetActorLocation());
+		if (!It->IsDead() && Distance < BestDistance)
+		{
+			Boss = *It;
+			BestDistance = Distance;
+		}
+	}
+	const UMythHealthComponent* Health = Boss ? Boss->GetHealth() : nullptr;
+	if (!Health)
+	{
+		return;
+	}
+	UFont* Small = GEngine->GetSmallFont();
+	const float W = Canvas->ClipX * 0.42f;
+	const float H = 14.f * UIScale;
+	const float X = (Canvas->ClipX - W) * 0.5f;
+	const float Y = 80.f * UIScale;
+
+	const FString Name = Boss->GetBossTitle().IsEmpty()
+		? Boss->GetDisplayName().ToString()
+		: FString::Printf(TEXT("%s  ·  %s"), *Boss->GetDisplayName().ToString(), *Boss->GetBossTitle().ToString());
+	DrawLabel(Name.ToUpper(), Canvas->ClipX * 0.5f, Y - 24.f * UIScale, MythPalette::DivineGold, Small, 1.2f, true);
+
+	// Invulnerable roar between phases: the bar turns gold and pulses.
+	const float Pulse = 0.6f + 0.4f * FMath::Sin(GetWorld()->GetTimeSeconds() * 10.f);
+	const FLinearColor Fill = Boss->IsTransitioning() ? MythPalette::DivineGold * Pulse : (Health->IsBurning() ? MythPalette::Ember : HealthColor);
+	DrawBar(X, Y, W, H, Health->GetHealthFraction(), Fill);
+	// Phase thresholds as notches.
+	for (const float Threshold : Boss->PhaseThresholds)
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.9f), X + W * Threshold - 1.f, Y, 3.f, H);
+	}
+	// Poise: fill it with weak point hits to stagger the boss.
+	DrawBar(X, Y + H + 3.f * UIScale, W, 3.f * UIScale, Boss->GetPoiseFraction(), FLinearColor(0.9f, 0.85f, 0.6f), FLinearColor(0.f, 0.f, 0.f, 0.35f));
+	DrawLabel(FString::Printf(TEXT("%s %d / %d"), *LOCTEXT("BossPhase", "Фаза").ToString(), Boss->GetPhase(), Boss->GetPhaseCount()),
+		X + W, Y + H + 8.f * UIScale, HudDim, Small, 0.9f);
 }
 
 void AMythHUD::DrawToasts(float DeltaSeconds)

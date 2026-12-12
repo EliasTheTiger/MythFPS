@@ -11,6 +11,11 @@ class UStaticMeshComponent;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
 class UAnimSequence;
+class AMythEnemyAIController;
+class AMythEnemy;
+
+/** Fired once when an enemy dies (bosses, arenas and summoners listen to it). */
+DECLARE_MULTICAST_DELEGATE_OneParam(FMythEnemyDiedEvent, AMythEnemy*);
 
 /**
  * Enemy with a squad role. Three archetypes from the bestiary:
@@ -19,6 +24,9 @@ class UAnimSequence;
  *  - Tank    "Слепой страж" (chthonian): armored, blind but hears everything,
  *            weak point on its back.
  * Every enemy has a glowing weak point; hitting it staggers and interrupts attacks.
+ *
+ * Other archetypes (flyers, casters, summoners, shieldbearers, bosses) are subclasses
+ * that override the virtual hooks below; see AI/MythBestiary.h for the full roster.
  */
 UCLASS()
 class MYTHFPS_API AMythEnemy : public ACharacter
@@ -55,7 +63,23 @@ public:
 	bool IsAttacking() const { return bAttacking; }
 	bool IsStaggered() const;
 	bool CanStartAttack() const;
-	FText GetDisplayName() const;
+	virtual FText GetDisplayName() const;
+
+	/**
+	 * Custom combat behaviour, called by the AI controller every tick while chasing a
+	 * visible or remembered target. Return true when the enemy handled its own
+	 * positioning and attacks; false falls back to the generic melee/ranged logic.
+	 */
+	virtual bool TickCombat(AMythEnemyAIController& AI, APawn* Target, bool bTargetVisible, float DeltaSeconds) { return false; }
+
+	/** Flyers and bosses steer themselves instead of following the navmesh. */
+	virtual bool UsesDirectSteering() const { return false; }
+
+	/** Bosses get the big bar at the top of the screen instead of a floating one. */
+	virtual bool IsBoss() const { return false; }
+
+	/** Fired once on death. */
+	FMythEnemyDiedEvent OnEnemyDied;
 
 	/** Starts the telegraphed attack against the target. */
 	void BeginAttack(AActor* Target);
@@ -71,16 +95,22 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	void ApplyRoleDefaults();
-	void ExecuteAttack();
+	virtual void ApplyRoleDefaults();
+	virtual void ExecuteAttack();
 	void FinishAttack();
-	void Stagger(float Duration);
+	virtual void Stagger(float Duration);
+	/** Subclass hook, called from HandleDeath before rewards are paid out. */
+	virtual void OnDied(AController* Killer) {}
+	/** Applies speed and tints after a subclass has set up its primitive body in ApplyRoleDefaults. */
+	void FinishRoleDefaults(const FLinearColor& BodyColor);
+	/** Paints the skeletal body with the creature master (end of BuildRoleLook). */
+	void ApplySkin(EMythSurface Skin, const FLinearColor& SkinColor, const FLinearColor& InRimColor);
 	void DeathExplosion();
 
 	// --- Skeletal body (Epic mannequin skeleton + original armor, horns, crystals) ---
 	/** Swaps the primitive body for an animated skeletal one if the assets are installed. */
-	bool SetupSkeletalBody();
-	void BuildRoleLook();
+	virtual bool SetupSkeletalBody();
+	virtual void BuildRoleLook();
 	/** Attaches a component to a bone, keeping a placement given relative to the bone in character axes. */
 	void AttachToBone(USceneComponent* Component, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& Scale);
 	/** Generated creature part (Art/Generated) at real size; returns nullptr if not installed. */

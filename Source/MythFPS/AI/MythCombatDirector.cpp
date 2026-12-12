@@ -40,11 +40,11 @@ bool UMythCombatDirector::RequestAttackToken(AActor* Requester, EMythEnemyRole R
 		return true;
 	}
 
-	const bool bRanged = Role == EMythEnemyRole::Shooter;
+	const bool bRanged = MythRoles::IsRanged(Role);
 	int32 Count = 0;
 	for (const TPair<TWeakObjectPtr<AActor>, EMythEnemyRole>& Pair : TokenHolders)
 	{
-		if ((Pair.Value == EMythEnemyRole::Shooter) == bRanged)
+		if (MythRoles::IsRanged(Pair.Value) == bRanged)
 		{
 			++Count;
 		}

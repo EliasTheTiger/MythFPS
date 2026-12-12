@@ -48,6 +48,7 @@ private:
 	void DrawInteractionPrompt(const AMythCharacter* Hero);
 	void DrawDamageFeedback(const AMythCharacter* Hero);
 	void DrawEnemyBars();
+	void DrawBossBar();
 	void DrawToasts(float DeltaSeconds);
 	void DrawCodexPopup(float DeltaSeconds);
 	void DrawUpgradeMenu();

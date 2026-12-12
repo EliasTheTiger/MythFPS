@@ -40,6 +40,19 @@ public:
 
 	EMythAIState GetAIState() const { return AIState; }
 
+	// --- Helpers for enemies with custom combat (AMythEnemy::TickCombat) ---
+
+	/** Walks (navmesh) or steers (no navmesh, flyers, bosses) toward a point. */
+	void MoveTowardLocation(const FVector& Destination, float AcceptanceRadius);
+	void StopMoving();
+	bool HasLineOfSightTo(const AActor* Other) const;
+	/** Asks the combat director for a token and starts the telegraphed attack. */
+	bool TryBeginAttack(APawn* Victim);
+	APawn* GetTargetPawn() const { return Target.Get(); }
+	FVector GetLastKnownTargetLocation() const { return LastKnownTargetLocation; }
+	/** Randomly flips every couple of seconds: use it to strafe left/right. */
+	float GetStrafeSign() const { return StrafeSign; }
+
 protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
@@ -53,10 +66,9 @@ protected:
 	void TickChase(float DeltaSeconds);
 	void TickSearch(float DeltaSeconds);
 
-	void MoveTowardLocation(const FVector& Destination, float AcceptanceRadius);
-	void StopMoving();
 	bool HasNavigation() const;
-	bool HasLineOfSightTo(const AActor* Other) const;
+	/** Navmesh pathing is used only when it exists and the pawn walks. */
+	bool UsesNavigation() const;
 	bool IsValidTarget(const APawn* Candidate) const;
 
 	UPROPERTY(VisibleAnywhere, Category = "AI")
