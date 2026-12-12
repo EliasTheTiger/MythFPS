@@ -26,6 +26,9 @@ class MYTHFPS_API AMythCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
+	/** Console/capture helper: equip weapon slot Index (0 sling, 1 gastraphetes). */
+	void DebugEquipWeapon(int32 Index) { EquipWeapon(Index); }
+
 	AMythCharacter();
 
 	virtual void Tick(float DeltaSeconds) override;
