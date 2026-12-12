@@ -153,8 +153,7 @@ void AMythHUD::DrawHUD()
 	}
 	DrawProgression();
 	DrawObjective();
-	const AMythPlayerController* MythPC = Cast<AMythPlayerController>(GetOwningPlayerController());
-	if (Hero && !Hero->IsDead() && !(MythPC && MythPC->IsMenuOpen()))
+	if (Hero && !Hero->IsDead())
 	{
 		MythExplorationHUD::Draw(this, Canvas, UIScale);
 	}
