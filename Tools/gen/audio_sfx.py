@@ -621,3 +621,102 @@ def level_up(seed):
         place(out, pluck(f, 1.6, r=r, bright=0.7, decay=0.998), n_of(i * 0.07), 0.45)
     place(out, bell(1174.7, 1.8, ratios=(1, 2, 3), decays=(1, .5, .3), amps=(1, .3, .1)), n_of(0.42), 0.35)
     return finish(reverb(out, 2.0, 0.3, seed=seed), -3.0, tail=0.4)
+
+
+# ============================================================================ combat feedback (melee, blunderbuss)
+def blunderbuss_fire(seed):
+    """Bronze blunderbuss: a black-powder-like ichor blast with a spray of shot."""
+    r = _r(seed)
+    n = n_of(1.6)
+    out = np.zeros(n)
+    place(out, thump(110 * r.uniform(.92, 1.08), 38, 0.6, 0.16), 0, 1.0)
+    place(out, burst(r, 0.08, 300, 7000, 0.02), 0, 1.0)
+    body = lowpass(brown(n_of(0.8), r), 900) * env_points(n_of(0.8), [(0, 0), (0.004, 1), (0.15, 0.35), (0.8, 0)])
+    place(out, body, 0, 0.9)
+    place(out, grains(r, 0.5, 40, 1500, 7000, density_tau=0.12, amp=(0.1, 0.5)), n_of(0.01), 0.5)
+    ring = modes([420, 980, 1730], [0.12, 0.08, 0.05], [1, .6, .4], 0.4, r=r)
+    place(out, ring, 0, 0.25)
+    out = drive(out * 1.6, 1.8)
+    return finish(reverb(out, 1.4, 0.22, seed=seed, damp_hz=3500), tail=0.2)
+
+
+def reload_blunderbuss(seed):
+    """Shot poured down the barrel, rammed, the hammer cocked."""
+    r = _r(seed)
+    n = n_of(1.9)
+    out = np.zeros(n)
+    for i in range(18):
+        f = r.uniform(2500, 6000)
+        place(out, modes([f, f * 1.5], [0.01, 0.006], [1, .4], 0.03, r=r), n_of(0.1 + i * 0.02 + r.uniform(0, 0.01)), r.uniform(0.15, 0.4))
+    for i in range(2):
+        place(out, whoosh(r, 0.2, 400, 1200, q=1.5), n_of(0.6 + i * 0.3), 0.4)
+        place(out, thump(260, 140, 0.08, 0.02), n_of(0.78 + i * 0.3), 0.6)
+    cock = modes([1900, 3100, 4700], [0.03, 0.02, 0.012], [1, .7, .4], 0.1, r=r)
+    place(out, cock, n_of(1.45), 0.8)
+    place(out, modes([1400, 2600], [0.03, 0.02], [1, .5], 0.1, r=r), n_of(1.55), 0.7)
+    return finish(reverb(out, 0.4, 0.1, seed=seed))
+
+
+def melee_hit(seed):
+    """Bronze bracer strike landing: heavy thud, crunch, metal ring."""
+    r = _r(seed)
+    n = n_of(0.7)
+    out = np.zeros(n)
+    place(out, thump(150 * r.uniform(.9, 1.1), 50, 0.25, 0.06), 0, 1.0)
+    place(out, impact_flesh(seed + 7), 0, 0.8)
+    place(out, modes([880, 2050, 3400], [0.12, 0.07, 0.04], [1, .5, .3], 0.4, r=r), 0, 0.25)
+    return finish(drive(out * 1.4, 1.5))
+
+
+def melee_whiff(seed):
+    r = _r(seed)
+    return finish(whoosh(r, 0.3, 350, 1800, q=1.2, peak_at=0.45), -4.0)
+
+
+def finisher(seed):
+    """Brutal finisher: double impact, bone crack, divine swell."""
+    r = _r(seed)
+    n = n_of(2.0)
+    out = np.zeros(n)
+    place(out, melee_hit(seed + 1), 0, 0.9)
+    place(out, melee_hit(seed + 2), n_of(0.16), 1.0)
+    for _ in range(6):
+        place(out, burst(r, 0.015, 1500, 6000, 0.003), n_of(0.17 + r.uniform(0, 0.05)), r.uniform(0.3, 0.7))
+    t = tt(1.4)
+    swell = sum(np.sin(2 * np.pi * f * t) for f in (293.7, 440.0, 587.3)) / 3 * env_ar(len(t), 0.25, 1.1)
+    place(out, swell, n_of(0.2), 0.2)
+    return finish(reverb(out, 1.4, 0.22, seed=seed), tail=0.2)
+
+
+def perfect_dodge(seed):
+    """Time-slow whoosh with a reversed shimmer."""
+    r = _r(seed)
+    n = n_of(1.0)
+    out = np.zeros(n)
+    place(out, whoosh(r, 0.6, 2400, 300, q=1.4, peak_at=0.2), 0, 0.8)
+    t = tt(0.5)
+    sh = sum(np.sin(2 * np.pi * f * t) for f in (1760, 2217, 2637)) / 3 * env_ar(len(t), 0.45, 0.05)
+    place(out, sh, 0, 0.25)
+    return finish(reverb(out, 1.2, 0.3, seed=seed), -2.0)
+
+
+def poise_break(seed):
+    """Enemy guard shattered: heavy crack and a falling bronze ring."""
+    r = _r(seed)
+    n = n_of(1.3)
+    out = np.zeros(n)
+    place(out, burst(r, 0.04, 800, 9000, 0.008), 0, 1.0)
+    place(out, thump(200, 60, 0.3, 0.08), 0, 0.8)
+    t = tt(1.1)
+    f = 700 * np.exp(-t * 0.6)
+    place(out, np.sin(2 * np.pi * np.cumsum(f) / SR) * env_exp(len(t), 0.35), 0, 0.4)
+    return finish(reverb(out, 1.0, 0.2, seed=seed))
+
+
+def streak_up(seed):
+    r = _r(seed)
+    n = n_of(1.0)
+    out = np.zeros(n)
+    for i, f in enumerate([587.3, 880.0, 1174.7]):
+        place(out, bell(f, 0.7, ratios=(1, 2.0, 3.0), decays=(1, .5, .3), amps=(1, .3, .1)), n_of(i * 0.07), 0.5)
+    return finish(reverb(out, 1.0, 0.2, seed=seed), -4.0)

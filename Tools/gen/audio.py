@@ -67,6 +67,15 @@ CUES = [
     ("SFX", "Altar", fx.altar, 1, False),
     ("SFX", "Pickup", fx.pickup, 2, False),
     ("SFX", "Lore", fx.lore, 1, False),
+    # third weapon and close combat
+    ("SFX", "BlunderbussFire", fx.blunderbuss_fire, 3, False),
+    ("SFX", "ReloadBlunderbuss", fx.reload_blunderbuss, 1, False),
+    ("SFX", "MeleeHit", fx.melee_hit, 3, False),
+    ("SFX", "MeleeWhiff", fx.melee_whiff, 3, False),
+    ("SFX", "Finisher", fx.finisher, 2, False),
+    ("SFX", "PerfectDodge", fx.perfect_dodge, 1, False),
+    ("SFX", "PoiseBreak", fx.poise_break, 2, False),
+    ("UI", "StreakUp", fx.streak_up, 1, False),
     # UI (2D)
     ("UI", "UIClick", fx.ui_click, 1, False),
     ("UI", "UIHover", fx.ui_hover, 1, False),
