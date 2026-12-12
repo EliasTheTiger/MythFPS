@@ -123,6 +123,14 @@ public:
 	UFUNCTION(Exec)
 	void MythGod();
 
+	/** Console: leave the title screen (automated captures, e.g. -ExecCmds="MythPlay"). */
+	UFUNCTION(Exec)
+	void MythPlay();
+
+	/** Console: move the player to a world location and yaw (level walkthroughs, captures). */
+	UFUNCTION(Exec)
+	void MythTeleport(float X, float Y, float Z, float Yaw);
+
 protected:
 	virtual void BeginPlay() override;
 

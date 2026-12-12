@@ -478,4 +478,18 @@ void AMythPlayerController::MythGod()
 	}
 }
 
+void AMythPlayerController::MythPlay()
+{
+	ContinueFromMainMenu();
+}
+
+void AMythPlayerController::MythTeleport(float X, float Y, float Z, float Yaw)
+{
+	if (APawn* ControlledPawn = GetPawn())
+	{
+		ControlledPawn->TeleportTo(FVector(X, Y, Z), FRotator(0.f, Yaw, 0.f));
+		SetControlRotation(FRotator(0.f, Yaw, 0.f));
+	}
+}
+
 #undef LOCTEXT_NAMESPACE
