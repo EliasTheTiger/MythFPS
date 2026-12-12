@@ -1009,7 +1009,7 @@ void AMythHUD::DrawSettingsGraphics(float X, float& Y, float W)
 
 	if (const int32 Dir = MenuOption(X, Y, W, H, LOCTEXT("OptScale", "Чёткость рендеринга").ToString(), MenuPercent(G.ResolutionScale)))
 	{
-		G.ResolutionScale = FMath::Clamp(G.ResolutionScale + Dir * 0.05f, 0.f, 1.f);
+		G.ResolutionScale = FMath::Clamp(G.ResolutionScale + Dir * 0.05f, 0.5f, 1.f);
 	}
 	Y += Step;
 	if (MenuOption(X, Y, W, H, LOCTEXT("OptVSync", "Вертикальная синхронизация").ToString(), MenuOnOff(G.bVSync)) != 0)

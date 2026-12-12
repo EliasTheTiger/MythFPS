@@ -187,7 +187,7 @@ def build_surface_layers(g, position, world_params, creature=False):
     base = g.mul(base, g.add(g.mul(n_fine, 0.3), 0.85))
 
     # Veins: thin ridges of turbulent noise (marble veins, basalt cracks, ichor in flesh).
-    vein = g.sat(g.one_minus(g.mul(n_vein, 7.0)))
+    vein = g.sat(g.one_minus(g.mul(n_vein, 12.0)))
     vein_mask = g.mul(vein, vein_amount)
     base = g.lerp(base, vein_color, vein_mask)
 
@@ -241,7 +241,7 @@ def make_creature(world_params):
 
     rim_color = g.vector("RimColor", (0.0, 0.0, 0.0))
     fresnel = g.node(unreal.MaterialExpressionFresnel, exponent=3.0, base_reflect_fraction=0.0)
-    emissive = g.add(emissive, g.mul(g.mul(rim_color, fresnel), 2.0))
+    emissive = g.add(emissive, g.mul(g.mul(rim_color, fresnel), 0.8))
 
     # Dissolve into ash with a glowing ember edge.
     dissolve = g.scalar("Dissolve", 0.0)
