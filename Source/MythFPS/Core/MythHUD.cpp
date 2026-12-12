@@ -9,6 +9,7 @@
 #include "Player/MythCharacter.h"
 #include "Player/MythInteractionComponent.h"
 #include "Progression/MythProgressionSubsystem.h"
+#include "World/Exploration/MythExplorationHUD.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/Canvas.h"
@@ -137,6 +138,10 @@ void AMythHUD::DrawHUD()
 	}
 	DrawProgression();
 	DrawObjective();
+	if (Hero && !Hero->IsDead() && !Hero->IsUpgradeMenuOpen())
+	{
+		MythExplorationHUD::Draw(this, Canvas, UIScale);
+	}
 	DrawCodexPopup(DeltaSeconds);
 	DrawToasts(DeltaSeconds);
 	if (Hero && Hero->IsUpgradeMenuOpen())
