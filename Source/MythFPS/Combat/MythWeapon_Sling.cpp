@@ -43,7 +43,7 @@ AMythWeapon_Sling::AMythWeapon_Sling()
 void AMythWeapon_Sling::AltFire()
 {
 	const float Now = GetWorld()->GetTimeSeconds();
-	if (!CanFire() || Now - LastAltFireTime < AltFireCooldown || AmmoInMagazine < RicochetAmmoCost)
+	if (!CanFire() || Now - LastAltFireTime < GetAltFireCooldown() || AmmoInMagazine < RicochetAmmoCost)
 	{
 		return;
 	}

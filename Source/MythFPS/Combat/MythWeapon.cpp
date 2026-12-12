@@ -129,7 +129,31 @@ FMythWeaponStats AMythWeapon::GetStats() const
 	Stats.MaxReserve = FMath::RoundToInt(Stats.MaxReserve * (1.f + 0.2f * Level));
 	Stats.ReloadTime *= 1.f - 0.1f * Level;
 	Stats.MaxSpreadDegrees *= 1.f - 0.1f * Level;
+
+	// Skills, relics and forge mods.
+	Stats.Damage *= FMath::Max(0.1f, 1.f + Bonus.DamageMultiplier);
+	Stats.ShotsPerSecond *= FMath::Max(0.1f, 1.f + Bonus.FireRateMultiplier);
+	Stats.MagazineSize = FMath::Max(1, FMath::RoundToInt(Stats.MagazineSize * FMath::Max(0.1f, 1.f + Bonus.MagazineMultiplier)));
+	Stats.MaxReserve = FMath::Max(0, FMath::RoundToInt(Stats.MaxReserve * FMath::Max(0.1f, 1.f + Bonus.ReserveMultiplier)));
+	Stats.ReloadTime /= FMath::Max(0.1f, 1.f + Bonus.ReloadSpeedMultiplier);
+	const float SpreadScale = FMath::Max(0.f, 1.f + Bonus.SpreadMultiplier);
+	Stats.BaseSpreadDegrees *= SpreadScale;
+	Stats.MaxSpreadDegrees *= SpreadScale;
+	Stats.WeakPointMultiplier += Bonus.WeakPointBonus;
 	return Stats;
+}
+
+void AMythWeapon::SetBonus(const FMythWeaponBonus& NewBonus)
+{
+	Bonus = NewBonus;
+	const FMythWeaponStats Stats = GetStats();
+	AmmoInMagazine = FMath::Min(AmmoInMagazine, Stats.MagazineSize);
+	ReserveAmmo = FMath::Min(ReserveAmmo, Stats.MaxReserve);
+}
+
+float AMythWeapon::GetAltFireCooldown() const
+{
+	return AltFireCooldown * FMath::Max(0.2f, 1.f + Bonus.AltFireCooldownMultiplier);
 }
 
 void AMythWeapon::SetUpgradeLevel(int32 NewLevel)
@@ -199,7 +223,7 @@ void AMythWeapon::ConsumeAmmo(int32 Amount)
 float AMythWeapon::GetAltFireReadiness() const
 {
 	const float Elapsed = GetWorld()->GetTimeSeconds() - LastAltFireTime;
-	return FMath::Clamp(Elapsed / FMath::Max(AltFireCooldown, KINDA_SMALL_NUMBER), 0.f, 1.f);
+	return FMath::Clamp(Elapsed / FMath::Max(GetAltFireCooldown(), KINDA_SMALL_NUMBER), 0.f, 1.f);
 }
 
 void AMythWeapon::Tick(float DeltaSeconds)

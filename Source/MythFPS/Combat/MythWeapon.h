@@ -33,6 +33,20 @@ struct FMythWeaponStats
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon") float NoiseRange = 3500.f;
 };
 
+/** Bonuses from skills, relics and forge mods (additive deltas, 0.1 = +10%). */
+struct FMythWeaponBonus
+{
+	float DamageMultiplier = 0.f;
+	float FireRateMultiplier = 0.f;
+	float MagazineMultiplier = 0.f;
+	float ReserveMultiplier = 0.f;
+	float ReloadSpeedMultiplier = 0.f;
+	float SpreadMultiplier = 0.f;
+	float WeakPointBonus = 0.f;
+	float AltFireCooldownMultiplier = 0.f;
+	float ExplosionDamageMultiplier = 0.f;
+};
+
 /**
  * Base first-person weapon. Primary fire is hitscan by default; subclasses
  * override FireShot / AltFire for projectiles and alternate modes.
@@ -59,6 +73,13 @@ public:
 
 	void SetUpgradeLevel(int32 NewLevel);
 	int32 GetUpgradeLevel() const { return UpgradeLevel; }
+
+	/** Progression bonuses on top of the forge level. */
+	void SetBonus(const FMythWeaponBonus& NewBonus);
+	const FMythWeaponBonus& GetBonus() const { return Bonus; }
+
+	/** Alternate mode cooldown after bonuses. */
+	float GetAltFireCooldown() const;
 
 	void AddReserveAmmo(int32 Amount);
 	void RefillAmmo();
@@ -149,6 +170,7 @@ protected:
 	int32 AmmoInMagazine = 0;
 	int32 ReserveAmmo = 0;
 	int32 UpgradeLevel = 0;
+	FMythWeaponBonus Bonus;
 	bool bTriggerHeld = false;
 	bool bReloading = false;
 	bool bEquipped = false;

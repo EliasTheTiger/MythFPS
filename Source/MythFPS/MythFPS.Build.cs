@@ -21,5 +21,13 @@ public class MythFPS : ModuleRules
 			"PhysicsCore",
 			"DeveloperSettings"
 		});
+
+		// Menus: input modes, window modes and display settings.
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"Slate",
+			"SlateCore",
+			"ApplicationCore"
+		});
 	}
 }
