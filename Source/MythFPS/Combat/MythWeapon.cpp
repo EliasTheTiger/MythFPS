@@ -11,6 +11,7 @@
 #include "Perception/AISense_Hearing.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 AMythWeapon::AMythWeapon()
 {
@@ -105,6 +106,10 @@ void AMythWeapon::OnEquipped()
 	bEquipped = true;
 	SetActorHiddenInGame(false);
 	ReloadTilt = 1.f; // raise animation
+	if (HasActorBegunPlay())
+	{
+		UMythAudioSubsystem::Play2D(this, TEXT("WeaponEquip"));
+	}
 	if (AmmoInMagazine <= 0)
 	{
 		Reload();
@@ -204,6 +209,11 @@ void AMythWeapon::Reload()
 	}
 	bReloading = true;
 	GetWorldTimerManager().SetTimer(ReloadTimer, this, &AMythWeapon::FinishReload, Stats.ReloadTime, false);
+	if (!ReloadSound.IsNone())
+	{
+		// Speed the sound up a little when upgrades shorten the reload.
+		UMythAudioSubsystem::Play2D(this, ReloadSound, 1.f, FMath::Clamp(ReloadSoundLength / FMath::Max(Stats.ReloadTime, 0.1f), 0.8f, 1.4f));
+	}
 }
 
 void AMythWeapon::FinishReload()
@@ -322,6 +332,7 @@ void AMythWeapon::FireShot()
 		{
 			const FMythHitOutcome Outcome = MythCombat::DealPointDamage(this, GetWielderController(), Hit, Direction, Stats.Damage, Stats.WeakPointMultiplier, DamageType, Stats.ImpactImpulse);
 			AMythBurst::Spawn(GetWorld(), Hit.ImpactPoint, Outcome.bWeakPoint ? MythPalette::Ichor : TracerColor, Outcome.bWeakPoint ? 22.f : 10.f, 0.12f, 3000.f);
+			UMythAudioSubsystem::PlayImpact(this, Hit, Outcome.bWeakPoint);
 		}
 	}
 
@@ -330,9 +341,14 @@ void AMythWeapon::FireShot()
 	ReportNoise(1.f);
 }
 
-void AMythWeapon::PlayFireFeedback(float RecoilScale)
+void AMythWeapon::PlayFireFeedback(float RecoilScale, bool bAltFire)
 {
 	const FMythWeaponStats Stats = GetStats();
+	const FName Sound = bAltFire && !AltFireSound.IsNone() ? AltFireSound : FireSound;
+	if (!Sound.IsNone())
+	{
+		UMythAudioSubsystem::Play2D(this, Sound);
+	}
 	FlashTimeLeft = 0.04f;
 	KickBack = FMath::Min(KickBack + 0.6f * RecoilScale, 1.5f);
 	if (Wielder.IsValid())

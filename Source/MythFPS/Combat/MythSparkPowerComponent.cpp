@@ -12,6 +12,7 @@
 #include "Perception/AISense_Hearing.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 UMythSparkPowerComponent::UMythSparkPowerComponent()
 {
@@ -67,6 +68,7 @@ bool UMythSparkPowerComponent::TryForgeHeat()
 	UWorld* World = GetWorld();
 	LastUseTime = World->GetTimeSeconds();
 	Energy -= GetForgeHeatCost();
+	UMythAudioSubsystem::Play2D(this, TEXT("ForgeHeat"));
 
 	const float Damage = (BaseDamage + 15.f * ForgeHeatLevel) * FMath::Max(0.1f, 1.f + Bonus.DamageMultiplier);
 	const float BurnDps = (BaseBurnPerSecond + 4.f * ForgeHeatLevel) * FMath::Max(0.1f, 1.f + Bonus.BurnMultiplier);

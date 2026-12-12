@@ -42,6 +42,8 @@ public:
 
 	EMythWeather GetWeather() const { return TargetWeather; }
 	FVector2D GetWind() const { return Wind; }
+	/** 0 clear .. 1 full ash storm (smoothed): drives the storm sound bed. */
+	float GetStorminess() const { return Storminess; }
 
 protected:
 	virtual void BeginPlay() override;

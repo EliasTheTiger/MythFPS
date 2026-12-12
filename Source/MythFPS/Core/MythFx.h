@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class UPointLightComponent;
+class UAudioComponent;
 
 /**
  * Placeholder VFX that needs no assets: a short-lived glowing beam (tracer).
@@ -81,9 +82,14 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Fx")
 	TObjectPtr<USceneComponent> Root;
+
+	/** Crackling loop (only the first few flames get one: shared budget). */
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Sound;
 
 	UPROPERTY(VisibleAnywhere, Category = "Fx")
 	TArray<TObjectPtr<UStaticMeshComponent>> Tongues;

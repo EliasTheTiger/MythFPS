@@ -14,6 +14,8 @@
 #include "Perception/AISense_Hearing.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
+#include "Player/MythCharacter.h"
 
 AMythProjectile::AMythProjectile()
 {
@@ -110,13 +112,26 @@ void AMythProjectile::OnProjectileHit(UPrimitiveComponent* HitComponent, AActor*
 		}
 		bArmed = true;
 		ArmedTime = 0.f;
+		if (Cast<AMythCharacter>(Shooter))
+		{
+			UMythAudioSubsystem::PlayAt(this, TEXT("ImpactBolt"), Hit.ImpactPoint, 0.9f, 0.9f);
+		}
 		GetWorldTimerManager().SetTimer(FuseTimer, this, &AMythProjectile::Explode, FuseTime, false);
 		SetLifeSpan(FuseTime + 1.f);
 		return;
 	}
 
-	MythCombat::DealPointDamage(this, ShooterController, Hit, Direction, Damage, WeakPointMultiplier, DamageType, Impulse);
+	const FMythHitOutcome Outcome = MythCombat::DealPointDamage(this, ShooterController, Hit, Direction, Damage, WeakPointMultiplier, DamageType, Impulse);
 	AMythBurst::Spawn(GetWorld(), Hit.ImpactPoint, VisualColor, 18.f, 0.15f, 4000.f);
+	if (!Cast<AMythCharacter>(Shooter))
+	{
+		// Creature magic (sun orbs, wisps) fizzles out.
+		UMythAudioSubsystem::PlayAt(this, TEXT("OrbImpact"), Hit.ImpactPoint);
+	}
+	else
+	{
+		UMythAudioSubsystem::PlayImpact(this, Hit, Outcome.bWeakPoint, TEXT("ImpactBolt"));
+	}
 	Destroy();
 }
 
@@ -161,6 +176,8 @@ void AMythProjectile::Explode()
 		Fire->IgniteAt(Origin, ExplosionRadius * 0.6f, ShooterController);
 	}
 	AMythBurst::Spawn(World, Origin, MythPalette::Ichor, ExplosionRadius * 0.6f, 0.45f, 60000.f);
+	// The heroine's ichor bolts blow up; a scarab's sun orb bursts with a magic fizz.
+	UMythAudioSubsystem::PlayAt(this, Cast<AMythCharacter>(Shooter) ? TEXT("Explosion") : TEXT("OrbImpact"), Origin);
 	UAISense_Hearing::ReportNoiseEvent(World, Origin, 1.f, Shooter, 5000.f);
 	Destroy();
 }
