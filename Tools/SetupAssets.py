@@ -380,8 +380,10 @@ def make_flame(name, smoke):
         shape = g.sat(g.mul(body, 3.0))
         base_fade = g.sat(g.mul(h, 10.0))
         flame = g.mul(g.mul(shape, base_fade), g.add(g.mul(n2, 0.5), 0.5))
-        core = g.sat(g.mul(g.sub(flame, 0.45), 2.5))
-        tint = g.lerp(g.vector("Color", (1.0, 0.32, 0.06)), g.const3((1.0, 0.82, 0.5)), core)
+        # Squared falloff: soft dark-red edges, bright only in the dense core (no white wall when layered).
+        flame = g.mul(flame, flame)
+        core = g.sat(g.mul(g.sub(flame, 0.55), 3.0))
+        tint = g.lerp(g.vector("Color", (0.9, 0.22, 0.03)), g.const3((1.0, 0.6, 0.22)), core)
         g.out(g.mul(g.mul(tint, flame), g.scalar("Intensity", 12.0)), MP.MP_EMISSIVE_COLOR)
     return m
 

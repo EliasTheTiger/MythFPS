@@ -36,8 +36,19 @@ UMythSettingsSubsystem* UMythSettingsSubsystem::Get(const UObject* WorldContextO
 void UMythSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	const bool bFirstLaunch = !UGameplayStatics::DoesSaveGameExist(SlotName, 0);
 	Load();
 	ApplyGlobal();
+	// First launch: render at native resolution (the scalability default upsamples from ~73%).
+	if (bFirstLaunch)
+	{
+		if (UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+		{
+			User->SetResolutionScaleNormalized(1.f);
+			User->ApplySettings(false);
+		}
+		Save();
+	}
 	// A render scale near zero (left over from an early build) makes the whole picture blurry:
 	// restore native resolution once.
 	if (UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr)

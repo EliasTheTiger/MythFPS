@@ -180,7 +180,7 @@ void AMythFlame::BeginPlay()
 			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(FireMaterial, this);
 			Mid->SetScalarParameterValue(TEXT("Seed"), Seed + Index * 3.1f);
 			// Additive and many tufts overlap on a grass fire: the material default (12) blooms into a white wall.
-			Mid->SetScalarParameterValue(TEXT("Intensity"), 4.5f);
+			Mid->SetScalarParameterValue(TEXT("Intensity"), 3.f);
 			Tongues[Index]->SetMaterial(0, Mid);
 			Tongues[Index]->SetRelativeRotation(FRotator(0.f, Index * 60.f, 90.f));
 			Tongues[Index]->SetTranslucentSortPriority(1);
@@ -198,7 +198,7 @@ void AMythFlame::BeginPlay()
 				Quad->SetStaticMesh(MythVisuals::Plane());
 				UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(SmokeMaterial, this);
 				Mid->SetScalarParameterValue(TEXT("Seed"), Seed + 7.f + Index * 5.3f);
-				Mid->SetScalarParameterValue(TEXT("Opacity"), 0.6f);
+				Mid->SetScalarParameterValue(TEXT("Opacity"), 0.85f);
 				Quad->SetMaterial(0, Mid);
 				Quad->SetRelativeRotation(FRotator(0.f, 30.f + Index * 90.f, 90.f));
 				Quad->RegisterComponent();
@@ -270,8 +270,8 @@ void AMythFlame::Tick(float DeltaSeconds)
 		for (int32 Index = 0; Index < Tongues.Num(); ++Index)
 		{
 			const float Breath = 0.9f + 0.1f * FMath::Sin(T * (4.f + Index * 1.3f));
-			const float Width = Size * 2.2f * Fade;
-			const float Height = Size * 3.f * Breath * Fade;
+			const float Width = Size * 1.6f * Fade;
+			const float Height = Size * 2.6f * Breath * Fade;
 			Tongues[Index]->SetRelativeScale3D(FVector(FMath::Max(Width, 0.1f) / 100.f, FMath::Max(Height, 0.1f) / 100.f, 1.f));
 			Tongues[Index]->SetRelativeLocation(FVector(0.f, 0.f, Height * 0.5f - Size * 0.1f));
 		}
@@ -280,7 +280,7 @@ void AMythFlame::Tick(float DeltaSeconds)
 			const float Width = Size * 3.5f * Fade;
 			const float Height = Size * 6.f * Fade;
 			SmokeQuads[Index]->SetRelativeScale3D(FVector(FMath::Max(Width, 0.1f) / 100.f, FMath::Max(Height, 0.1f) / 100.f, 1.f));
-			SmokeQuads[Index]->SetRelativeLocation(FVector(0.f, 0.f, Size * 1.6f + Height * 0.5f));
+			SmokeQuads[Index]->SetRelativeLocation(FVector(0.f, 0.f, Size * 1.2f + Height * 0.5f));
 		}
 		const float QuadFlicker = 0.75f + 0.25f * FMath::Sin(T * 17.f) * FMath::Sin(T * 7.3f);
 		Light->SetIntensity(Size * 160.f * QuadFlicker * Fade);
