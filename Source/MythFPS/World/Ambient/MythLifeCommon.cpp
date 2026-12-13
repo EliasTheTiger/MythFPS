@@ -1,4 +1,4 @@
-#include "World/Ambient/MythLifeCommon.h"
+﻿#include "World/Ambient/MythLifeCommon.h"
 #include "Core/MythVisuals.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SceneComponent.h"

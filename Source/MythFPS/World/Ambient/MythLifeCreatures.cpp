@@ -1,4 +1,4 @@
-#include "World/Ambient/MythLifeCreatures.h"
+﻿#include "World/Ambient/MythLifeCreatures.h"
 #include "World/Ambient/MythLifeCommon.h"
 #include "World/Ambient/MythLifeLights.h"
 #include "Core/MythAudio.h"
