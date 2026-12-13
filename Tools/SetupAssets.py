@@ -317,7 +317,9 @@ def make_foliage(world_params):
 def make_world_parameters():
     mpc = new_asset("MPC_MythWorld", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
     scalars = []
-    for name, value in (("WindStrength", 0.35), ("Storm", 0.0), ("TimeOfDay", 17.2), ("Night", 0.0)):
+    for name, value in (("WindStrength", 0.35), ("Storm", 0.0), ("TimeOfDay", 17.2), ("Night", 0.0),
+                        # Weather: written by the weather system, read by M_MythPBR (Tools/SetupArt.py).
+                        ("Wetness", 0.0), ("RainIntensity", 0.0)):
         p = unreal.CollectionScalarParameter()
         p.set_editor_property("parameter_name", name)
         p.set_editor_property("default_value", value)

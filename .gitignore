@@ -25,3 +25,6 @@ __pycache__/
 
 # Local Python packages used by the Codex mesh generator (third-party binaries)
 Art/Generated/.deps/
+
+# Downloaded CC0 assets from Poly Haven (Tools/FetchPolyHaven.ps1 re-creates them)
+Art/External/PolyHaven/
