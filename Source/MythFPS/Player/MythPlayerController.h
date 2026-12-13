@@ -163,6 +163,10 @@ public:
 	UFUNCTION(Exec)
 	void MythMelee();
 
+	/** Console: spawn an enemy of EMythEnemyRole index in front of the camera, facing it, and freeze it for a portrait. */
+	UFUNCTION(Exec)
+	void MythShowcase(int32 RoleIndex, float Distance);
+
 	/** Console: run any console command after Delay seconds, e.g. "MythLater 5 ProfileGPU". */
 	UFUNCTION(Exec)
 	void MythLater(float Delay, const FString& Command);

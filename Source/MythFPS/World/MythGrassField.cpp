@@ -18,6 +18,11 @@ AMythGrassField::AMythGrassField()
 	Blades->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Blades->SetCastShadow(false);
 	Blades->SetGenerateOverlapEvents(false);
+	// Thin blades add nothing to GI, and a burning field rewrites instances every 0.1 s: inside the Lumen
+	// scene that forced ~300 card re-captures per frame (11 ms GPU on a grass fire).
+	Blades->SetAffectDynamicIndirectLighting(false);
+	Blades->SetAffectDistanceFieldLighting(false);
+	Blades->bVisibleInRayTracing = false;
 	Blades->NumCustomDataFloats = 1; // 0 = fresh, 0.5 = burning, 1 = ash
 	RootComponent = Blades;
 }

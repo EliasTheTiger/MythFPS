@@ -5,6 +5,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Misc/ConfigCacheIni.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -38,6 +39,20 @@ void UMythSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 	Load();
 	ApplyGlobal();
+	// Once per install: render at native resolution (the scalability default upsamples from ~73%,
+	// which made the picture soft). Later changes in the settings menu are kept.
+	bool bNativeScaleApplied = false;
+	GConfig->GetBool(TEXT("MythFPS"), TEXT("bNativeScaleApplied"), bNativeScaleApplied, GGameUserSettingsIni);
+	if (!bNativeScaleApplied)
+	{
+		if (UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+		{
+			User->SetResolutionScaleNormalized(1.f);
+			User->ApplySettings(false);
+		}
+		GConfig->SetBool(TEXT("MythFPS"), TEXT("bNativeScaleApplied"), true, GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
 	// A render scale near zero (left over from an early build) makes the whole picture blurry:
 	// restore native resolution once.
 	if (UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr)

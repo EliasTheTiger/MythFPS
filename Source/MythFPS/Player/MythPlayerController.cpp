@@ -8,6 +8,9 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "AI/MythBestiary.h"
+#include "AI/MythEnemy.h"
+#include "AIController.h"
 #include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythPlayerController"
@@ -584,6 +587,43 @@ void AMythPlayerController::MythMelee()
 	{
 		Hero->DebugMelee();
 	}
+}
+
+void AMythPlayerController::MythShowcase(int32 RoleIndex, float Distance)
+{
+	APawn* Hero = GetPawn();
+	UWorld* World = GetWorld();
+	if (!Hero || !World)
+	{
+		return;
+	}
+	const FRotator Facing(0.f, GetControlRotation().Yaw, 0.f);
+	FVector Location = Hero->GetActorLocation() + Facing.Vector() * FMath::Max(150.f, Distance);
+	FHitResult Ground;
+	FCollisionQueryParams Query(NAME_None, false, Hero);
+	if (World->LineTraceSingleByChannel(Ground, Location + FVector(0.f, 0.f, 400.f), Location - FVector(0.f, 0.f, 2000.f), ECC_Visibility, Query))
+	{
+		Location = Ground.ImpactPoint + FVector(0.f, 0.f, 120.f);
+	}
+	const EMythEnemyRole EnemyRole = static_cast<EMythEnemyRole>(FMath::Clamp(RoleIndex, 0, static_cast<int32>(EMythEnemyRole::Boss)));
+	AMythEnemy* Enemy = MythBestiary::SpawnEnemy(World, EnemyRole, FTransform(FRotator(0.f, Facing.Yaw + 180.f, 0.f), Location), false);
+	if (!Enemy)
+	{
+		return;
+	}
+	TWeakObjectPtr<AMythEnemy> Weak(Enemy);
+	FTimerHandle Handle;
+	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([Weak]()
+	{
+		if (AMythEnemy* Posed = Weak.Get())
+		{
+			if (AController* Brain = Posed->GetController())
+			{
+				Brain->UnPossess();
+			}
+			Posed->CustomTimeDilation = 0.02f;
+		}
+	}), 0.8f, false);
 }
 
 #undef LOCTEXT_NAMESPACE

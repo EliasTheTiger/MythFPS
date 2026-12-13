@@ -6,6 +6,13 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Components/MeshComponent.h"
+#include "Components/SceneComponent.h"
+#include "Components/DecalComponent.h"
+#include "GameFramework/Actor.h"
+#include "Kismet/GameplayStatics.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetRegistry/AssetData.h"
+#include "Modules/ModuleManager.h"
 
 namespace
 {
@@ -68,47 +75,138 @@ namespace
 		return LoadSoft(Cache, bTried, UMythAssetSettings::Get().WorldParameters);
 	}
 
-	/** Textured material instance for a surface (MI_<Name> from Tools/SetupArt.py), and its reference albedo. */
-	UMaterialInterface* TexturedInstance(EMythSurface Surface, FLinearColor& OutReference)
+	/** Generated surface a CC0 surface falls back to when its MI_PBR_* instance is not installed. */
+	EMythSurface LegacySurface(EMythSurface Surface)
 	{
-		const TCHAR* Name = nullptr;
 		switch (Surface)
 		{
-		case EMythSurface::Marble: Name = TEXT("Marble"); OutReference = MythPalette::Marble; break;
-		case EMythSurface::Stone: Name = TEXT("Ashlar"); OutReference = FLinearColor(0.38f, 0.35f, 0.31f); break;
-		case EMythSurface::Rock: Name = TEXT("Rock"); OutReference = FLinearColor(0.3f, 0.28f, 0.25f); break;
-		case EMythSurface::Paving: Name = TEXT("Paving"); OutReference = MythPalette::MarbleDark; break;
-		case EMythSurface::Ground: Name = TEXT("Ground"); OutReference = FLinearColor(0.3f, 0.28f, 0.25f); break;
-		case EMythSurface::Bronze: Name = TEXT("Bronze"); OutReference = MythPalette::Bronze; break;
-		case EMythSurface::HeroArmor: Name = TEXT("Bronze"); OutReference = MythPalette::Bronze; break;
-		case EMythSurface::Basalt: Name = TEXT("Basalt"); OutReference = MythPalette::Basalt; break;
-		case EMythSurface::Wood: Name = TEXT("Wood"); OutReference = MythPalette::Wood; break;
-		case EMythSurface::Leather: Name = TEXT("Leather"); OutReference = FLinearColor(0.11f, 0.065f, 0.04f); break;
-		default: return nullptr;
+		case EMythSurface::Moss: return EMythSurface::Rock;
+		case EMythSurface::Sand: return EMythSurface::Ground;
+		case EMythSurface::Mud: return EMythSurface::Ground;
+		case EMythSurface::Cobble: return EMythSurface::Paving;
+		case EMythSurface::Plaster: return EMythSurface::Stone;
+		case EMythSurface::RoofTile: return EMythSurface::Stone;
+		case EMythSurface::Bark: return EMythSurface::Wood;
+		case EMythSurface::RustMetal: return EMythSurface::Bronze;
+		case EMythSurface::Sandstone: return EMythSurface::Stone;
+		case EMythSurface::Gravel: return EMythSurface::Ground;
+		default: return Surface;
 		}
+	}
+
+	/** Material instance /Game/Myth/Materials/<AssetName> (cached, misses too). */
+	UMaterialInterface* LoadMaterialCached(const FString& AssetName)
+	{
 		static TMap<FString, TWeakObjectPtr<UMaterialInterface>> Cache;
 		static TSet<FString> Missing;
-		const FString Key(Name);
-		if (Missing.Contains(Key))
+		if (Missing.Contains(AssetName))
 		{
 			return nullptr;
 		}
-		if (TWeakObjectPtr<UMaterialInterface>* Found = Cache.Find(Key))
+		if (TWeakObjectPtr<UMaterialInterface>* Found = Cache.Find(AssetName))
 		{
 			if (Found->IsValid())
 			{
 				return Found->Get();
 			}
 		}
-		const FString Path = FString::Printf(TEXT("/Game/Myth/Materials/MI_%s.MI_%s"), Name, Name);
+		const FString Path = FString::Printf(TEXT("/Game/Myth/Materials/%s.%s"), *AssetName, *AssetName);
 		UMaterialInterface* Loaded = LoadObject<UMaterialInterface>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		if (!Loaded)
 		{
-			Missing.Add(Key);
+			Missing.Add(AssetName);
 			return nullptr;
 		}
-		Cache.Add(Key, Loaded);
+		Cache.Add(AssetName, Loaded);
 		return Loaded;
+	}
+
+	/** Generated textured instance name (MI_<Name>) and its reference albedo, for the generated surfaces. */
+	const TCHAR* TexturedName(EMythSurface Surface, FLinearColor& OutReference)
+	{
+		switch (Surface)
+		{
+		case EMythSurface::Marble: OutReference = MythPalette::Marble; return TEXT("Marble");
+		case EMythSurface::Stone: OutReference = FLinearColor(0.38f, 0.35f, 0.31f); return TEXT("Ashlar");
+		case EMythSurface::Rock: OutReference = FLinearColor(0.3f, 0.28f, 0.25f); return TEXT("Rock");
+		case EMythSurface::Paving: OutReference = MythPalette::MarbleDark; return TEXT("Paving");
+		case EMythSurface::Ground: OutReference = FLinearColor(0.3f, 0.28f, 0.25f); return TEXT("Ground");
+		case EMythSurface::Bronze: OutReference = MythPalette::Bronze; return TEXT("Bronze");
+		case EMythSurface::HeroArmor: OutReference = MythPalette::Bronze; return TEXT("Bronze");
+		case EMythSurface::Basalt: OutReference = MythPalette::Basalt; return TEXT("Basalt");
+		case EMythSurface::Wood: OutReference = MythPalette::Wood; return TEXT("Wood");
+		case EMythSurface::Leather: OutReference = FLinearColor(0.11f, 0.065f, 0.04f); return TEXT("Leather");
+		default: return nullptr;
+		}
+	}
+
+	/** MI_PBR_<Name> base name (Tools/cc0_curated.json "materials" keys without _A/_B) and reference albedo. */
+	const TCHAR* PbrName(EMythSurface Surface, FLinearColor& OutReference)
+	{
+		switch (Surface)
+		{
+		case EMythSurface::Moss: OutReference = FLinearColor(0.2f, 0.24f, 0.14f); return TEXT("Moss");
+		case EMythSurface::Sand: OutReference = FLinearColor(0.55f, 0.48f, 0.36f); return TEXT("Sand");
+		case EMythSurface::Mud: OutReference = FLinearColor(0.18f, 0.14f, 0.1f); return TEXT("Mud");
+		case EMythSurface::Cobble: OutReference = FLinearColor(0.35f, 0.33f, 0.3f); return TEXT("Cobble");
+		case EMythSurface::Plaster: OutReference = FLinearColor(0.62f, 0.58f, 0.5f); return TEXT("Plaster");
+		case EMythSurface::RoofTile: OutReference = FLinearColor(0.5f, 0.25f, 0.15f); return TEXT("RoofTile");
+		case EMythSurface::Bark: OutReference = FLinearColor(0.2f, 0.14f, 0.09f); return TEXT("Bark");
+		case EMythSurface::RustMetal: OutReference = MythPalette::Rust; return TEXT("RustMetal");
+		case EMythSurface::Sandstone: OutReference = FLinearColor(0.6f, 0.48f, 0.34f); return TEXT("Sandstone");
+		case EMythSurface::Gravel: OutReference = FLinearColor(0.35f, 0.33f, 0.3f); return TEXT("Gravel");
+		default: return TexturedName(Surface, OutReference);
+		}
+	}
+
+	/**
+	 * Photoscanned instance MI_PBR_<Name>_A / _B (variant by world location) or MI_PBR_<Name>
+	 * (Tools/SetupArt.py, CC0 layer), else the generated MI_<Name>. OutReference is the albedo the
+	 * caller's colour is compared with to keep per-object shading as a tint.
+	 */
+	UMaterialInterface* TexturedInstance(EMythSurface Surface, const FVector& Location, FLinearColor& OutReference)
+	{
+		if (const TCHAR* Pbr = PbrName(Surface, OutReference))
+		{
+			const FString Base = FString(TEXT("MI_PBR_")) + Pbr;
+			UMaterialInterface* A = LoadMaterialCached(Base + TEXT("_A"));
+			UMaterialInterface* B = LoadMaterialCached(Base + TEXT("_B"));
+			if (A && B)
+			{
+				return MythVisuals::SurfaceVariant(Location, 2) == 0 ? A : B;
+			}
+			if (A || B)
+			{
+				return A ? A : B;
+			}
+			if (UMaterialInterface* Single = LoadMaterialCached(Base))
+			{
+				return Single;
+			}
+		}
+		const TCHAR* Name = TexturedName(LegacySurface(Surface), OutReference);
+		return Name ? LoadMaterialCached(FString(TEXT("MI_")) + Name) : nullptr;
+	}
+
+	/** Where a material is going to be used, for the location-hashed variants. */
+	FVector OuterLocation(const UObject* Outer)
+	{
+		if (const USceneComponent* Scene = Cast<USceneComponent>(Outer))
+		{
+			return Scene->GetComponentLocation();
+		}
+		if (const AActor* Actor = Cast<AActor>(Outer))
+		{
+			return Actor->GetActorLocation();
+		}
+		if (const UActorComponent* Component = Cast<UActorComponent>(Outer))
+		{
+			if (const AActor* Owner = Component->GetOwner())
+			{
+				return Owner->GetActorLocation();
+			}
+		}
+		return FVector::ZeroVector;
 	}
 
 	float Luminance(const FLinearColor& Color)
@@ -313,7 +411,7 @@ UStaticMesh* MythVisuals::ArtMesh(const TCHAR* Name)
 UMaterialInstanceDynamic* MythVisuals::MakeSurface(UObject* Outer, EMythSurface Surface, const FLinearColor& Color)
 {
 	FLinearColor Reference;
-	if (UMaterialInterface* Textured = TexturedInstance(Surface, Reference))
+	if (UMaterialInterface* Textured = TexturedInstance(Surface, OuterLocation(Outer), Reference))
 	{
 		if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Textured, Outer))
 		{
@@ -330,7 +428,7 @@ UMaterialInstanceDynamic* MythVisuals::MakeSurface(UObject* Outer, EMythSurface 
 			return MID;
 		}
 	}
-	return Build(Outer, MakeParams(Surface, Color));
+	return Build(Outer, MakeParams(LegacySurface(Surface), Color));
 }
 
 UMaterialInstanceDynamic* MythVisuals::Paint(UMeshComponent* Mesh, EMythSurface Surface, const FLinearColor& Color)
@@ -387,4 +485,107 @@ void MythVisuals::SetWorldVector(const UObject* WorldContext, FName Name, const 
 	{
 		UKismetMaterialLibrary::SetVectorParameterValue(const_cast<UObject*>(WorldContext), Collection, Name, Value);
 	}
+}
+
+int32 MythVisuals::SurfaceVariant(const FVector& Location, int32 Count)
+{
+	if (Count <= 1)
+	{
+		return 0;
+	}
+	// 1 m grid: pieces of one wall share a variant, neighbouring structures differ.
+	const int32 X = FMath::FloorToInt32(Location.X / 100.0);
+	const int32 Y = FMath::FloorToInt32(Location.Y / 100.0);
+	const int32 Z = FMath::FloorToInt32(Location.Z / 100.0);
+	uint32 Hash = HashCombine(HashCombine(GetTypeHash(X), GetTypeHash(Y)), GetTypeHash(Z));
+	Hash ^= Hash >> 16;
+	Hash *= 0x7feb352dU;
+	Hash ^= Hash >> 15;
+	return static_cast<int32>(Hash % static_cast<uint32>(Count));
+}
+
+UStaticMesh* MythVisuals::PropMesh(FName Id)
+{
+	if (Id.IsNone())
+	{
+		return nullptr;
+	}
+	static TMap<FName, TWeakObjectPtr<UStaticMesh>> Cache;
+	static TSet<FName> Missing;
+	if (Missing.Contains(Id))
+	{
+		return nullptr;
+	}
+	if (TWeakObjectPtr<UStaticMesh>* Found = Cache.Find(Id))
+	{
+		if (Found->IsValid())
+		{
+			return Found->Get();
+		}
+	}
+	const FString Name = Id.ToString();
+	const FString Folder = FString::Printf(TEXT("/Game/Myth/CC0/Props/%s"), *Name);
+	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Mesh)
+	{
+		// The importer could not rename the mesh to <Id>: take the largest static mesh of the folder.
+		IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+		TArray<FAssetData> Assets;
+		Registry.GetAssetsByPath(FName(*Folder), Assets, /*bRecursive=*/true);
+		double BestSize = -1.0;
+		for (const FAssetData& Asset : Assets)
+		{
+			if (Asset.AssetClassPath != UStaticMesh::StaticClass()->GetClassPathName())
+			{
+				continue;
+			}
+			if (UStaticMesh* Candidate = Cast<UStaticMesh>(Asset.GetAsset()))
+			{
+				const double Size = Candidate->GetBounds().BoxExtent.SizeSquared();
+				if (Size > BestSize)
+				{
+					BestSize = Size;
+					Mesh = Candidate;
+				}
+			}
+		}
+	}
+	if (!Mesh)
+	{
+		Missing.Add(Id);
+		return nullptr;
+	}
+	Cache.Add(Id, Mesh);
+	return Mesh;
+}
+
+UMaterialInterface* MythVisuals::DecalMaterial(EMythDecal Kind)
+{
+	const TCHAR* Name = nullptr;
+	switch (Kind)
+	{
+	case EMythDecal::Cracks: Name = TEXT("Cracks"); break;
+	case EMythDecal::Moss: Name = TEXT("Moss"); break;
+	case EMythDecal::Dirt: Name = TEXT("Dirt"); break;
+	case EMythDecal::Scorch: Name = TEXT("Scorch"); break;
+	case EMythDecal::IchorStain: Name = TEXT("IchorStain"); break;
+	case EMythDecal::Blood: Name = TEXT("Blood"); break;
+	default: return nullptr;
+	}
+	return LoadMaterialCached(FString(TEXT("MI_Decal_")) + Name);
+}
+
+UDecalComponent* MythVisuals::SpawnDecal(UObject* WorldContext, EMythDecal Kind, const FVector& Location, const FRotator& Rotation, const FVector& Size, float LifeSpan)
+{
+	UMaterialInterface* Material = DecalMaterial(Kind);
+	if (!Material || !WorldContext)
+	{
+		return nullptr;
+	}
+	UDecalComponent* Decal = UGameplayStatics::SpawnDecalAtLocation(WorldContext, Material, Size, Location, Rotation, LifeSpan);
+	if (Decal)
+	{
+		Decal->SetFadeScreenSize(0.002f);
+	}
+	return Decal;
 }
