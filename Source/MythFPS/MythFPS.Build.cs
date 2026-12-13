@@ -28,7 +28,9 @@ public class MythFPS : ModuleRules
 			"Slate",
 			"SlateCore",
 			"ApplicationCore",
-			"AssetRegistry"   // MythVisuals::PropMesh folder lookup
+			"AssetRegistry",   // MythVisuals::PropMesh folder lookup
+			// Waving cloth of the living-world banners (World/Ambient/MythLifeBanner).
+			"ProceduralMeshComponent"
 		});
 	}
 }

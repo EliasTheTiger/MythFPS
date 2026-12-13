@@ -54,4 +54,8 @@ if ($LASTEXITCODE -ne 0) { throw "ImportCreatures.py failed ($LASTEXITCODE)" }
 $WeatherScript = Join-Path $PSScriptRoot "SetupWeatherFX.py"
 & $Editor $Uproject -run=pythonscript -script="$WeatherScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
 if ($LASTEXITCODE -ne 0) { throw "SetupWeatherFX.py failed ($LASTEXITCODE)" }
+
+$LifeScript = Join-Path $PSScriptRoot "SetupLifeFX.py"
+& $Editor $Uproject -run=pythonscript -script="$LifeScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
+if ($LASTEXITCODE -ne 0) { Write-Warning "SetupLifeFX.py failed ($LASTEXITCODE): banners and birds use the fallback look" }
 Write-Host "Content installed."
