@@ -3,6 +3,7 @@
 #include "Core/MythTypes.h"
 #include "Player/MythCharacter.h"
 #include "AI/MythEnemy.h"
+#include "World/Ambient/MythWaterBody.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/PrimitiveComponent.h"
 #include "GameFramework/Controller.h"
@@ -31,6 +32,13 @@ FMythHitOutcome MythCombat::DealPointDamage(
 	AActor* HitActor = Hit.GetActor();
 	if (!HitActor)
 	{
+		return Outcome;
+	}
+
+	// Shots into water only splash (every hitscan weapon and projectile passes through here).
+	if (Cast<AMythWaterBody>(HitActor))
+	{
+		AMythWaterBody::Splash(HitActor->GetWorld(), Hit.ImpactPoint, FMath::Clamp(BaseDamage / 40.f, 0.3f, 1.5f));
 		return Outcome;
 	}
 

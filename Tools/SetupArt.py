@@ -326,6 +326,15 @@ def make_textured_master():
     rough = g.mul(g.mask(orm, g=True), rough_scale)
     if ash is not None:
         rough = g.lerp(rough, 1.0, ash)
+    # Rain soaks surfaces (MPC "Wetness", written by the environment director): darker, glossier.
+    if world_params is not None:
+        mpc_scalars = [str(p.get_editor_property("parameter_name")) for p in world_params.get_editor_property("scalar_parameters")]
+        if "Wetness" in mpc_scalars:
+            wetness = g.node(unreal.MaterialExpressionCollectionParameter, -1800, collection=world_params, parameter_name="Wetness")
+            up_wet = g.add(g.mul(g.unary(unreal.MaterialExpressionSaturate, g.mask(nrm, b=True)), 0.5), 0.5)
+            wet = g.mul(wetness, up_wet)
+            color = g.mul(color, g.lerp(1.0, 0.6, wet))
+            rough = g.lerp(rough, 0.12, wet)
     metal = g.mul(g.mask(orm, b=True), metal_scale)
     ao = g.mask(orm, r=True)
 

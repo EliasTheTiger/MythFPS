@@ -16,6 +16,7 @@ from audio_dsp import write_wav, SR  # noqa: E402
 import audio_sfx as fx  # noqa: E402
 import audio_voice as vo  # noqa: E402
 import audio_music as mu  # noqa: E402
+import audio_weather as we  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "Art", "Audio"))
 
@@ -55,6 +56,7 @@ CUES = [
     ("SFX", "ForgeHeat", fx.forge_heat, 2, False),
     ("SFX", "ThunderNear", lambda s: fx.thunder(s, True), 3, False),
     ("SFX", "ThunderFar", lambda s: fx.thunder(s + 20, False), 3, False),
+    ("SFX", "Splash", we.splash, 3, False),
     ("SFX", "ShieldBreak", fx.shield_break, 1, False),
     ("SFX", "OrbCast", fx.orb_cast, 2, False),
     ("SFX", "WispCast", fx.wisp_cast, 2, False),
@@ -97,6 +99,7 @@ CUES = [
     ("Ambience", "AmbNecropolis", lambda s: mu.ambience_necropolis(), 1, True),
     ("Ambience", "AmbGrove", lambda s: mu.ambience_grove(), 1, True),
     ("Ambience", "AmbStorm", lambda s: mu.ambience_storm(), 1, True),
+    ("Ambience", "AmbRain", lambda s: we.rain_loop(), 1, True),
 ]
 
 VOICE_COUNTS = {"Alert": 2, "Attack": 2, "Pain": 3, "Death": 2}

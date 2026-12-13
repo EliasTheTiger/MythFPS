@@ -4,6 +4,7 @@
 #include "AI/Bosses/MythBoss.h"
 #include "Player/MythPlayerController.h"
 #include "World/MythEnvironmentDirector.h"
+#include "World/Ambient/MythWaterBody.h"
 #include "World/Exploration/MythExplorationSubsystem.h"
 #include "Components/AudioComponent.h"
 #include "Components/SceneComponent.h"
@@ -68,6 +69,7 @@ namespace MythAudioLocal
 		{ TEXT("ForgeHeat"),     TEXT("SFX"), 0.9f,  0.03f, 4000.f, 0.2f },
 		{ TEXT("ThunderNear"),   TEXT("SFX"), 0.9f,  0.05f, 0.f,    1.f },
 		{ TEXT("ThunderFar"),    TEXT("SFX"), 0.7f,  0.06f, 0.f,    1.f },
+		{ TEXT("Splash"),        TEXT("SFX"), 0.75f, 0.08f, 3000.f, 0.04f },
 		{ TEXT("ShieldBreak"),   TEXT("SFX"), 0.9f,  0.03f, 4000.f, 0.1f },
 		{ TEXT("OrbCast"),       TEXT("SFX"), 0.7f,  0.06f, 4000.f, 0.1f },
 		{ TEXT("WispCast"),      TEXT("SFX"), 0.7f,  0.06f, 4000.f, 0.1f },
@@ -149,7 +151,7 @@ const UMythAudioSubsystem::FCueDef* UMythAudioSubsystem::FindCue(FName Cue)
 		Table.Add(TEXT("Theme"), FCueDef{ MusicFolder, 1.f, 0.f, 0.f, 0.f });
 		Table.Add(TEXT("Combat"), FCueDef{ MusicFolder, 1.f, 0.f, 0.f, 0.f });
 		Table.Add(TEXT("Boss"), FCueDef{ MusicFolder, 1.f, 0.f, 0.f, 0.f });
-		for (const TCHAR* Amb : { TEXT("AmbSanctuary"), TEXT("AmbNecropolis"), TEXT("AmbGrove"), TEXT("AmbStorm") })
+		for (const TCHAR* Amb : { TEXT("AmbSanctuary"), TEXT("AmbNecropolis"), TEXT("AmbGrove"), TEXT("AmbStorm"), TEXT("AmbRain") })
 		{
 			Table.Add(Amb, FCueDef{ AmbienceFolder, 1.f, 0.f, 0.f, 0.f });
 		}
@@ -286,7 +288,7 @@ void UMythAudioSubsystem::PreloadAll()
 			LoadVariants(FName(*FString::Printf(TEXT("%s%s"), Set, Kind)));
 		}
 	}
-	for (const TCHAR* Loop : { TEXT("Theme"), TEXT("Combat"), TEXT("Boss"), TEXT("AmbSanctuary"), TEXT("AmbNecropolis"), TEXT("AmbGrove"), TEXT("AmbStorm") })
+	for (const TCHAR* Loop : { TEXT("Theme"), TEXT("Combat"), TEXT("Boss"), TEXT("AmbSanctuary"), TEXT("AmbNecropolis"), TEXT("AmbGrove"), TEXT("AmbStorm"), TEXT("AmbRain") })
 	{
 		LoadVariants(Loop);
 	}
@@ -372,6 +374,10 @@ UAudioComponent* UMythAudioSubsystem::PlayAttached(const UObject* WorldContextOb
 void UMythAudioSubsystem::PlayImpact(const UObject* WorldContextObject, const FHitResult& Hit, bool bWeakPoint, FName SurfaceCue)
 {
 	const FVector Location = Hit.ImpactPoint;
+	if (Cast<AMythWaterBody>(Hit.GetActor()))
+	{
+		return; // water plays its own splash (MythCombat::DealPointDamage -> AMythWaterBody::Splash)
+	}
 	if (bWeakPoint)
 	{
 		PlayAt(WorldContextObject, TEXT("ImpactWeak"), Location);
@@ -411,7 +417,7 @@ void UMythAudioSubsystem::Deinitialize()
 	{
 		World->GetTimerManager().ClearTimer(ThunderTimer);
 	}
-	for (UAudioComponent* Component : { MusicComponent.Get(), AmbienceComponent.Get(), StormComponent.Get() })
+	for (UAudioComponent* Component : { MusicComponent.Get(), AmbienceComponent.Get(), StormComponent.Get(), RainComponent.Get() })
 	{
 		if (Component)
 		{
@@ -578,12 +584,33 @@ void UMythAudioSubsystem::UpdateAmbience(float DeltaTime)
 		AmbienceComponent = StartLoop(Wanted, 3.f, 0.7f);
 	}
 
-	// Ash storm bed follows the weather.
+	// Storm wind bed (ash storm, thunderstorm) and rain bed follow the weather.
 	float Storm = 0.f;
+	float RainTarget = 0.f;
 	for (TActorIterator<AMythEnvironmentDirector> It(World); It; ++It)
 	{
 		Storm = It->GetStorminess();
+		// Under a roof the rain is still heard, muffled.
+		RainTarget = It->GetRainIntensity() * (1.f - 0.55f * It->GetCameraShelter());
 		break;
+	}
+	RainLevel = FMath::FInterpTo(RainLevel, RainTarget, DeltaTime, 0.7f);
+	if (RainLevel > 0.03f)
+	{
+		if (!RainComponent)
+		{
+			RainComponent = StartLoop(TEXT("AmbRain"), 2.f, 0.01f);
+		}
+		if (RainComponent)
+		{
+			RainComponent->SetVolumeMultiplier(FMath::Clamp(RainLevel, 0.01f, 1.f) * 0.8f);
+		}
+	}
+	else if (RainComponent)
+	{
+		RainComponent->FadeOut(2.f, 0.f);
+		RainComponent->bAutoDestroy = true;
+		RainComponent = nullptr;
 	}
 	StormLevel = FMath::FInterpTo(StormLevel, Storm, DeltaTime, 0.5f);
 	if (StormLevel > 0.03f)
@@ -605,18 +632,20 @@ void UMythAudioSubsystem::UpdateAmbience(float DeltaTime)
 	}
 }
 
-void UMythAudioSubsystem::NotifyLightning()
+void UMythAudioSubsystem::NotifyLightning(bool bClose)
 {
 	if (UWorld* World = GetWorld())
 	{
 		// Sound travels slower than light: a short wait, longer for far strikes.
-		World->GetTimerManager().SetTimer(ThunderTimer, this, &UMythAudioSubsystem::PlayThunder, FMath::FRandRange(0.25f, 2.8f), false);
+		bNextThunderClose = bClose;
+		World->GetTimerManager().SetTimer(ThunderTimer, this, &UMythAudioSubsystem::PlayThunder, bClose ? FMath::FRandRange(0.05f, 0.4f) : FMath::FRandRange(0.25f, 2.8f), false);
 	}
 }
 
 void UMythAudioSubsystem::PlayThunder()
 {
-	const bool bNear = FMath::FRand() < 0.4f;
+	const bool bNear = bNextThunderClose || FMath::FRand() < 0.4f;
+	bNextThunderClose = false;
 	Play2D(this, bNear ? TEXT("ThunderNear") : TEXT("ThunderFar"), FMath::Clamp(StormLevel + 0.3f, 0.4f, 1.f));
 }
 

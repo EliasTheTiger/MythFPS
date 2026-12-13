@@ -50,4 +50,8 @@ if ($LASTEXITCODE -ne 0) { throw "SetupArt.py failed ($LASTEXITCODE)" }
 $CreatureScript = Join-Path $PSScriptRoot "ImportCreatures.py"
 & $Editor $Uproject -run=pythonscript -script="$CreatureScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
 if ($LASTEXITCODE -ne 0) { throw "ImportCreatures.py failed ($LASTEXITCODE)" }
+
+$WeatherScript = Join-Path $PSScriptRoot "SetupWeatherFX.py"
+& $Editor $Uproject -run=pythonscript -script="$WeatherScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
+if ($LASTEXITCODE -ne 0) { throw "SetupWeatherFX.py failed ($LASTEXITCODE)" }
 Write-Host "Content installed."
