@@ -1,6 +1,7 @@
 ﻿#include "World/MythFireSubsystem.h"
 #include "World/MythGrassField.h"
 #include "World/MythIchorPool.h"
+#include "World/MythBreakable.h"
 #include "Engine/World.h"
 #include "Core/MythAudio.h"
 
@@ -30,6 +31,16 @@ void UMythFireSubsystem::UnregisterPool(AMythIchorPool* Pool)
 	Pools.Remove(Pool);
 }
 
+void UMythFireSubsystem::RegisterFlammable(AMythBreakable* Prop)
+{
+	Flammables.AddUnique(Prop);
+}
+
+void UMythFireSubsystem::UnregisterFlammable(AMythBreakable* Prop)
+{
+	Flammables.Remove(Prop);
+}
+
 void UMythFireSubsystem::IgniteAt(const FVector& Location, float Radius, AController* Instigator)
 {
 	// Copy: igniting can destroy pools and cause chain reactions that modify the arrays.
@@ -48,6 +59,15 @@ void UMythFireSubsystem::IgniteAt(const FVector& Location, float Radius, AContro
 		if (Pool.IsValid() && FVector::Dist2D(Pool->GetActorLocation(), Location) <= Radius + Pool->Radius)
 		{
 			Pool->Ignite(Instigator);
+		}
+	}
+	const TArray<TWeakObjectPtr<AMythBreakable>> FlammablesCopy = Flammables;
+	for (const TWeakObjectPtr<AMythBreakable>& Prop : FlammablesCopy)
+	{
+		if (Prop.IsValid() && FVector::Dist2D(Prop->GetActorLocation(), Location) <= Radius + Prop->Width * 0.5f
+			&& FMath::Abs(Prop->GetActorLocation().Z - Location.Z) < 400.f)
+		{
+			Prop->Ignite(Instigator);
 		}
 	}
 	// One whoosh when grass catches (pools have their own).
