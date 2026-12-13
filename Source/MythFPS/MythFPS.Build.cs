@@ -27,7 +27,8 @@ public class MythFPS : ModuleRules
 		{
 			"Slate",
 			"SlateCore",
-			"ApplicationCore"
+			"ApplicationCore",
+			"AssetRegistry"   // MythVisuals::PropMesh folder lookup
 		});
 	}
 }

@@ -25,6 +25,7 @@ Usage (Windows, from the repo root):
     py Tools\\fetch_cc0.py --limit 10         # stop after 10 assets in total
     py Tools\\fetch_cc0.py --sources polyhaven --kinds models
     py Tools\\fetch_cc0.py --credits-only     # regenerate CREDITS.md from manifest
+    py Tools\\fetch_cc0.py --curated          # only the curated set (Tools/cc0_curated.json)
 
 Standard library only (urllib, json, zipfile, argparse). Re-running is safe:
 files that already exist with the expected size are skipped, and the manifest
@@ -119,8 +120,22 @@ POLYHAVEN_MAPS = {
     "N": ["nor_dx", "normal_dx", "nor_gl", "normal"],   # DirectX first (UE)
     "R": ["rough", "roughness"],
     "AO": ["ao", "ambientocclusion"],
+    "ARM": ["arm"],                                      # packed AO / Rough / Metal (R/G/B)
     "H": ["displacement", "disp", "height"],
 }
+
+# Category recorded for keyword-fetched models (SetupArt.py picks collision / foliage
+# handling from it; curated models carry their own category in cc0_curated.json).
+MODEL_KEYWORD_CATEGORY = {
+    "rock": "rock", "boulder": "rock", "column": "arch", "ruins": "arch",
+    "statue": "statue", "olive": "tree", "dead tree": "tree", "tree": "tree",
+    "shrub": "foliage", "bush": "foliage", "amphora": "prop", "pottery": "prop",
+    "vase": "prop", "crate": "prop", "barrel": "prop",
+}
+
+# Curated set (committed, read by SetupArt.py too): Poly Haven slugs with the surface
+# role of each texture and the category of each model. Fetched by --curated.
+CURATED_FILE = REPO_ROOT / "Tools" / "cc0_curated.json"
 
 # ambientCG zip member suffixes (file name ends with _<Suffix>.<ext>).
 AMBIENTCG_MAPS = {
@@ -335,7 +350,9 @@ def fetch_polyhaven(kinds: list[str], top_n: int, budget: "Budget",
                     continue
                 if dry_run:
                     continue
+                previous = manifest.get(key, {})
                 manifest[key] = {
+                    **{k: v for k, v in previous.items() if k in CURATED_KEYS},
                     "source": "PolyHaven",
                     "slug": slug,
                     "name": info.get("name", slug),
@@ -346,6 +363,91 @@ def fetch_polyhaven(kinds: list[str], top_n: int, budget: "Budget",
                     "keywords": sorted(set(manifest.get(key, {}).get("keywords", []) + [keyword])),
                     **result,
                 }
+                if kind == "models" and "category" not in manifest[key]:
+                    manifest[key]["category"] = MODEL_KEYWORD_CATEGORY.get(keyword, "prop")
+
+
+CURATED_KEYS = ("curated", "role", "surface", "overlay", "category", "size", "usage")
+
+
+def load_curated() -> dict:
+    if not CURATED_FILE.exists():
+        print(f"  ! no {CURATED_FILE}", file=sys.stderr)
+        return {}
+    return json.loads(CURATED_FILE.read_text(encoding="utf-8"))
+
+
+def fetch_curated(kinds: list[str], budget: "Budget", dry_run: bool, manifest: dict) -> None:
+    """Download the hand-picked Poly Haven slugs of Tools/cc0_curated.json.
+
+    Texture entries record "role" (+ "surface": the MI_PBR_<key> instances using the set,
+    "overlay": used as the moss/dust slope layer); model entries record "category"
+    (+ "size", "usage"). Slugs missing from the catalog are reported and skipped.
+    """
+    curated = load_curated()
+    plan = []
+    if "textures" in kinds:
+        plan.append(("textures", curated.get("textures", []), polyhaven_texture))
+    if "models" in kinds:
+        plan.append(("models", curated.get("models", []), polyhaven_model))
+    for kind, items, handler in plan:
+        print(f"\n== Poly Haven curated {kind} ({len(items)}) ==")
+        try:
+            catalog = polyhaven_catalog(kind)
+        except RuntimeError as e:
+            print(f"  ! cannot list Poly Haven {kind}: {e}", file=sys.stderr)
+            catalog = {}
+        for item in items:
+            slug = item.get("slug")
+            if not slug:
+                continue
+            key = f"PolyHaven/{slug}"
+            if not budget.take(key):
+                continue
+            info = catalog.get(slug)
+            if info is None:
+                try:
+                    info = get_json(f"{POLYHAVEN_API}/info/{slug}")
+                except RuntimeError as e:
+                    print(f"  ! {slug}: not on Poly Haven ({e})", file=sys.stderr)
+                    continue
+                if not isinstance(info, dict) or not info:
+                    print(f"  ! {slug}: not on Poly Haven", file=sys.stderr)
+                    continue
+            print(f"  * {slug} ({info.get('name', slug)})")
+            try:
+                result = handler(slug, info, dry_run)
+            except (RuntimeError, KeyError, ValueError) as e:
+                print(f"  ! {slug}: {e}", file=sys.stderr)
+                continue
+            if dry_run:
+                continue
+            if not result.get("files"):
+                print(f"  ! {slug}: nothing downloaded", file=sys.stderr)
+                continue
+            meta = {"curated": True}
+            if kind == "textures":
+                meta["role"] = item.get("role", "")
+                meta["surface"] = list(item.get("surface", []))
+                if item.get("overlay"):
+                    meta["overlay"] = True
+            else:
+                meta["category"] = item.get("category", "prop")
+                for k in ("size", "usage"):
+                    if k in item:
+                        meta[k] = item[k]
+            manifest[key] = {
+                "source": "PolyHaven",
+                "slug": slug,
+                "name": info.get("name", slug),
+                "type": "model" if kind == "models" else "texture",
+                "license": "CC0",
+                "url": POLYHAVEN_SITE + slug,
+                "authors": sorted((info.get("authors") or {}).keys()),
+                "keywords": manifest.get(key, {}).get("keywords", []),
+                **meta,
+                **result,
+            }
 
 
 # --------------------------------------------------------------------------- #
@@ -555,6 +657,9 @@ def main() -> int:
                     choices=["textures", "models"])
     ap.add_argument("--credits-only", action="store_true",
                     help="regenerate CREDITS.md from manifest.json and exit")
+    ap.add_argument("--curated", action="store_true",
+                    help="fetch only the curated Poly Haven set of Tools/cc0_curated.json "
+                         "(records surface roles / model categories in the manifest)")
     args = ap.parse_args()
 
     manifest = load_manifest()
@@ -565,9 +670,11 @@ def main() -> int:
 
     budget = Budget(args.limit)
     try:
-        if "polyhaven" in args.sources:
+        if args.curated:
+            fetch_curated(args.kinds, budget, args.dry_run, manifest)
+        elif "polyhaven" in args.sources:
             fetch_polyhaven(args.kinds, args.per_keyword, budget, args.dry_run, manifest)
-        if "ambientcg" in args.sources and "textures" in args.kinds:
+        if not args.curated and "ambientcg" in args.sources and "textures" in args.kinds:
             fetch_ambientcg(args.per_keyword, budget, args.dry_run, manifest)
     except KeyboardInterrupt:
         print("\nInterrupted - saving manifest for what finished so far.")

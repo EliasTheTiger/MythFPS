@@ -155,6 +155,15 @@
 - Id: Worker, Sentinel, Chthonian, Harpy, ScarabPriest, Navka, Draugr, Ushumgal. Клипы: Idle, Walk, Run, Fly, Attack1–3, Ranged, Cast, Hit1–2, Death1–2, Roar, Stunned, Jump (любой может отсутствовать).
 - Рост, кости хитбоксов и слабого места каждого существа — в `AI/MythCreatureProfiles.cpp`. Если модель не установлена, враг выглядит как раньше.
 
+## Фотоскан-материалы и пропсы (CC0)
+
+Поверх сгенерированных текстур игра использует фотосканы с лицензией CC0 (общественное достояние) из [Poly Haven](https://polyhaven.com) и [ambientCG](https://ambientcg.com). Бинарники в git не хранятся, их скачивает скрипт; без сети всё работает на сгенерированных текстурах.
+
+- **Скачивание:** `py Tools\fetch_cc0.py --curated` — отобранный набор из `Tools/cc0_curated.json` (28 текстур под поверхности: мрамор, песчаник, штукатурка, черепица, брусчатка, мох, песок, грязь, гравий, кора, ржавый металл; 50 моделей: скалы, валуны, пни, кусты, вазы, ящики, бочки, бюсты, светильники). Без `--curated` скрипт ищет по ключевым словам (`--dry-run`, `--limit`, `--per-keyword`). `Tools/InstallContent.ps1` вызывает `--curated` сам (ключ `-SkipDownloads` отключает).
+- **Раскладка:** `Art/CC0/<PolyHaven|AmbientCG>/<slug>/T_<Имя>_<D|N|R|AO|H|ARM>.*` и модели `<slug>_2k.gltf` (или `.fbx`) с `textures/`. `Art/CC0/manifest.json` (роль/поверхность текстуры, категория модели) и `Art/CC0/CREDITS.md` лежат в git.
+- **Импорт (`Tools/SetupArt.py`):** текстуры → `/Game/Myth/CC0/Textures/<slug>/`, материал `M_MythPBR` (трипланар без повторов, деталь-нормаль, мох/пыль сверху, мокрость и лужи; ARM упакован или R и AO раздельно) и инстансы `/Game/Myth/Materials/MI_PBR_<Поверхность>[_A|_B]`; модели → `/Game/Myth/CC0/Props/<slug>/<slug>` (glTF через Interchange, FBX — запасной путь) с LOD или Nanite, коллизией и материалами `M_MythPropPBR` / `M_MythFoliagePBR`; декали `MI_Decal_*`.
+- **В коде:** `MythVisuals::Paint` сам берёт `MI_PBR_*` (вариант A/B по хешу координат, `SurfaceVariant`), новые поверхности `Moss`, `Sand`, `Mud`, `Cobble`, `Plaster`, `RoofTile`, `Bark`, `RustMetal`, `Sandstone`, `Gravel` без CC0 падают на ближайшую сгенерированную. Пропсы: `MythVisuals::PropMesh("rock_moss_set_01")`, декали: `MythVisuals::SpawnDecal(...)`.
+
 ## Архитектура
 
 ```

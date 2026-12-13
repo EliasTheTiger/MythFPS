@@ -7,6 +7,7 @@ class UMaterialInterface;
 class UMaterialInstanceDynamic;
 class UMeshComponent;
 class UObject;
+class UDecalComponent;
 
 /** The "bronze and ash" palette from the art direction. */
 namespace MythPalette
@@ -44,7 +45,30 @@ enum class EMythSurface : uint8
 	Rock,       // natural cliff stone (textured)
 	Paving,     // worn flagstones (textured)
 	Ground,     // ash-dusted earth with pebbles (textured)
-	Leather     // oiled leather (textured)
+	Leather,    // oiled leather (textured)
+	// Photoscanned CC0 surfaces (MI_PBR_<Name>[_A|_B] from Tools/SetupArt.py). Without the CC0
+	// layer they fall back to the closest generated surface (see LegacySurface in MythVisuals.cpp).
+	Moss,       // mossy rock (-> Rock)
+	Sand,       // coastal sand with pebbles (-> Ground)
+	Mud,        // wet mud with leaves (-> Ground)
+	Cobble,     // cobblestone floor (-> Paving)
+	Plaster,    // plastered / damaged wall (-> Stone)
+	RoofTile,   // clay roof tiles (-> Stone)
+	Bark,       // tree bark (-> Wood)
+	RustMetal,  // rusted iron (-> Bronze)
+	Sandstone,  // sandstone blocks (-> Stone)
+	Gravel      // loose gravel (-> Ground)
+};
+
+/** Decal kinds (MI_Decal_<Kind> in /Game/Myth/Materials, built by Tools/SetupArt.py). */
+enum class EMythDecal : uint8
+{
+	Cracks,
+	Moss,
+	Dirt,
+	Scorch,
+	IchorStain,
+	Blood
 };
 
 namespace MythVisuals
@@ -79,6 +103,27 @@ namespace MythVisuals
 
 	/** Grass/foliage material with wind and burn parameters (nullptr if not installed). */
 	MYTHFPS_API UMaterialInstanceDynamic* MakeFoliage(UObject* Outer, const FLinearColor& Color);
+
+	/**
+	 * CC0 prop mesh imported by Tools/SetupArt.py: /Game/Myth/CC0/Props/<Id>/<Id>.<Id> (Id = Poly Haven
+	 * slug, e.g. "rock_moss_set_01"). If the importer could not give the mesh that name, the largest
+	 * StaticMesh in the folder is used (AssetRegistry lookup, once). Cached, including misses; nullptr
+	 * when the prop is not installed.
+	 */
+	MYTHFPS_API UStaticMesh* PropMesh(FName Id);
+
+	/** Decal material MI_Decal_<Kind> (nullptr if not installed). */
+	MYTHFPS_API UMaterialInterface* DecalMaterial(EMythDecal Kind);
+
+	/**
+	 * Spawns a decal (UGameplayStatics::SpawnDecalAtLocation; Size is the decal box half-extent in cm,
+	 * X = projection depth). Fades out below 0.002 screen size. LifeSpan 0 = permanent.
+	 * nullptr if the material is not installed.
+	 */
+	MYTHFPS_API UDecalComponent* SpawnDecal(UObject* WorldContext, EMythDecal Kind, const FVector& Location, const FRotator& Rotation, const FVector& Size, float LifeSpan = 0.f);
+
+	/** Stable variant index in [0, Count) from a world location (1 m grid); 0 when Count <= 1. */
+	MYTHFPS_API int32 SurfaceVariant(const FVector& Location, int32 Count);
 
 	/** Sets a scalar on the world parameter collection (wind, wetness, time of day). */
 	MYTHFPS_API void SetWorldScalar(const UObject* WorldContext, FName Name, float Value);
