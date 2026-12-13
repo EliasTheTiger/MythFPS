@@ -203,6 +203,10 @@ def build_surface_layers(g, position, world_params, creature=False):
         base = g.lerp(base, g.const3((0.33, 0.32, 0.30)), ash)
         rough = g.lerp(rough, 1.0, ash)
         metal = g.mul(metallic, g.one_minus(ash))
+        # Rain soaks everything (tops most): darker and glossier while Wetness (MPC) is up.
+        wet = g.mul(g.mpc(world_params, "Wetness"), g.add(g.mul(g.sat(g.mask(normal_ws, b=True)), 0.5), 0.5))
+        base = g.mul(base, g.lerp(1.0, 0.6, wet))
+        rough = g.lerp(rough, 0.12, wet)
 
     time = g.node(unreal.MaterialExpressionTime)
     pulse = g.add(g.mul(g.sine(g.mul(time, pulse_speed)), 0.35), 0.65)
@@ -317,7 +321,8 @@ def make_foliage(world_params):
 def make_world_parameters():
     mpc = new_asset("MPC_MythWorld", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
     scalars = []
-    for name, value in (("WindStrength", 0.35), ("Storm", 0.0), ("TimeOfDay", 17.2), ("Night", 0.0)):
+    for name, value in (("WindStrength", 0.35), ("Storm", 0.0), ("TimeOfDay", 17.2), ("Night", 0.0),
+                        ("Wetness", 0.0), ("RainIntensity", 0.0)):
         p = unreal.CollectionScalarParameter()
         p.set_editor_property("parameter_name", name)
         p.set_editor_property("default_value", value)

@@ -81,6 +81,14 @@ private:
 		FLinearColor FallbackColor = FLinearColor::White;
 		int32 BaseCount = 100;
 		bool bRandomRotation = false;
+		/** Material look: opacity, emissive multiplier, sway amplitude (cm), blink amount (fireflies). */
+		float Opacity = 0.5f;
+		float Emissive = 1.f;
+		float Sway = 0.f;
+		float Glow = 0.f;
+		/** World time of the last Offset/Velocity write (the material extrapolates from it). */
+		float Stamp = 0.f;
+		int32 Seed = 0;
 		/** Drift so far (cm), wrapped by 16 box periods: continuous when the velocity changes. */
 		FVector Offset = FVector::ZeroVector;
 		FVector Velocity = FVector::ZeroVector;
