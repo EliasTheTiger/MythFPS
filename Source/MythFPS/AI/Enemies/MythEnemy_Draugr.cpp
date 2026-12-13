@@ -121,6 +121,31 @@ void AMythEnemy_Draugr::BuildRoleLook()
 	ApplySkin(EMythSurface::Chthonian, BarrowSkin, FrostBlue * 0.4f);
 }
 
+void AMythEnemy_Draugr::BuildCreatureLook()
+{
+	Super::BuildCreatureLook();
+	if (!HasShield())
+	{
+		return;
+	}
+	// A round Norse shield strapped to the left forearm instead of the tower slab:
+	// lime-wood boards, frost-glowing iron boss. Still a hitbox that blocks shots.
+	Shield->SetStaticMesh(MythVisuals::Cylinder());
+	Shield->SetVisibility(true);
+	Shield->SetCastShadow(true);
+	Shield->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	AttachToBone(Shield, TEXT("lowerarm_l"), FVector(12.f, 0.f, 0.f), FRotator(-90.f, 0.f, 0.f), FVector(0.85f, 0.85f, 0.06f) * BodyScale);
+	ShieldBoss->SetVisibility(true);
+	ShieldBoss->SetRelativeLocation(FVector(0.f, 0.f, 60.f)); // relative to the scaled disc: on its outer face
+	ShieldBoss->SetRelativeRotation(FRotator::ZeroRotator);
+	ShieldBoss->SetRelativeScale3D(FVector(0.24f, 0.24f, 2.2f));
+	if (GetWorld() && GetWorld()->IsGameWorld())
+	{
+		MythVisuals::Paint(Shield, EMythSurface::Wood, ShieldWood * 1.3f);
+		MythVisuals::Tint(ShieldBoss, FrostBlue * 2.f);
+	}
+}
+
 float AMythEnemy_Draugr::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
 	if (!IsDead() && HasShield() && DamageEvent.IsOfType(FPointDamageEvent::ClassID))

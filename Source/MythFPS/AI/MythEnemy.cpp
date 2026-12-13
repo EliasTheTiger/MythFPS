@@ -22,6 +22,8 @@
 #include "Animation/AnimMontage.h"
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
+#include "AI/MythCreatureAnimInstance.h"
+#include "AI/MythCreatureProfiles.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -120,7 +122,14 @@ void AMythEnemy::BeginPlay()
 	bSkeletal = SetupSkeletalBody();
 	if (bSkeletal)
 	{
-		BuildRoleLook();
+		if (bCreatureBody)
+		{
+			BuildCreatureLook();
+		}
+		else
+		{
+			BuildRoleLook();
+		}
 	}
 
 	if (AMythGameMode* GameMode = GetWorld()->GetAuthGameMode<AMythGameMode>())
@@ -220,7 +229,7 @@ void AMythEnemy::FinishRoleDefaults(const FLinearColor& BodyColor)
 void AMythEnemy::ApplySkin(EMythSurface Skin, const FLinearColor& SkinColor, const FLinearColor& InRimColor)
 {
 	RimColor = InRimColor;
-	if (bSkeletal && MythVisuals::HasCreatureMaster())
+	if (bSkeletal && !bCreatureBody && MythVisuals::HasCreatureMaster())
 	{
 		SkinMaterial = MythVisuals::Paint(GetMesh(), Skin, SkinColor);
 		if (SkinMaterial)
@@ -274,7 +283,19 @@ void AMythEnemy::BeginAttack(AActor* Target)
 	GetWorldTimerManager().SetTimer(AttackTimer, this, &AMythEnemy::ExecuteAttack, AttackWindup, false);
 	PlayVoice(TEXT("Attack"), IsBoss() ? 1.f : 0.6f);
 
-	if (bSkeletal)
+	if (bCreatureBody)
+	{
+		const float AttackTime = AttackWindup + AttackRecovery;
+		if (MythRoles::IsRanged(EnemyRole))
+		{
+			PlayCreatureClip({ TEXT("Ranged"), TEXT("Cast"), TEXT("Attack1") }, AttackTime);
+		}
+		else
+		{
+			PlayCreatureClip({ TEXT("Attack1"), TEXT("Attack2"), TEXT("Attack3") }, AttackTime, true);
+		}
+	}
+	else if (bSkeletal)
 	{
 		const UMythAssetSettings& Assets = UMythAssetSettings::Get();
 		UAnimSequence* Anim = nullptr;
@@ -380,7 +401,18 @@ void AMythEnemy::Stagger(float Duration)
 	StaggerUntil = GetWorld()->GetTimeSeconds() + Duration;
 	InterruptAttack();
 	GetCharacterMovement()->StopMovementImmediately();
-	if (bSkeletal)
+	if (bCreatureBody)
+	{
+		if (Duration >= 1.f)
+		{
+			PlayCreatureClip({ TEXT("Stunned"), TEXT("Hit2"), TEXT("Hit1") }, Duration);
+		}
+		else
+		{
+			PlayCreatureClip({ TEXT("Hit1"), TEXT("Hit2") }, FMath::Max(Duration * 1.6f, 0.5f), true);
+		}
+	}
+	else if (bSkeletal)
 	{
 		const TArray<TSoftObjectPtr<UAnimSequence>>& Reacts = UMythAssetSettings::Get().HitReactAnims;
 		if (Reacts.Num() > 0)
@@ -561,7 +593,15 @@ void AMythEnemy::HandleDeath(UMythHealthComponent* HealthComponent, AController*
 	bBeingFinished = false;
 	StunUntil = -1000.f;
 	DeathTime = GetWorld()->GetTimeSeconds();
-	if (bSkeletal)
+	if (bCreatureBody && PlayCreatureClip({ TEXT("Death1"), TEXT("Death2") }, 0.f, true, true) > 0.f)
+	{
+		// The creature plays its own death and stays where it fell (no ragdoll asset needed).
+		for (UStaticMeshComponent* Part : { BodyMesh.Get(), HeadMesh.Get() })
+		{
+			Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+	}
+	else if (bSkeletal)
 	{
 		// Full ragdoll on the mannequin physics asset; the armor stays bolted to the bones.
 		for (UStaticMeshComponent* Part : { BodyMesh.Get(), HeadMesh.Get() })
@@ -784,7 +824,11 @@ void AMythEnemy::Flinch(const FVector& Direction, float Strength)
 	{
 		LastFlinchTime = Now;
 		const TArray<TSoftObjectPtr<UAnimSequence>>& Reacts = UMythAssetSettings::Get().HitReactAnims;
-		if (Reacts.Num() > 0)
+		if (bCreatureBody)
+		{
+			PlayCreatureClip({ TEXT("Hit1"), TEXT("Hit2") }, 0.45f, true);
+		}
+		else if (Reacts.Num() > 0)
 		{
 			PlayBodyAnim(Reacts[FMath::RandRange(0, Reacts.Num() - 1)].LoadSynchronous(), 0.4f);
 		}
@@ -846,7 +890,11 @@ bool AMythEnemy::TryEvade(const FVector& Direction)
 	{
 		// A quick crouch-and-spring read from the hit-react set.
 		const TArray<TSoftObjectPtr<UAnimSequence>>& Reacts = UMythAssetSettings::Get().HitReactAnims;
-		if (Reacts.Num() > 0)
+		if (bCreatureBody)
+		{
+			PlayCreatureClip({ TEXT("Jump"), TEXT("Hit2"), TEXT("Hit1") }, 0.45f);
+		}
+		else if (Reacts.Num() > 0)
 		{
 			PlayBodyAnim(Reacts[0].LoadSynchronous(), 0.35f);
 		}
@@ -864,6 +912,10 @@ bool AMythEnemy::SetupSkeletalBody()
 	if (!World || !World->IsGameWorld())
 	{
 		return false;
+	}
+	if (SetupCreatureBody())
+	{
+		return true;
 	}
 	const UMythAssetSettings& Assets = UMythAssetSettings::Get();
 	USkeletalMesh* SkinMesh = (EnemyRole == EMythEnemyRole::Shooter && !Assets.EnemyMeshAlt.IsNull())
@@ -915,6 +967,7 @@ void AMythEnemy::AttachToBone(USceneComponent* Component, FName Bone, const FVec
 		return;
 	}
 	const FReferenceSkeleton& RefSkeleton = SkinMesh->GetRefSkeleton();
+	Bone = ResolveBone(Bone);
 	const int32 BoneIndex = RefSkeleton.FindBoneIndex(Bone);
 	if (BoneIndex == INDEX_NONE)
 	{
@@ -1124,6 +1177,16 @@ void AMythEnemy::PlayBodyAnim(UAnimSequence* Sequence, float DesiredDuration)
 	{
 		return;
 	}
+	if (UMythCreatureAnimInstance* Creature = Cast<UMythCreatureAnimInstance>(AnimInstance))
+	{
+		// Creature skeletons only play their own clips (mannequin anims don't fit them).
+		const USkeletalMesh* Mesh = Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset());
+		if (Mesh && Sequence->GetSkeleton() == Mesh->GetSkeleton())
+		{
+			Creature->PlayAction(Sequence, DesiredDuration);
+		}
+		return;
+	}
 	const float Length = Sequence->GetPlayLength();
 	const float Rate = DesiredDuration > 0.f ? FMath::Clamp(Length / DesiredDuration, 0.6f, 2.2f) : 1.f;
 	AnimInstance->PlaySlotAnimationAsDynamicMontage(Sequence, UMythAssetSettings::Get().MontageSlot, 0.12f, 0.2f, Rate);
@@ -1136,6 +1199,26 @@ void AMythEnemy::UpdateDeathDissolve()
 		return;
 	}
 	const float Since = GetWorld()->GetTimeSeconds() - DeathTime;
+	if (bCreatureBody)
+	{
+		// Imported materials have no dissolve: the body sinks into the ground instead.
+		const float Sink = FMath::Clamp((Since - 6.f) / 2.5f, 0.f, 1.f);
+		if (Sink > 0.f)
+		{
+			USkeletalMeshComponent* Body = GetMesh();
+			if (Body && Body->IsVisible())
+			{
+				Body->SetSimulatePhysics(false);
+				const FVector Base = Body->GetRelativeLocation();
+				Body->SetRelativeLocation(FVector(Base.X, Base.Y, CreatureRestZ - 140.f * BodyScale * Sink * Sink));
+				if (Sink >= 1.f)
+				{
+					Body->SetVisibility(false, true);
+				}
+			}
+		}
+		return;
+	}
 	const float Dissolve = FMath::Clamp((Since - 6.f) / 3.f, 0.f, 1.f);
 	if (SkinMaterial)
 	{
@@ -1160,6 +1243,207 @@ void AMythEnemy::UpdateDeathDissolve()
 			GetMesh()->SetVisibility(false);
 		}
 	}
+}
+
+// ---------------------------------------------------------------------------
+// Imported creature bodies (Content/Myth/Creatures/<Id>)
+// ---------------------------------------------------------------------------
+
+FName AMythEnemy::GetCreatureId() const
+{
+	switch (EnemyRole)
+	{
+	case EMythEnemyRole::Shooter: return TEXT("Sentinel");
+	case EMythEnemyRole::Tank: return TEXT("Chthonian");
+	case EMythEnemyRole::Flyer: return TEXT("Harpy");
+	case EMythEnemyRole::Caster: return TEXT("ScarabPriest");
+	case EMythEnemyRole::Summoner: return TEXT("Navka");
+	case EMythEnemyRole::Shieldbearer: return TEXT("Draugr");
+	case EMythEnemyRole::Boss: return TEXT("Ushumgal");
+	default: return TEXT("Worker");
+	}
+}
+
+bool AMythEnemy::SetupCreatureBody()
+{
+	const FName Id = GetCreatureId();
+	const FMythCreatureProfile* Profile = MythCreatures::Find(Id);
+	FMythCreatureAssets Assets;
+	if (!Profile || !MythCreatures::LoadAssets(Id, Assets))
+	{
+		return false;
+	}
+
+	const float HalfHeight = GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+	const float Height = Profile->TargetHeight > 0.f ? Profile->TargetHeight : HalfHeight * 2.f * 0.98f;
+	const FBox Bounds = Assets.Mesh->GetImportedBounds().GetBox();
+	const float MeshHeight = FMath::Max(Bounds.Max.Z - Bounds.Min.Z, 1.f);
+	const float MeshScale = Height / MeshHeight;
+	// Offsets in the look code are authored for a 180 cm body.
+	BodyScale = Height / 180.f;
+
+	USkeletalMeshComponent* Body = GetMesh();
+	Body->SetSkeletalMesh(Assets.Mesh);
+	Body->SetRelativeScale3D(FVector(MeshScale));
+	Body->SetRelativeRotation(FRotator(0.f, Profile->MeshYaw, 0.f));
+	// Feet on the bottom of the capsule.
+	CreatureRestZ = -HalfHeight - Bounds.Min.Z * MeshScale + Profile->MeshOffset.Z;
+	Body->SetRelativeLocation(FVector(Profile->MeshOffset.X, Profile->MeshOffset.Y, CreatureRestZ));
+	CacheInitialMeshOffset(Body->GetRelativeLocation(), Body->GetRelativeRotation());
+	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Body->SetCollisionObjectType(ECC_PhysicsBody);
+	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Body->SetVisibility(true);
+	Body->SetCastShadow(true);
+	Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+	Body->SetAnimInstanceClass(UMythCreatureAnimInstance::StaticClass());
+	if (UMythCreatureAnimInstance* Anim = Cast<UMythCreatureAnimInstance>(Body->GetAnimInstance()))
+	{
+		Anim->InitCreature(*Profile, Assets.Clips);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("MythEnemy: creature anim instance missing on %s"), *Id.ToString());
+	}
+
+	BodyMesh->SetVisibility(false);
+	HeadMesh->SetVisibility(false);
+	BodyMesh->SetCastShadow(false);
+	HeadMesh->SetCastShadow(false);
+	bCreatureBody = true;
+	return true;
+}
+
+void AMythEnemy::BuildCreatureLook()
+{
+	const FMythCreatureProfile* Profile = MythCreatures::Find(GetCreatureId());
+	const USkeletalMesh* Mesh = GetMesh() ? Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()) : nullptr;
+	if (!Profile || !Mesh)
+	{
+		return;
+	}
+	const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
+	const FName HeadBone = MythCreatures::FindFirstBone(RefSkeleton, Profile->HeadBones);
+	const FName ChestBone = MythCreatures::FindFirstBone(RefSkeleton, Profile->ChestBones);
+	const FName WeakBone = MythCreatures::FindFirstBone(RefSkeleton, Profile->WeakPointBones);
+
+	// Invisible hitboxes ride the chest and the head; the weak point glows where the profile says.
+	if (!ChestBone.IsNone())
+	{
+		AttachToBone(BodyMesh, ChestBone, FVector(0.f, 0.f, -14.f), FRotator::ZeroRotator, FVector(0.55f, 0.6f, 1.15f) * BodyScale);
+	}
+	if (!HeadBone.IsNone())
+	{
+		AttachToBone(HeadMesh, HeadBone, FVector(2.f, 0.f, 6.f), FRotator::ZeroRotator, FVector(0.32f) * BodyScale);
+	}
+	if (!WeakBone.IsNone())
+	{
+		AttachToBone(WeakPoint, WeakBone, Profile->WeakPointOffset, FRotator::ZeroRotator, WeakPoint->GetRelativeScale3D() * Profile->WeakPointScale);
+	}
+
+	// Everything else of the primitive look (wings, skirts, hats, armor) stays hidden:
+	// the model brings its own. Subclasses re-enable the pieces gameplay needs.
+	TArray<UStaticMeshComponent*> Parts;
+	GetComponents<UStaticMeshComponent>(Parts);
+	for (UStaticMeshComponent* Part : Parts)
+	{
+		if (Part && Part != BodyMesh && Part != HeadMesh && Part != WeakPoint)
+		{
+			Part->SetVisibility(false);
+			Part->SetCastShadow(false);
+			Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+	}
+}
+
+float AMythEnemy::PlayCreatureClip(const TArray<FName>& Candidates, float DesiredDuration, bool bRandom, bool bHold)
+{
+	UMythCreatureAnimInstance* Anim = (bCreatureBody && GetMesh()) ? Cast<UMythCreatureAnimInstance>(GetMesh()->GetAnimInstance()) : nullptr;
+	if (!Anim)
+	{
+		return 0.f;
+	}
+	TArray<UAnimSequence*, TInlineAllocator<4>> Found;
+	for (const FName& Name : Candidates)
+	{
+		if (UAnimSequence* Clip = Anim->GetClip(Name))
+		{
+			Found.Add(Clip);
+			if (!bRandom)
+			{
+				break;
+			}
+		}
+	}
+	if (Found.Num() == 0)
+	{
+		return 0.f;
+	}
+	UAnimSequence* Clip = Found[FMath::RandRange(0, Found.Num() - 1)];
+	return Anim->PlayAction(Clip, DesiredDuration, 0.12f, bHold ? 0.f : 0.2f, bHold);
+}
+
+FName AMythEnemy::ResolveBone(FName Bone) const
+{
+	if (!bCreatureBody)
+	{
+		return Bone;
+	}
+	const USkeletalMesh* Mesh = GetMesh() ? Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()) : nullptr;
+	if (!Mesh)
+	{
+		return Bone;
+	}
+	const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
+	if (RefSkeleton.FindBoneIndex(Bone) != INDEX_NONE)
+	{
+		return Bone;
+	}
+
+	// Mannequin names used by the look code -> Mixamo rig names.
+	static const TCHAR* const MannequinToMixamo[][2] = {
+		{ TEXT("pelvis"), TEXT("Hips") },
+		{ TEXT("spine_01"), TEXT("Spine") },
+		{ TEXT("spine_02"), TEXT("Spine1") },
+		{ TEXT("spine_03"), TEXT("Spine2") },
+		{ TEXT("spine_04"), TEXT("Spine2") },
+		{ TEXT("spine_05"), TEXT("Spine2") },
+		{ TEXT("neck_01"), TEXT("Neck") },
+		{ TEXT("head"), TEXT("Head") },
+		{ TEXT("clavicle_l"), TEXT("LeftShoulder") },
+		{ TEXT("clavicle_r"), TEXT("RightShoulder") },
+		{ TEXT("upperarm_l"), TEXT("LeftArm") },
+		{ TEXT("upperarm_r"), TEXT("RightArm") },
+		{ TEXT("lowerarm_l"), TEXT("LeftForeArm") },
+		{ TEXT("lowerarm_r"), TEXT("RightForeArm") },
+		{ TEXT("hand_l"), TEXT("LeftHand") },
+		{ TEXT("hand_r"), TEXT("RightHand") },
+		{ TEXT("thigh_l"), TEXT("LeftUpLeg") },
+		{ TEXT("thigh_r"), TEXT("RightUpLeg") },
+		{ TEXT("calf_l"), TEXT("LeftLeg") },
+		{ TEXT("calf_r"), TEXT("RightLeg") },
+		{ TEXT("foot_l"), TEXT("LeftFoot") },
+		{ TEXT("foot_r"), TEXT("RightFoot") },
+	};
+	for (const auto& Pair : MannequinToMixamo)
+	{
+		if (Bone == FName(Pair[0]))
+		{
+			const FName Found = MythCreatures::FindBone(RefSkeleton, FName(Pair[1]));
+			if (!Found.IsNone())
+			{
+				return Found;
+			}
+			break;
+		}
+	}
+	const FName Loose = MythCreatures::FindBone(RefSkeleton, Bone);
+	if (!Loose.IsNone())
+	{
+		return Loose;
+	}
+	const FName Hips = MythCreatures::FindHipsBone(RefSkeleton);
+	return Hips.IsNone() ? Bone : Hips;
 }
 
 #undef LOCTEXT_NAMESPACE

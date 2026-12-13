@@ -79,6 +79,11 @@ public:
 	bool CanStartAttack() const;
 	virtual FText GetDisplayName() const;
 
+	/** Rigged creature model of this enemy (Content/Myth/Creatures/<Id>, see AI/MythCreatureProfiles.h). */
+	virtual FName GetCreatureId() const;
+	/** True when the enemy wears an imported, animated creature model instead of the mannequin or primitives. */
+	bool HasCreatureBody() const { return bCreatureBody; }
+
 	/**
 	 * Custom combat behaviour, called by the AI controller every tick while chasing a
 	 * visible or remembered target. Return true when the enemy handled its own
@@ -157,6 +162,17 @@ protected:
 	/** Swaps the primitive body for an animated skeletal one if the assets are installed. */
 	virtual bool SetupSkeletalBody();
 	virtual void BuildRoleLook();
+	/** Fits hitboxes and the weak point onto an imported creature model and hides the primitive look. */
+	virtual void BuildCreatureLook();
+	/** Swaps the mannequin for the creature model if it is installed; returns true on success. */
+	bool SetupCreatureBody();
+	/**
+	 * Plays the first existing clip among the candidates on the creature body (a random one of
+	 * them when bRandom). Returns the play time in seconds, 0 if nothing played.
+	 */
+	float PlayCreatureClip(const TArray<FName>& Candidates, float DesiredDuration, bool bRandom = false, bool bHold = false);
+	/** Maps a mannequin bone name (head, spine_03, hand_l...) onto the creature's skeleton. */
+	FName ResolveBone(FName Bone) const;
 	/** Attaches a component to a bone, keeping a placement given relative to the bone in character axes. */
 	void AttachToBone(USceneComponent* Component, FName Bone, const FVector& Offset, const FRotator& Rotation, const FVector& Scale);
 	/** Generated creature part (Art/Generated) at real size; returns nullptr if not installed. */
@@ -211,6 +227,9 @@ protected:
 	float LastHitImpulse = 300.f;
 
 	bool bSkeletal = false;
+	bool bCreatureBody = false;
+	/** Rest height of the creature mesh (the death sink starts from it). */
+	float CreatureRestZ = 0.f;
 	float BodyScale = 1.f;
 	float DeathTime = -1.f;
 	FLinearColor RimColor = FLinearColor::Black;

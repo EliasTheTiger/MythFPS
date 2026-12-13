@@ -278,6 +278,21 @@ void AMythBoss_Ushumgal::StartMove(EUshumgalMove Move, APawn* Target)
 	AttackWindup *= Speed;
 	CurrentMove = Move;
 	BeginAttack(Target);
+	if (bCreatureBody && bAttacking)
+	{
+		// Each move gets the creature's own clip (BeginAttack picked a generic one).
+		const float MoveTime = AttackWindup + AttackRecovery;
+		switch (Move)
+		{
+		case EUshumgalMove::Slam:    PlayCreatureClip({ TEXT("Attack2"), TEXT("Attack1") }, MoveTime); break;
+		case EUshumgalMove::Charge:  PlayCreatureClip({ TEXT("Roar"), TEXT("Attack3"), TEXT("Attack1") }, AttackWindup); break;
+		case EUshumgalMove::Volley:
+		case EUshumgalMove::Geysers: PlayCreatureClip({ TEXT("Cast"), TEXT("Attack3"), TEXT("Attack1") }, MoveTime); break;
+		case EUshumgalMove::Summon:  PlayCreatureClip({ TEXT("Roar"), TEXT("Cast") }, MoveTime); break;
+		case EUshumgalMove::Leap:    PlayCreatureClip({ TEXT("Jump"), TEXT("Attack3"), TEXT("Attack1") }, MoveTime); break;
+		default: break;
+		}
+	}
 }
 
 void AMythBoss_Ushumgal::ExecuteAttack()
@@ -534,6 +549,7 @@ void AMythBoss_Ushumgal::OnPhaseTransitionBegin(int32 NewPhase)
 	// The guardian's roar announces every new phase.
 	LastVoiceTime = -100.f;
 	PlayVoice(TEXT("Alert"));
+	PlayCreatureClip({ TEXT("Roar") }, 0.f);
 	bCharging = false;
 	CurrentMove = EUshumgalMove::None;
 	GetCharacterMovement()->MaxWalkSpeed = MoveSpeed;

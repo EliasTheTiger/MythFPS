@@ -34,6 +34,7 @@ public:
 protected:
 	virtual void ApplyRoleDefaults() override;
 	virtual void BuildRoleLook() override;
+	virtual void BuildCreatureLook() override;
 	virtual void ExecuteAttack() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void OnDied(AController* Killer) override;
