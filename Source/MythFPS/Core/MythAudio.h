@@ -61,8 +61,8 @@ public:
 	virtual TStatId GetStatId() const override;
 	virtual bool IsTickableWhenPaused() const override { return true; }
 
-	/** Lightning just flashed: thunder follows after the light. */
-	void NotifyLightning();
+	/** Lightning just flashed: thunder follows after the light (almost at once and loud when close). */
+	void NotifyLightning(bool bClose = false);
 	/** Fire loops currently playing (shared budget). */
 	void ReleaseFireLoop() { ActiveFireLoops = FMath::Max(0, ActiveFireLoops - 1); }
 
@@ -100,6 +100,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> MusicComponent;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> AmbienceComponent;
 	UPROPERTY(Transient) TObjectPtr<UAudioComponent> StormComponent;
+	UPROPERTY(Transient) TObjectPtr<UAudioComponent> RainComponent;
 
 	TMap<FName, double> LastPlayTime;
 	EMythMusicState MusicState = EMythMusicState::Silent;
@@ -108,6 +109,8 @@ private:
 	float LastCombatTime = -100.f;
 	float StateCheckTimer = 0.f;
 	float StormLevel = 0.f;
+	float RainLevel = 0.f;
+	bool bNextThunderClose = false;
 	FName AmbienceCue;
 	FName LastRegion;
 	int32 ActiveFireLoops = 0;

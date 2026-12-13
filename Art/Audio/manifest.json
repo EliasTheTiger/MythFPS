@@ -1591,5 +1591,41 @@
   "loop": false,
   "channels": 1,
   "seconds": 5.349
+ },
+ {
+  "name": "S_Splash_01",
+  "folder": "SFX",
+  "cue": "Splash",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.93
+ },
+ {
+  "name": "S_Splash_02",
+  "folder": "SFX",
+  "cue": "Splash",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.93
+ },
+ {
+  "name": "S_Splash_03",
+  "folder": "SFX",
+  "cue": "Splash",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.945
+ },
+ {
+  "name": "S_AmbRain",
+  "folder": "Ambience",
+  "cue": "AmbRain",
+  "class": "SC_Ambience",
+  "loop": true,
+  "channels": 2,
+  "seconds": 24.0
  }
 ]
