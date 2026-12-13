@@ -146,6 +146,15 @@
 
 Код: `Core/MythAudio` (`UMythAudioSubsystem`): таблица всех звуков, варианты без повторов подряд, затухание с расстоянием и приглушение верхов вдали, музыка, эмбиент и погода. Пересобрать звук: `pip install numpy scipy`, затем `python Tools/gen/audio.py` (или с именем папки или звука, например `python Tools/gen/audio.py Voice`).
 
+## Модели существ
+
+Враги и босс носят настоящие риггованные модели с собственными анимациями вместо манекена с примитивами. Анимационные блюпринты не нужны: `UMythCreatureAnimInstance` (AI/MythCreatureAnimInstance) сам смешивает клипы — покой, шаг, бег, полёт, атаки, попадания, оглушение, рёв, смерть.
+
+- Исходники моделей (Sketchfab CC-BY, Mixamo) скачиваются отдельно; `Tools/creatures/build_creature.py` (Blender, рецепты в `recipes.json`) собирает из них `Art/Creatures/<Id>/<Id>.fbx` с дублями `MYTH_<Clip>` и превью `preview.png`. Авторы и лицензии — в `Art/Creatures/CREDITS.md`.
+- `Tools/ImportCreatures.py` импортирует их в `/Game/Myth/Creatures/<Id>/SK_<Id>` и `A_<Id>_<Clip>` (запускается из `InstallContent.ps1` после `SetupArt.py`).
+- Id: Worker, Sentinel, Chthonian, Harpy, ScarabPriest, Navka, Draugr, Ushumgal. Клипы: Idle, Walk, Run, Fly, Attack1–3, Ranged, Cast, Hit1–2, Death1–2, Roar, Stunned, Jump (любой может отсутствовать).
+- Рост, кости хитбоксов и слабого места каждого существа — в `AI/MythCreatureProfiles.cpp`. Если модель не установлена, враг выглядит как раньше.
+
 ## Архитектура
 
 ```
