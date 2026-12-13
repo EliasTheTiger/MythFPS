@@ -25,3 +25,14 @@ __pycache__/
 
 # Local Python packages used by the Codex mesh generator (third-party binaries)
 Art/Generated/.deps/
+
+# CC0 assets downloaded by Tools/fetch_cc0.py (binaries re-fetchable;
+# Art/CC0/manifest.json and Art/CC0/CREDITS.md stay tracked)
+Art/CC0/**/*.png
+Art/CC0/**/*.jpg
+Art/CC0/**/*.jpeg
+Art/CC0/**/*.fbx
+Art/CC0/**/*.bin
+Art/CC0/**/*.gltf
+Art/CC0/**/*.part
+Art/CC0/**/*.zip
