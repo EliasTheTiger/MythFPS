@@ -6,6 +6,7 @@
 
 class AMythGrassField;
 class AMythIchorPool;
+class AMythBreakable;
 
 /**
  * Routes fire through the world: Spark fire, explosions and burning ichor
@@ -24,6 +25,9 @@ public:
 	void UnregisterField(AMythGrassField* Field);
 	void RegisterPool(AMythIchorPool* Pool);
 	void UnregisterPool(AMythIchorPool* Pool);
+	/** Wooden props (Guild barricades) that catch fire from IgniteAt. */
+	void RegisterFlammable(AMythBreakable* Prop);
+	void UnregisterFlammable(AMythBreakable* Prop);
 
 	/** Sets everything flammable inside the sphere on fire. */
 	void IgniteAt(const FVector& Location, float Radius, AController* Instigator);
@@ -38,5 +42,6 @@ public:
 private:
 	TArray<TWeakObjectPtr<AMythGrassField>> Fields;
 	TArray<TWeakObjectPtr<AMythIchorPool>> Pools;
+	TArray<TWeakObjectPtr<AMythBreakable>> Flammables;
 	FVector2D Wind = FVector2D(0.3f, 0.1f);
 };

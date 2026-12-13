@@ -5,6 +5,8 @@
 #include "Combat/MythHealthComponent.h"
 #include "Core/MythFx.h"
 #include "Core/MythGameMode.h"
+#include "Core/MythVisuals.h"
+#include "World/Dressing/MythDressing.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -197,7 +199,11 @@ void AMythBossArena::Build()
 
 	// "Кедровые врата": a sunken court of the cedar forest, paved in baked brick,
 	// ringed by a brick wall with glazed lapis bands, cedar trunks as cover.
-	AddPart(Cylinder, FVector(0.f, 0.f, -50.f), FVector(R * 2.f + 600.f, R * 2.f + 600.f, 100.f), FRotator::ZeroRotator, EMythSurface::Paving, FLinearColor(0.55f, 0.42f, 0.3f));
+	// Light baked-brick court: cobbles under the walls, warm sandstone flags in the fighting ring
+	// (the old dark brown read almost black in the shadow of the 10 m walls).
+	AddPart(Cylinder, FVector(0.f, 0.f, -50.f), FVector(R * 2.f + 600.f, R * 2.f + 600.f, 100.f), FRotator::ZeroRotator, EMythSurface::Cobble, FLinearColor(0.86f, 0.72f, 0.54f));
+	UStaticMeshComponent* Ring = AddPart(Cylinder, FVector(0.f, 0.f, 0.f), FVector(R * 1.6f, R * 1.6f, 2.f), FRotator::ZeroRotator, EMythSurface::Paving, FLinearColor(0.95f, 0.82f, 0.62f), false);
+	Ring->SetCastShadow(false);
 	AddPart(Cylinder, FVector(0.f, 0.f, 1.f), FVector(900.f, 900.f, 4.f), FRotator::ZeroRotator, EMythSurface::Plain, FLinearColor(0.08f, 0.12f, 0.4f), false); // lapis seal in the middle
 	AddPart(Cylinder, FVector(0.f, 0.f, 2.f), FVector(700.f, 700.f, 4.f), FRotator::ZeroRotator, EMythSurface::Glow, CedarGold * 1.5f, false);
 	AddPart(Cylinder, FVector(0.f, 0.f, 3.f), FVector(660.f, 660.f, 4.f), FRotator::ZeroRotator, EMythSurface::Plain, FLinearColor(0.08f, 0.12f, 0.4f), false);
@@ -239,18 +245,48 @@ void AMythBossArena::Build()
 		const FVector Base(FMath::Cos(Angle) * (R - 120.f), FMath::Sin(Angle) * (R - 120.f), 0.f);
 		AddPart(Cylinder, Base + FVector(0.f, 0.f, 60.f), FVector(70.f, 70.f, 120.f), FRotator::ZeroRotator, EMythSurface::Bronze, MythPalette::Bronze);
 		AddPart(Cylinder, Base + FVector(0.f, 0.f, 128.f), FVector(110.f, 110.f, 16.f), FRotator::ZeroRotator, EMythSurface::Bronze, MythPalette::Bronze);
+		// Bed of glowing coals in the bowl and a small fire that always burns (phases make it roar).
+		AddPart(MythVisuals::Sphere(), Base + FVector(0.f, 0.f, 137.f), FVector(86.f, 86.f, 22.f), FRotator::ZeroRotator, EMythSurface::Glow, MythPalette::Ember * 5.f, false);
 		BrazierLocations.Add(GetActorLocation() + Base + FVector(0.f, 0.f, 140.f));
+		if (AMythFlame* Idle = AMythFlame::Spawn(GetWorld(), GetActorLocation() + Base + FVector(0.f, 0.f, 140.f), 38.f, false))
+		{
+			Idle->SetActorTickInterval(0.05f);
+			IdleFlames.Add(Idle);
+		}
 		UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
 		Light->SetupAttachment(Root);
 		Light->SetRelativeLocation(Base + FVector(0.f, 0.f, 220.f));
-		Light->SetIntensity(3000.f);
-		Light->SetAttenuationRadius(1400.f);
+		Light->SetIntensity(6000.f);
+		Light->SetAttenuationRadius(1600.f);
 		Light->SetLightColor(MythPalette::Ember);
 		Light->SetCastShadows(false);
 		Light->RegisterComponent();
 		AddInstanceComponent(Light);
 		BrazierLights.Add(Light);
 	}
+
+	// Dressing: dust and cracks on the flags, soot under the braziers, rubble at the foot of the wall
+	// (no collision, outside the fighting ring: the charge and the dodges stay free).
+	UWorld* World = GetWorld();
+	const FVector Center = GetActorLocation();
+	FRandomStream Random(4096);
+	MythDressing::SprinkleDecals(World, EMythDecal::Cracks, FBox2D(FVector2D(Center.X - R * 0.8f, Center.Y - R * 0.8f), FVector2D(Center.X + R * 0.8f, Center.Y + R * 0.8f)), Center.Z, 18, FVector2D(150.f, 320.f), Random);
+	MythDressing::DecalsOnRing(World, EMythDecal::Dirt, Center, R - 60.f, 22, FVector2D(220.f, 420.f), Random);
+	for (const FVector& Location : BrazierLocations)
+	{
+		MythDressing::DecalsAround(World, EMythDecal::Scorch, FVector(Location.X, Location.Y, Center.Z), 90.f, 2, FVector2D(120.f, 190.f), Random);
+	}
+	if (AMythDressingActor* Rubble = MythDressing::SpawnArea(World, Center))
+	{
+		for (int32 Index = 0; Index < 6; ++Index)
+		{
+			// Between the braziers (which stand at 0, 60, 120... degrees).
+			const float Angle = 2.f * PI * (Index + 0.5f) / 6.f;
+			const FVector At = Center + FVector(FMath::Cos(Angle) * (R + 20.f), FMath::Sin(Angle) * (R + 20.f), 0.f);
+			MythDressing::AddRubblePile(Rubble, At, 140.f, 8, Random, EMythSurface::Stone, FLinearColor(0.5f, 0.36f, 0.24f), false);
+		}
+	}
+	// MYTH-HOOK: ambient (torches on the wall between the trunks at radius R+30, height 450, every 45 deg; cedar-gold banners above the lapis band at R+40, height 750; birds over the court (0, 0, 2200) relative to the arena)
 }
 
 void AMythBossArena::Toast(const FText& Message, const FLinearColor& Color)
@@ -409,7 +445,7 @@ void AMythBossArena::ResetFight()
 	BrazierFlames.Reset();
 	for (UPointLightComponent* Light : BrazierLights)
 	{
-		Light->SetIntensity(3000.f);
+		Light->SetIntensity(6000.f);
 		Light->SetLightColor(MythPalette::Ember);
 	}
 	SetState(EMythBossArenaState::Open);

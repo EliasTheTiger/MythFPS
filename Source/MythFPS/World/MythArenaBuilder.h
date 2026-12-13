@@ -8,6 +8,7 @@
 
 class UStaticMeshComponent;
 class UStaticMesh;
+class AMythBreakable;
 
 /**
  * Builds the playable test level "Святилище на скале" (Sanctuary on the Cliff)
@@ -28,6 +29,9 @@ public:
 	void Build();
 	void PlacePlayers();
 
+	/** Shots on the generated stone leave small rate-limited cracks (UMythDebrisSubsystem). */
+	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
 	UPROPERTY(EditAnywhere, Category = "Arena")
 	FVector PlayerSpawnLocation = FVector(-3800.f, 0.f, 120.f);
 
@@ -40,6 +44,18 @@ protected:
 	/** Places a generated art mesh with an explicit scale (nullptr mesh = skipped). */
 	UStaticMeshComponent* AddArt(UStaticMesh* Mesh, const FVector& Location, const FVector& Scale, const FRotator& Rotation, EMythSurface Surface, const FLinearColor& Color, bool bCollision = true);
 	void ScatterRocks();
+	/** Props, rubble, surface patches, decals and the new breakables of the sanctuary (after everything else is placed). */
+	void DressSanctuary();
+	/**
+	 * Per-piece surface variation (MythVisuals::SurfaceVariant): paving becomes cobbles here and there,
+	 * walls get sandstone / plaster blocks, low old stones turn mossy. Huge pieces (ground slabs) keep their surface.
+	 * Theme: 0 sanctuary, 1 dry (necropolis: no moss or mud), 2 damp (grove: more moss).
+	 */
+	EMythSurface VarySurface(EMythSurface Base, const FVector& Center, const FVector& SizeCm) const;
+	/** Flat non-colliding ground patch (sand drift, gravel, mud) laid on the ground at Center. */
+	void AddGroundPatch(const FVector& Center, const FVector2D& SizeCm, float Yaw, EMythSurface Surface, const FLinearColor& Color);
+	/** Spawns a configured breakable (statue, wall section, barricade, brazier, urn cluster). */
+	AMythBreakable* SpawnBreakableEx(uint8 InKind, const FVector& Location, float Yaw, float InHeight, float InWidth, int32 InSeed, const FLinearColor& InTint, uint8 InWallSurface = 255, int32 InCount = 4);
 	UStaticMeshComponent* AddColumn(const FVector& Base, float Radius, float Height, const FLinearColor& Color);
 	void AddStairs(const FVector& Start, const FVector& Direction, int32 Steps, float StepHeight, float StepDepth, float Width, const FLinearColor& Color);
 	void AddWallWithDoor(const FVector& From, const FVector& To, float Height, float Thickness, float DoorWidth, const FLinearColor& Color);
@@ -68,6 +84,11 @@ protected:
 
 	/** Surface preset used by AddShape for the section being built. */
 	EMythSurface CurrentSurface = EMythSurface::Stone;
+	/** Theme for VarySurface (0 sanctuary, 1 dry, 2 damp). */
+	int32 SurfaceTheme = 0;
+	/** false: AddShape paints CurrentSurface as is (no per-piece variation). */
+	bool bVarySurfaces = true;
+	double LastChipTime = -10.0;
 
 	TWeakObjectPtr<class ADirectionalLight> SunActor;
 	TWeakObjectPtr<class ASkyLight> SkyActor;

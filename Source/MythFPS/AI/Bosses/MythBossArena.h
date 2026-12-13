@@ -144,6 +144,8 @@ protected:
 
 	TArray<FVector> BrazierLocations;
 	TArray<TWeakObjectPtr<AMythFlame>> BrazierFlames;
+	/** Small fires that always burn in the brazier bowls (the phase flames flare up on top of them). */
+	TArray<TWeakObjectPtr<AMythFlame>> IdleFlames;
 	EMythBossArenaState State = EMythBossArenaState::Dormant;
 	float StateTime = 0.f;
 	float OutsideTime = 0.f;
