@@ -7,6 +7,7 @@
 #include "Core/MythGameMode.h"
 #include "Core/MythVisuals.h"
 #include "World/Dressing/MythDressing.h"
+#include "World/Ambient/MythLifeDressing.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -286,7 +287,20 @@ void AMythBossArena::Build()
 			MythDressing::AddRubblePile(Rubble, At, 140.f, 8, Random, EMythSurface::Stone, FLinearColor(0.5f, 0.36f, 0.24f), false);
 		}
 	}
-	// MYTH-HOOK: ambient (torches on the wall between the trunks at radius R+30, height 450, every 45 deg; cedar-gold banners above the lapis band at R+40, height 750; birds over the court (0, 0, 2200) relative to the arena)
+	// Living world (World/Ambient): torches and cedar-gold banners on the wall between the braziers, birds over the court.
+	if (UWorld* World = GetWorld())
+	{
+		const FTransform& ArenaTransform = GetActorTransform();
+		for (int32 Index = 0; Index < 6; ++Index)
+		{
+			const float Angle = 2.f * PI * (Index + 0.5f) / 6.f;
+			const FVector Dir(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
+			const float Yaw = ArenaTransform.Rotator().Yaw + FMath::RadiansToDegrees(Angle) + 180.f;
+			MythLife::SpawnWallTorch(World, ArenaTransform.TransformPosition(Dir * (R + 40.f) + FVector(0.f, 0.f, 300.f)), FRotator(0.f, Yaw, 0.f));
+			MythLife::SpawnBanner(World, ArenaTransform.TransformPosition(Dir * (R + 30.f) + FVector(0.f, 0.f, WallHeight - 40.f)), FRotator(0.f, Yaw, 0.f), 140.f, 260.f, 1);
+		}
+		MythLife::SpawnBirdFlock(World, ArenaTransform.TransformPosition(FVector(0.f, 0.f, 2200.f)), 12);
+	}
 }
 
 void AMythBossArena::Toast(const FText& Message, const FLinearColor& Color)

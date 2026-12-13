@@ -46,6 +46,8 @@ protected:
 	void ScatterRocks();
 	/** Props, rubble, surface patches, decals and the new breakables of the sanctuary (after everything else is placed). */
 	void DressSanctuary();
+	/** Torches, lanterns, banners, birds, rock trickles and the reflecting pool (World/Ambient). */
+	void SpawnAmbientLife();
 	/**
 	 * Per-piece surface variation (MythVisuals::SurfaceVariant): paving becomes cobbles here and there,
 	 * walls get sandstone / plaster blocks, low old stones turn mossy. Huge pieces (ground slabs) keep their surface.

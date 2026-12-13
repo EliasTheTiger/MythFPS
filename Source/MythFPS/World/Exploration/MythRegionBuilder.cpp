@@ -1,4 +1,6 @@
 ﻿#include "World/Exploration/MythRegionBuilder.h"
+#include "World/Ambient/MythLifeDressing.h"
+#include "World/Ambient/MythWeatherWorld.h"
 #include "World/Exploration/MythExplorationObjects.h"
 #include "World/Exploration/MythExplorationSubsystem.h"
 #include "World/MythWorldObjects.h"
@@ -736,7 +738,29 @@ void AMythRegionBuilder::BuildNecropolis()
 	EndRegion(40000.f);
 	DressNecropolis();
 	SurfaceTheme = 0;
-	// MYTH-HOOK: ambient (torches on the obelisk bases P(-4000..0, ±520, 120), banners at the chamber door C+(1650, ±260, 300), birds (vultures) over the avenue P(-2000, 0, 2200), water pool in the oasis P(-3500, -2200, 0))
+	// Living world (World/Ambient): standards along the avenue, torches in the tombs, vultures, dust from the ledges, a black pool.
+	{
+		UWorld* World = GetWorld();
+		MythLife::SpawnBannerStandard(World, P(-5000.f, 520.f), 0.f, 4);
+		MythLife::SpawnBannerStandard(World, P(-5000.f, -520.f), 0.f, 1);
+		for (const float X : { -3500.f, -1500.f })
+		{
+			MythLife::SpawnBannerStandard(World, P(X, 480.f), -90.f, X < -2000.f ? 4 : 1);
+			MythLife::SpawnBannerStandard(World, P(X, -480.f), 90.f, X < -2000.f ? 1 : 4);
+		}
+		for (const float Side : { 1.f, -1.f })
+		{
+			MythLife::SpawnWallTorch(World, C + FVector(-790.f, 400.f * Side, 220.f), FRotator(0.f, 0.f, 0.f));
+			MythLife::SpawnWallTorch(World, C + FVector(0.f, 790.f * Side, 220.f), FRotator(0.f, -90.f * Side, 0.f));
+			MythLife::SpawnWallTorch(World, P(-1500.f + 260.f * Side, 2050.f, 220.f), FRotator(0.f, -90.f, 0.f));
+			MythLife::SpawnWallTorch(World, P(-1500.f + 260.f * Side, 2150.f, 220.f), FRotator(0.f, 90.f, 0.f));
+			MythLife::SpawnRockTrickle(World, C + FVector(0.f, 1210.f * Side, 720.f), FVector(0.f, Side, -0.3f));
+		}
+		MythLife::SpawnHangingLantern(World, C + FVector(-300.f, 0.f, 360.f));
+		MythLife::SpawnBirdFlock(World, P(-1150.f, -900.f, 120.f), 14);
+		MythLife::SpawnRockTrickle(World, P(1500.f, -4490.f, 800.f), FVector(0.f, 1.f, -0.4f));
+		MythWeatherWorld::SpawnWater(World, P(-3600.f, 1500.f), FVector2D(500.f, 260.f), 0.f, EMythWaterStyle::Black);
+	}
 
 	// --- Horizon: step pyramids and a dead sun-disc in the haze ---
 	AddStepPyramid(P(16000.f, -9000.f, -2000.f), 4500.f, 1400.f, 6, Sandstone * 0.7f, false);
@@ -1012,7 +1036,21 @@ void AMythRegionBuilder::BuildGrove()
 	EndRegion(40000.f);
 	DressGrove();
 	SurfaceTheme = 0;
-	// MYTH-HOOK: ambient (lanterns on the idol posts I+(±520, 0, 260), banners on the ship mast L+(0, 0, 700), birds (ravens) over the world tree T+(0, 0, 3600), water pool south of the barrow K+(400, -1500, 0))
+	// Living world (World/Ambient): gate standards, torches in the root room, birds at the stone circle, a stream.
+	{
+		UWorld* World = GetWorld();
+		const FVector RootRoom = P(-600.f, 2400.f);
+		MythLife::SpawnBannerStandard(World, P(-5000.f, 520.f), 0.f, 3);
+		MythLife::SpawnBannerStandard(World, P(-5000.f, -520.f), 0.f, 2);
+		for (const float Side : { 1.f, -1.f })
+		{
+			MythLife::SpawnWallTorch(World, RootRoom + FVector(230.f * Side, 980.f, 200.f), FRotator(0.f, -90.f, 0.f));
+		}
+		MythLife::SpawnBirdFlock(World, P(1500.f, 700.f), 16);
+		MythLife::SpawnRockTrickle(World, P(2500.f, 4490.f, 800.f), FVector(0.f, -1.f, -0.4f));
+		MythLife::SpawnRockTrickle(World, P(-3000.f, -4490.f, 800.f), FVector(0.f, 1.f, -0.4f));
+		MythWeatherWorld::SpawnWater(World, P(-3900.f, 1000.f), FVector2D(650.f, 90.f), 15.f, EMythWaterStyle::Stream);
+	}
 
 	// --- Horizon: colossal dead branches and a frozen giant's hand ---
 	const FLinearColor Distant = Petrified * 0.6f;

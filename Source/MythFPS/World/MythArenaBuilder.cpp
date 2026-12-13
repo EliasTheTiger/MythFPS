@@ -1,4 +1,6 @@
 ﻿#include "World/MythArenaBuilder.h"
+#include "World/Ambient/MythLifeDressing.h"
+#include "World/Ambient/MythWeatherWorld.h"
 #include "World/MythWorldObjects.h"
 #include "World/MythMeltableSeal.h"
 #include "World/MythBreakable.h"
@@ -85,7 +87,43 @@ void AMythArenaBuilder::Build()
 	SpawnEnemies();
 	MythInteractionSetPieces::BuildSanctuary(GetWorld());
 	DressSanctuary();
-	// MYTH-HOOK: ambient (torches at the temple door (2150,±420,260), lanterns on the parapets (300,±1370,340), banners on the temple front (2130,±800,450), birds over the courtyard (-700,0,1800), water pool by the spring (-3300,1000,0))
+	SpawnAmbientLife();
+}
+
+void AMythArenaBuilder::SpawnAmbientLife()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	// Torches on both faces of the temple wall beside the 700 cm door, and on the interior columns.
+	for (const float Side : { 1.f, -1.f })
+	{
+		MythLife::SpawnWallTorch(World, FVector(2140.f, 470.f * Side, 230.f), FRotator(0.f, 180.f, 0.f));
+		MythLife::SpawnWallTorch(World, FVector(2260.f, 470.f * Side, 230.f), FRotator(0.f, 0.f, 0.f));
+		MythLife::SpawnWallTorch(World, FVector(2600.f, 650.f * Side, 280.f), FRotator(0.f, -90.f * Side, 0.f));
+		MythLife::SpawnWallTorch(World, FVector(3440.f, 650.f * Side, 280.f), FRotator(0.f, -90.f * Side, 0.f));
+		// Greek banners on the inner side walls and standards before the portico.
+		MythLife::SpawnBanner(World, FVector(2810.f, 1135.f * Side, 600.f), FRotator(0.f, -90.f * Side, 0.f), 150.f, 380.f, 0);
+		MythLife::SpawnBanner(World, FVector(3230.f, 1135.f * Side, 600.f), FRotator(0.f, -90.f * Side, 0.f), 150.f, 380.f, 0);
+		MythLife::SpawnBannerStandard(World, FVector(1700.f, 700.f * Side, 0.f), 180.f, 0);
+	}
+	MythLife::SpawnHangingLantern(World, FVector(2200.f, 0.f, 570.f));
+	MythLife::SpawnHangingLantern(World, FVector(0.f, 2750.f, 420.f));
+	// Gate standards: Egyptian towards the Necropolis, Slavic towards the Grove.
+	for (const float Offset : { 480.f, -480.f })
+	{
+		MythLife::SpawnBannerStandard(World, FVector(-3700.f + Offset, 1900.f, 12.f), -90.f, 4);
+		MythLife::SpawnBannerStandard(World, FVector(-3700.f + Offset, -1900.f, 12.f), 90.f, 3);
+	}
+	MythLife::SpawnBirdFlock(World, FVector(252.f, 550.f, 400.f), 10);
+	MythLife::SpawnBirdFlock(World, FVector(3300.f, 300.f, 0.f), 12);
+	MythLife::SpawnRockTrickle(World, FVector(-2200.f, 2990.f, 600.f), FVector(0.f, -1.f, -0.4f));
+	MythLife::SpawnRockTrickle(World, FVector(2800.f, -2990.f, 600.f), FVector(0.f, 1.f, -0.4f));
+	MythLife::SpawnRockTrickle(World, FVector(4490.f, 1800.f, 700.f), FVector(-1.f, 0.f, -0.4f));
+	// Reflecting pool between the courtyard columns and the portico, north of the path to the door.
+	MythWeatherWorld::SpawnPool(World, FVector(820.f, 300.f, 0.f), FVector2D(300.f, 90.f), 0.f);
 }
 
 float AMythArenaBuilder::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
