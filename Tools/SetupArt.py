@@ -238,6 +238,7 @@ def make_textured_master():
         mat = TOOLS.create_asset("M_MythTextured", MAT_ROOT, unreal.Material, unreal.MaterialFactoryNew())
     try_set(mat, "used_with_instanced_static_meshes", True)
     try_set(mat, "used_with_skeletal_mesh", True)
+    try_set(mat, "used_with_nanite", True)  # Nanite is on (SM6)
     try_set(mat, "tangent_space_normal", False)  # normals are blended in world space
     g = Graph(mat)
 

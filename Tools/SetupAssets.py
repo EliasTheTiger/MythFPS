@@ -159,6 +159,8 @@ class Graph(object):
 def set_usage(material, skeletal=False, instanced=True):
     try_set(material, "used_with_skeletal_mesh", skeletal)
     try_set(material, "used_with_instanced_static_meshes", instanced)
+    # Nanite is on (SM6): without this flag a cooked build draws Nanite meshes with the default material.
+    try_set(material, "used_with_nanite", True)
 
 
 def build_surface_layers(g, position, world_params, creature=False):

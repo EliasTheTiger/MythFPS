@@ -131,7 +131,7 @@ namespace MythInteractionHUDStyle
 	/** Letters not yet deciphered show as glyphs of a dead script. */
 	FString Scramble(const FString& Source, float Progress, float Time)
 	{
-		static const TCHAR Glyphs[] = TEXT("ΔΨΞΣΦΩΘΛΠϘϞϠ");
+		static const TCHAR Glyphs[] = TEXT("ΔΨΞΣΦΩΘΛΠΓΖΜ") /* only letters the HUD font has: archaic koppa/sampi drew as boxes */;
 		const int32 GlyphCount = UE_ARRAY_COUNT(Glyphs) - 1;
 		const int32 Revealed = FMath::FloorToInt(Source.Len() * FMath::Clamp(Progress, 0.f, 1.f));
 		FString Result = Source;
