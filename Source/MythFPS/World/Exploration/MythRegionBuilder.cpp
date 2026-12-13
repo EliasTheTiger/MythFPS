@@ -3,6 +3,7 @@
 #include "World/Exploration/MythExplorationSubsystem.h"
 #include "World/MythWorldObjects.h"
 #include "World/MythBreakable.h"
+#include "World/Dressing/MythDressing.h"
 #include "AI/MythEncounter.h"
 #include "Core/MythGameMode.h"
 #include "Core/MythVisuals.h"
@@ -195,9 +196,12 @@ void AMythRegionBuilder::BuildPlateau(const FVector& Origin, const FVector2D& Ha
 		}
 	}
 
-	// Rubble against the walls and crags outside them.
+	// Rubble against the walls and crags outside them: instanced (one batch per mesh, surface and tint).
+	RegionDressing = MythDressing::SpawnArea(GetWorld(), Origin);
+	AMythDressingActor* Rocks = RegionDressing.Get();
+	const float Tints[] = { 0.75f, 0.9f, 1.05f };
 	const TCHAR* RockNames[] = { TEXT("SM_Rock1"), TEXT("SM_Rock2"), TEXT("SM_Rock3"), TEXT("SM_Rock4") };
-	if (MythVisuals::ArtMesh(RockNames[0]))
+	if (Rocks && MythVisuals::ArtMesh(RockNames[0]))
 	{
 		for (int32 Index = 0; Index < 30; ++Index)
 		{
@@ -213,8 +217,11 @@ void AMythRegionBuilder::BuildPlateau(const FVector& Origin, const FVector2D& Ha
 				continue;
 			}
 			const float S = Random.FRandRange(0.8f, 2.0f);
-			AddArt(MythVisuals::ArtMesh(RockNames[Random.RandRange(0, 3)]), Origin + Local, FVector(S, S, S * Random.FRandRange(0.6f, 1.1f)),
-				FRotator(0.f, Random.FRandRange(0.f, 360.f), 0.f), EMythSurface::Rock, WallColor * Random.FRandRange(0.75f, 1.05f));
+			const FVector Scale(S, S, S * Random.FRandRange(0.6f, 1.1f));
+			const FRotator Rotation(0.f, Random.FRandRange(0.f, 360.f), 0.f);
+			UStaticMesh* Mesh = MythVisuals::ArtMesh(RockNames[Random.RandRange(0, 3)]);
+			const FLinearColor Tint = WallColor * Tints[Random.RandRange(0, 2)];
+			Rocks->AddInstance(Mesh, FTransform(Rotation, Origin + Local, Scale), true, VarySurface(EMythSurface::Rock, Origin + Local, Scale * 100.f), Tint, true, 15000.f, true);
 		}
 		for (int32 Index = 0; Index < 40; ++Index)
 		{
@@ -222,8 +229,11 @@ void AMythRegionBuilder::BuildPlateau(const FVector& Origin, const FVector2D& Ha
 			const float Radius = Random.FRandRange(1.08f, 1.4f);
 			const FVector Local(FMath::Cos(Angle) * Half.X * Radius, FMath::Sin(Angle) * Half.Y * Radius, Random.FRandRange(-1200.f, -150.f));
 			const float S = Random.FRandRange(5.f, 13.f);
-			AddArt(MythVisuals::ArtMesh(RockNames[Random.RandRange(0, 3)]), Origin + Local, FVector(S, S, S * Random.FRandRange(0.8f, 2.f)),
-				FRotator(Random.FRandRange(-10.f, 10.f), Random.FRandRange(0.f, 360.f), 0.f), EMythSurface::Rock, WallColor * Random.FRandRange(0.6f, 1.f), false);
+			const FVector Scale(S, S, S * Random.FRandRange(0.8f, 2.f));
+			const FRotator Rotation(Random.FRandRange(-10.f, 10.f), Random.FRandRange(0.f, 360.f), 0.f);
+			UStaticMesh* Mesh = MythVisuals::ArtMesh(RockNames[Random.RandRange(0, 3)]);
+			const FLinearColor Tint = WallColor * Tints[Random.RandRange(0, 2)] * 0.85f;
+			Rocks->AddInstance(Mesh, FTransform(Rotation, Origin + Local, Scale), true, VarySurface(EMythSurface::Rock, Origin + Local, FVector(900.f)), Tint, false, 40000.f, true);
 		}
 	}
 }
@@ -284,13 +294,9 @@ void AMythRegionBuilder::AddRoom(const FVector& Min, const FVector& Max, float H
 
 void AMythRegionBuilder::AddBrazier(const FVector& Base, const FLinearColor& FireColor)
 {
-	const EMythSurface Saved = CurrentSurface;
-	CurrentSurface = EMythSurface::Bronze;
-	AddShape(MythVisuals::Cylinder(), Base + FVector(0.f, 0.f, 50.f), FVector(30.f, 30.f, 100.f), MythPalette::Bronze);
-	AddShape(MythVisuals::Cylinder(), Base + FVector(0.f, 0.f, 108.f), FVector(80.f, 80.f, 18.f), MythPalette::Bronze * 0.8f);
-	CurrentSurface = EMythSurface::Glow;
-	AddShape(MythVisuals::Sphere(), Base + FVector(0.f, 0.f, 125.f), FVector(55.f, 55.f, 35.f), FireColor * 6.f, FRotator::ZeroRotator, false);
-	CurrentSurface = Saved;
+	// A real fire in the bowl: the breakable brazier (bronze tripod, glowing coals, a flame);
+	// knocked over, it spills coals that set the grass alight.
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Brazier), Base, 0.f, 0.f, 0.f, FMath::RoundToInt(Base.X * 0.01f + Base.Y * 0.013f), FireColor);
 }
 
 void AMythRegionBuilder::AddTree(const FVector& Base, FRandomStream& Random, bool bSpruce)
@@ -530,6 +536,7 @@ void AMythRegionBuilder::BuildNecropolis()
 	const FName Region = NecropolisId;
 
 	BeginRegion();
+	SurfaceTheme = 1; // dry: sandstone blocks, sand patches, no moss
 	BuildPlateau(O, FVector2D(6000.f, 4500.f), Sand, Sandstone, 3141);
 
 	// --- Gates (west wall) ---
@@ -727,6 +734,9 @@ void AMythRegionBuilder::BuildNecropolis()
 	SpawnBreakable(static_cast<uint8>(EMythBreakableKind::Amphora), P(-3300.f, -1250.f), 0.f, 0.f, true);
 
 	EndRegion(40000.f);
+	DressNecropolis();
+	SurfaceTheme = 0;
+	// MYTH-HOOK: ambient (torches on the obelisk bases P(-4000..0, ±520, 120), banners at the chamber door C+(1650, ±260, 300), birds (vultures) over the avenue P(-2000, 0, 2200), water pool in the oasis P(-3500, -2200, 0))
 
 	// --- Horizon: step pyramids and a dead sun-disc in the haze ---
 	AddStepPyramid(P(16000.f, -9000.f, -2000.f), 4500.f, 1400.f, 6, Sandstone * 0.7f, false);
@@ -758,6 +768,7 @@ void AMythRegionBuilder::BuildGrove()
 	const FName Region = GroveId;
 
 	BeginRegion();
+	SurfaceTheme = 2; // damp: moss on old stones, mud patches
 	BuildPlateau(O, FVector2D(6000.f, 4500.f), Loam, MossStone, 2718);
 
 	// --- Gates ---
@@ -787,7 +798,10 @@ void AMythRegionBuilder::BuildGrove()
 		FRandomStream Random(4242);
 		struct FClearing { FVector2D Center; float Radius; };
 		const FClearing Clearings[] = {
-			{ FVector2D(-4700.f, 800.f), 1700.f }, { Idol, 1100.f }, { Tree, 1400.f }, { Lake, 1950.f }, { Barrow, 1800.f }, { Circle, 900.f } };
+			{ FVector2D(-4700.f, 800.f), 1700.f }, { Idol, 1100.f }, { Tree, 1400.f }, { Lake, 1950.f }, { Barrow, 1800.f }, { Circle, 900.f },
+			// breakables and ruins placed by DressGrove
+			{ FVector2D(-1500.f, -800.f), 500.f }, { FVector2D(3500.f, -300.f), 500.f }, { FVector2D(700.f, 400.f), 350.f },
+			{ FVector2D(2400.f, 1000.f), 350.f }, { FVector2D(-1450.f, -2100.f), 300.f } };
 		auto DistToPath = [&PathPoints, PathCount](const FVector2D& Point)
 		{
 			float Best = TNumericLimits<float>::Max();
@@ -996,6 +1010,9 @@ void AMythRegionBuilder::BuildGrove()
 	SpawnBreakable(static_cast<uint8>(EMythBreakableKind::Amphora), P(-4200.f, -820.f), 0.f, 0.f, true);
 
 	EndRegion(40000.f);
+	DressGrove();
+	SurfaceTheme = 0;
+	// MYTH-HOOK: ambient (lanterns on the idol posts I+(±520, 0, 260), banners on the ship mast L+(0, 0, 700), birds (ravens) over the world tree T+(0, 0, 3600), water pool south of the barrow K+(400, -1500, 0))
 
 	// --- Horizon: colossal dead branches and a frozen giant's hand ---
 	const FLinearColor Distant = Petrified * 0.6f;
@@ -1014,6 +1031,176 @@ void AMythRegionBuilder::BuildGrove()
 	AddPatrol(Region, EMythEnemyRole::Tank, P(-2000.f, -1500.f, 140.f), 200.f);
 	AddPatrol(Region, EMythEnemyRole::Shooter, K + FVector(900.f, 0.f, 350.f + 120.f), 180.f);
 	AddPatrol(Region, EMythEnemyRole::Shooter, K + FVector(700.f, 500.f, 300.f + 120.f), 200.f);
+}
+
+// ---------------------------------------------------------------------------
+// Set dressing of the regions
+// ---------------------------------------------------------------------------
+
+void AMythRegionBuilder::DressNecropolis()
+{
+	using namespace MythRegionBuild;
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const FVector O = NecropolisOrigin();
+	auto P = [&O](float X, float Y, float Z = 0.f) { return O + FVector(X, Y, Z); };
+	auto Q = [&O](float X, float Y) { return FVector2D(O.X + X, O.Y + Y); };
+	const FVector C = P(3200.f, 0.f);
+	FRandomStream Random(31415);
+	const uint8 SandstoneSurface = static_cast<uint8>(EMythSurface::Sandstone);
+
+	// --- Breakables: ruined sandstone walls, a Guild barricade, statues in the burial chamber, urns ---
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::WallSection), P(-3500.f, 1500.f), 0.f, 220.f, 500.f, 51, Sandstone * 0.9f, SandstoneSurface);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::WallSection), P(-200.f, 1500.f), 20.f, 180.f, 420.f, 52, Sandstone * 0.85f, SandstoneSurface);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::WallSection), P(400.f, -1300.f), -30.f, 200.f, 380.f, 53, SandstoneDark * 1.2f, SandstoneSurface);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Barricade), P(250.f, -1750.f), 60.f, 0.f, 300.f, 54, FLinearColor::Black);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Statue), C + FVector(620.f, -620.f, 0.f), 135.f, 280.f, 0.f, 55, Sandstone * 1.15f);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Statue), C + FVector(0.f, 650.f, 0.f), -90.f, 280.f, 0.f, 56, Sandstone * 1.1f);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::UrnCluster), P(-2150.f, 3150.f), 0.f, 0.f, 0.f, 57, FLinearColor::Black, 255, 5);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::UrnCluster), P(-4300.f, -380.f), 0.f, 0.f, 0.f, 58, FLinearColor::Black, 255, 3);
+
+	// --- Exclusions ---
+	FMythScatterSet Set = MythDressing::NecropolisSand();
+	Set.ExcludeCircle(Q(-5300.f, 0.f), 700.f).ExcludeCircle(Q(-5300.f, -1600.f), 700.f).ExcludeCircle(Q(-4800.f, 0.f), 500.f) // gates, entry
+		.ExcludeBox(Q(-1950.f, 0.f), FVector2D(3150.f, 800.f))                    // avenue of obelisks
+		.ExcludeCircle(Q(-1150.f, -900.f), 550.f).ExcludeCircle(Q(-500.f, -1150.f), 300.f) // fallen obelisk
+		.ExcludeBox(Q(3050.f, 0.f), FVector2D(1950.f, 1750.f))                    // ziggurat and its stairs
+		.ExcludeBox(Q(5400.f, 0.f), FVector2D(600.f, 900.f))                      // chamber door, ambush
+		.ExcludeBox(Q(-1500.f, 3000.f), FVector2D(900.f, 900.f))                  // scribe's tomb and niche
+		.ExcludeBox(Q(-1500.f, -2750.f), FVector2D(1400.f, 1450.f))               // hall of judges, archive, plate
+		.ExcludeCircle(Q(-3500.f, -1500.f), 400.f).ExcludeCircle(Q(1300.f, 2300.f), 350.f) // ichor pools
+		.ExcludeCircle(Q(900.f, -2700.f), 450.f).ExcludeSegment(Q(1127.f, -2899.f), Q(2273.f, -3701.f), 300.f); // colossus
+	const FVector2D Points[] = {
+		{ 500.f, -2100.f }, { 620.f, -2000.f }, { -3300.f, -1250.f }, { -3200.f, -1900.f },   // props, patrol
+		{ -3500.f, 1500.f }, { -200.f, 1500.f }, { 400.f, -1300.f }, { 250.f, -1750.f } };    // new breakables
+	for (const FVector2D& Point : Points)
+	{
+		Set.ExcludeCircle(Q(Point.X, Point.Y), 380.f);
+	}
+
+	const FBox2D Area(Q(-5800.f, -4300.f), Q(5800.f, 4300.f));
+	AMythDressingActor* Dressing = MythDressing::ScatterInto(RegionDressing.Get(), World, Area, O.Z, Random, Set);
+	if (!Dressing)
+	{
+		return;
+	}
+
+	// --- Ruins ---
+	MythDressing::AddRubblePile(Dressing, P(-1000.f, -640.f), 220.f, 12, Random, EMythSurface::Sandstone, SandstoneDark, false); // the missing obelisk
+	MythDressing::AddRubblePile(Dressing, P(-3200.f, 1380.f), 200.f, 9, Random, EMythSurface::Sandstone, Sandstone * 0.9f);
+	MythDressing::AddRubblePile(Dressing, P(2700.f, -2600.f), 260.f, 12, Random, EMythSurface::Sandstone, Sandstone * 0.85f);
+	MythDressing::AddRubblePile(Dressing, P(-200.f, 3700.f), 240.f, 10, Random, EMythSurface::Sandstone, Sandstone * 0.85f);
+	MythDressing::AddSlabs(Dressing, P(-5000.f, 0.f), P(1100.f, 0.f), 400.f, 60, Random, EMythSurface::Sandstone, SandstoneDark);
+
+	// --- Sand drifts and gravel ---
+	AddGroundPatch(P(-4000.f, 2800.f), FVector2D(1400.f, 700.f), 15.f, EMythSurface::Sand, Sand * 1.2f);
+	AddGroundPatch(P(3000.f, -3300.f), FVector2D(1500.f, 600.f), -10.f, EMythSurface::Sand, Sand * 1.2f);
+	AddGroundPatch(P(4200.f, 3000.f), FVector2D(1200.f, 800.f), 30.f, EMythSurface::Sand, Sand * 1.15f);
+	AddGroundPatch(P(-300.f, -3900.f), FVector2D(900.f, 400.f), 0.f, EMythSurface::Sand, Sand * 1.2f);
+	AddGroundPatch(P(2000.f, 3500.f), FVector2D(900.f, 500.f), -20.f, EMythSurface::Gravel, SandstoneDark * 1.2f);
+
+	// --- Decals ---
+	MythDressing::SprinkleDecals(World, EMythDecal::Dirt, Area, O.Z, 50, FVector2D(180.f, 450.f), Random, &Set);
+	MythDressing::SprinkleDecals(World, EMythDecal::Cracks, FBox2D(Q(-5000.f, -330.f), Q(1100.f, 330.f)), O.Z, 25, FVector2D(120.f, 280.f), Random);
+	MythDressing::SprinkleDecals(World, EMythDecal::Cracks, FBox2D(Q(-2700.f, -3400.f), Q(-300.f, -1800.f)), O.Z, 10, FVector2D(120.f, 240.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::IchorStain, P(-3500.f, -1500.f), 420.f, 3, FVector2D(140.f, 260.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::IchorStain, P(1300.f, 2300.f), 380.f, 3, FVector2D(140.f, 240.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::IchorStain, C + FVector(-350.f, 200.f, 0.f), 200.f, 2, FVector2D(120.f, 200.f), Random);
+	for (const FVector& Brazier : { P(-4600.f, 450.f), P(-4600.f, -450.f), C + FVector(-600.f, 600.f, 0.f), C + FVector(-600.f, -600.f, 0.f) })
+	{
+		MythDressing::DecalsAround(World, EMythDecal::Scorch, Brazier, 100.f, 2, FVector2D(100.f, 170.f), Random);
+	}
+	MythDressing::DecalsAlongWall(World, EMythDecal::Dirt, P(-5900.f, 4500.f), P(5900.f, 4500.f), FVector(0.f, -1.f, 0.f), 800.f, 180.f, Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Dirt, P(-5900.f, -4500.f), P(5900.f, -4500.f), FVector(0.f, 1.f, 0.f), 800.f, 180.f, Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Dirt, P(6000.f, -4400.f), P(6000.f, 4400.f), FVector(-1.f, 0.f, 0.f), 800.f, 180.f, Random);
+
+	UE_LOG(LogTemp, Log, TEXT("MythRegionBuilder: Necropolis dressing %d instances (%d big rocks)."), Dressing->GetInstanceCount(), Dressing->BigRocks);
+}
+
+void AMythRegionBuilder::DressGrove()
+{
+	using namespace MythRegionBuild;
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	const FVector O = GroveOrigin();
+	auto P = [&O](float X, float Y, float Z = 0.f) { return O + FVector(X, Y, Z); };
+	auto Q = [&O](float X, float Y) { return FVector2D(O.X + X, O.Y + Y); };
+	// Same anchors as BuildGrove.
+	const FVector2D Idol(-2600.f, -2300.f), Tree(-600.f, 2400.f), Lake(1700.f, -2000.f), Barrow(3000.f, 2400.f), Circle(1500.f, 700.f);
+	const FVector K = P(Barrow.X, Barrow.Y);
+	FRandomStream Random(27182);
+	const uint8 MossSurface = static_cast<uint8>(EMythSurface::Moss);
+
+	// --- Breakables: mossy ruined walls, barricades by the circle, stone guardians at the barrow, urns below the idol ---
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::WallSection), P(-1500.f, -800.f), 70.f, 200.f, 450.f, 61, MossStone * 1.3f, MossSurface);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::WallSection), P(3500.f, -300.f), 0.f, 220.f, 500.f, 62, MossStone * 1.25f, MossSurface);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Barricade), P(700.f, 400.f), 30.f, 0.f, 300.f, 63, FLinearColor::Black);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Barricade), P(2400.f, 1000.f), -20.f, 0.f, 300.f, 64, FLinearColor::Black);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Statue), K + FVector(-1150.f, 330.f, 0.f), 180.f, 260.f, 0.f, 65, MossStone * 1.8f);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::Statue), K + FVector(-1150.f, -330.f, 0.f), 180.f, 260.f, 0.f, 66, MossStone * 1.7f);
+	SpawnBreakableEx(static_cast<uint8>(EMythBreakableKind::UrnCluster), P(-1450.f, -2100.f), 0.f, 0.f, 0.f, 67, FLinearColor::Black, 255, 4);
+
+	// --- Exclusions ---
+	FMythScatterSet Set = MythDressing::GroveFloor();
+	Set.ExcludeCircle(Q(-5300.f, 0.f), 700.f).ExcludeCircle(Q(-5300.f, 1600.f), 700.f).ExcludeCircle(Q(-4800.f, 0.f), 500.f) // gates, entry
+		.ExcludeCircle(Q(Idol.X, Idol.Y), 1100.f)                     // idol hill
+		.ExcludeCircle(Q(Tree.X, Tree.Y), 1500.f)                     // world tree, stairs, root cave
+		.ExcludeCircle(Q(Lake.X, Lake.Y), 1850.f)                     // frozen lake and ship
+		.ExcludeCircle(Q(Barrow.X + 900.f, Barrow.Y), 1400.f)         // barrow hill
+		.ExcludeCircle(Q(Barrow.X - 750.f, Barrow.Y), 650.f)          // barrow chamber and door
+		.ExcludeCircle(Q(Circle.X, Circle.Y), 700.f)                  // stone circle and its plate
+		.ExcludeCircle(Q(-1750.f, 1900.f), 300.f);                    // ichor pool
+	const FVector2D PathPoints[] = { FVector2D(-5000.f, 0.f), FVector2D(-2600.f, 0.f), FVector2D(-600.f, 1000.f), FVector2D(1100.f, 1500.f), FVector2D(1800.f, 2050.f) };
+	constexpr int32 PathCount = UE_ARRAY_COUNT(PathPoints);
+	for (int32 Index = 0; Index + 1 < PathCount; ++Index)
+	{
+		Set.ExcludeSegment(Q(PathPoints[Index].X, PathPoints[Index].Y), Q(PathPoints[Index + 1].X, PathPoints[Index + 1].Y), 350.f);
+	}
+	const FVector2D Points[] = {
+		{ -4300.f, -700.f }, { -4200.f, -820.f },                                             // crate, ichor jar
+		{ -2000.f, 600.f }, { 0.f, -500.f }, { 600.f, 1300.f }, { -2000.f, -1500.f },          // patrols
+		{ 1300.f, 3000.f }, { 1300.f, 1800.f },                                               // barrow ambush
+		{ -1500.f, -800.f }, { 3500.f, -300.f }, { 700.f, 400.f }, { 2400.f, 1000.f }, { -1450.f, -2100.f } }; // breakables
+	for (const FVector2D& Point : Points)
+	{
+		Set.ExcludeCircle(Q(Point.X, Point.Y), 330.f);
+	}
+
+	const FBox2D Area(Q(-5800.f, -4300.f), Q(5800.f, 4300.f));
+	AMythDressingActor* Dressing = MythDressing::ScatterInto(RegionDressing.Get(), World, Area, O.Z, Random, Set);
+	if (!Dressing)
+	{
+		return;
+	}
+
+	// --- Ruins: tumbled blocks of the old walls ---
+	MythDressing::AddRubblePile(Dressing, P(-1350.f, -1050.f), 200.f, 9, Random, EMythSurface::Moss, MossStone * 1.2f);
+	MythDressing::AddRubblePile(Dressing, P(3800.f, -250.f), 220.f, 10, Random, EMythSurface::Moss, MossStone * 1.2f);
+	MythDressing::AddRubblePile(Dressing, P(-3600.f, 3300.f), 260.f, 12, Random, EMythSurface::Rock, MossStone);
+
+	// --- Mud by the lake and in the hollows, a moss carpet ---
+	AddGroundPatch(P(Lake.X - 1950.f, Lake.Y + 300.f), FVector2D(700.f, 400.f), 20.f, EMythSurface::Mud, Loam * 0.9f);
+	AddGroundPatch(P(Lake.X + 1500.f, Lake.Y + 1300.f), FVector2D(800.f, 450.f), -30.f, EMythSurface::Mud, Loam * 0.9f);
+	AddGroundPatch(P(-3800.f, 500.f), FVector2D(900.f, 500.f), 5.f, EMythSurface::Mud, Loam);
+	AddGroundPatch(P(-200.f, -1800.f), FVector2D(900.f, 700.f), 40.f, EMythSurface::Moss, MossStone);
+	AddGroundPatch(P(4500.f, -2800.f), FVector2D(1000.f, 700.f), 0.f, EMythSurface::Moss, MossStone);
+
+	// --- Decals ---
+	MythDressing::SprinkleDecals(World, EMythDecal::Moss, Area, O.Z, 60, FVector2D(200.f, 500.f), Random, &Set);
+	MythDressing::SprinkleDecals(World, EMythDecal::Dirt, Area, O.Z, 30, FVector2D(180.f, 400.f), Random, &Set);
+	MythDressing::DecalsAround(World, EMythDecal::IchorStain, P(-1750.f, 1900.f), 360.f, 3, FVector2D(130.f, 240.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::Blood, K + FVector(-1300.f, 0.f, 0.f), 220.f, 3, FVector2D(80.f, 150.f), Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Moss, P(-5900.f, 4500.f), P(5900.f, 4500.f), FVector(0.f, -1.f, 0.f), 650.f, 200.f, Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Moss, P(-5900.f, -4500.f), P(5900.f, -4500.f), FVector(0.f, 1.f, 0.f), 650.f, 200.f, Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Moss, P(6000.f, -4400.f), P(6000.f, 4400.f), FVector(-1.f, 0.f, 0.f), 650.f, 200.f, Random);
+
+	UE_LOG(LogTemp, Log, TEXT("MythRegionBuilder: Grove dressing %d instances (%d big rocks)."), Dressing->GetInstanceCount(), Dressing->BigRocks);
 }
 
 #undef LOCTEXT_NAMESPACE

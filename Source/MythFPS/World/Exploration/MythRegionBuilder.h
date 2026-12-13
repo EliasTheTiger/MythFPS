@@ -12,6 +12,7 @@ class AMythTreasury;
 class AMythGodShard;
 class AMythSecretDoor;
 class AMythRuneStone;
+class AMythDressingActor;
 
 /**
  * Builds the regions of the Woven Lands beyond the sanctuary, procedurally and
@@ -48,6 +49,9 @@ protected:
 	void BuildSanctuaryGates();
 	void BuildNecropolis();
 	void BuildGrove();
+	/** Scattered props, ruins, ground patches, decals and breakables of each region (after EndRegion). */
+	void DressNecropolis();
+	void DressGrove();
 
 	// --- Region toolkit ---
 	void BeginRegion();
@@ -82,5 +86,7 @@ protected:
 	TSet<FName> SpawnedPatrols;
 	FDelegateHandle RegionEnteredHandle;
 	int32 RegionMeshStart = 0;
+	/** Instanced rocks, rubble and props of the region being built (spawned by BuildPlateau). */
+	TWeakObjectPtr<AMythDressingActor> RegionDressing;
 	bool bRegionsBuilt = false;
 };

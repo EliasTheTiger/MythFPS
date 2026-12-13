@@ -146,7 +146,7 @@ namespace MythDressing
 
 	// --- Ruins ---
 	/** Heap of chipped blocks and stones (e.g. at a column base). */
-	MYTHFPS_API void AddRubblePile(AMythDressingActor* Owner, const FVector& Center, float Radius, int32 Count, FRandomStream& Random, EMythSurface Surface, const FLinearColor& Color);
+	MYTHFPS_API void AddRubblePile(AMythDressingActor* Owner, const FVector& Center, float Radius, int32 Count, FRandomStream& Random, EMythSurface Surface, const FLinearColor& Color, bool bAllowCollision = true);
 	/** Column drums lying in a row as they fell (Yaw = direction of the fall). */
 	MYTHFPS_API void AddToppledDrums(AMythDressingActor* Owner, const FVector& Base, float Yaw, float DrumRadius, int32 Drums, FRandomStream& Random, const FLinearColor& Color);
 	/** Broken entablature and pediment beams, half buried. */
@@ -160,5 +160,7 @@ namespace MythDressing
 	/** Ground decals around one point (scorch near a brazier, stains around a pool). */
 	MYTHFPS_API int32 DecalsAround(UWorld* World, EMythDecal Kind, const FVector& Center, float Radius, int32 Count, const FVector2D& SizeRange, FRandomStream& Random);
 	/** Decals on the face of a wall, along its base (dirt splash, moss). Normal points out of the face. */
+	/** Ground decals on a ring (wall bases of round arenas). */
+	MYTHFPS_API int32 DecalsOnRing(UWorld* World, EMythDecal Kind, const FVector& Center, float Radius, int32 Count, const FVector2D& SizeRange, FRandomStream& Random);
 	MYTHFPS_API int32 DecalsAlongWall(UWorld* World, EMythDecal Kind, const FVector& From, const FVector& To, const FVector& Normal, float Spacing, float DecalHeight, FRandomStream& Random);
 }

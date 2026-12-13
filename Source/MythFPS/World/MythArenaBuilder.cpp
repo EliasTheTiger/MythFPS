@@ -5,6 +5,8 @@
 #include "World/MythGrassField.h"
 #include "World/MythIchorPool.h"
 #include "World/MythEnvironmentDirector.h"
+#include "World/Dressing/MythDressing.h"
+#include "World/Dressing/MythDebrisSubsystem.h"
 #include "World/Interaction/MythInteractionSetPieces.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEncounter.h"
@@ -24,6 +26,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "Engine/DamageEvents.h"
 
 #define LOCTEXT_NAMESPACE "MythArena"
 
@@ -81,6 +84,24 @@ void AMythArenaBuilder::Build()
 	SpawnLivingWorld();
 	SpawnEnemies();
 	MythInteractionSetPieces::BuildSanctuary(GetWorld());
+	DressSanctuary();
+	// MYTH-HOOK: ambient (torches at the temple door (2150,±420,260), lanterns on the parapets (300,±1370,340), banners on the temple front (2130,±800,450), birds over the courtyard (-700,0,1800), water pool by the spring (-3300,1000,0))
+}
+
+float AMythArenaBuilder::TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	// Generated walls, columns and floors: a shot leaves a small crack (rate-limited here and globally capped).
+	if (DamageEvent.IsOfType(FPointDamageEvent::ClassID))
+	{
+		const FPointDamageEvent& Point = static_cast<const FPointDamageEvent&>(DamageEvent);
+		const double Now = GetWorld()->GetTimeSeconds();
+		if (Now - LastChipTime > 0.08 && !Point.HitInfo.ImpactNormal.IsNearlyZero())
+		{
+			LastChipTime = Now;
+			UMythDebrisSubsystem::Chip(this, Point.HitInfo.ImpactPoint, Point.HitInfo.ImpactNormal, 14.f);
+		}
+	}
+	return Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
 }
 
 void AMythArenaBuilder::PlacePlayers()
@@ -114,16 +135,84 @@ UStaticMeshComponent* AMythArenaBuilder::AddShape(UStaticMesh* Mesh, const FVect
 	Component->SetCollisionProfileName(bCollision ? TEXT("BlockAll") : TEXT("NoCollision"));
 	Component->RegisterComponent();
 	AddInstanceComponent(Component);
-	if (CurrentSurface == EMythSurface::Plain || Color.GetLuminance() > 1.f)
+	const EMythSurface Surface = VarySurface(CurrentSurface, Center, SizeCm);
+	if (Surface == EMythSurface::Plain || Color.GetLuminance() > 1.f)
 	{
 		MythVisuals::Tint(Component, Color);
 	}
 	else
 	{
-		MythVisuals::Paint(Component, CurrentSurface, Color);
+		MythVisuals::Paint(Component, Surface, Color);
 	}
 	GeneratedMeshes.Add(Component);
 	return Component;
+}
+
+EMythSurface AMythArenaBuilder::VarySurface(EMythSurface Base, const FVector& Center, const FVector& SizeCm) const
+{
+	// Ground slabs, giants on the horizon and other huge pieces keep one look.
+	if (!bVarySurfaces || SizeCm.GetMax() > 3000.f)
+	{
+		return Base;
+	}
+	// Old stones touching the ground (not tall walls) can be mossy.
+	const bool bLow = Center.Z - SizeCm.Z * 0.5f < 60.f && SizeCm.Z < 400.f;
+	const bool bDry = SurfaceTheme == 1;
+	const bool bDamp = SurfaceTheme == 2;
+	switch (Base)
+	{
+	case EMythSurface::Paving:
+		return MythVisuals::SurfaceVariant(Center, 3) == 2 ? EMythSurface::Cobble : EMythSurface::Paving;
+	case EMythSurface::Stone:
+	{
+		const int32 Variant = MythVisuals::SurfaceVariant(Center, 6);
+		if (bLow && !bDry && (Variant == 5 || (bDamp && Variant == 4)))
+		{
+			return EMythSurface::Moss;
+		}
+		if (Variant == 3 || (bDry && (Variant == 2 || Variant == 4)))
+		{
+			return EMythSurface::Sandstone;
+		}
+		if (Variant == 4 && !bDamp)
+		{
+			return EMythSurface::Plaster;
+		}
+		return Base;
+	}
+	case EMythSurface::Marble:
+		return (bLow && !bDry && MythVisuals::SurfaceVariant(Center, 5) == 4) ? EMythSurface::Moss : Base;
+	case EMythSurface::Rock:
+		if (bDry)
+		{
+			return MythVisuals::SurfaceVariant(Center, 3) == 0 ? EMythSurface::Sandstone : Base;
+		}
+		return MythVisuals::SurfaceVariant(Center, bDamp ? 2 : 3) == 0 ? EMythSurface::Moss : Base;
+	case EMythSurface::Ground:
+		if (MythVisuals::SurfaceVariant(Center, 4) == 3)
+		{
+			return bDry ? EMythSurface::Sand : (bDamp ? EMythSurface::Mud : EMythSurface::Gravel);
+		}
+		return Base;
+	default:
+		return Base;
+	}
+}
+
+void AMythArenaBuilder::AddGroundPatch(const FVector& Center, const FVector2D& SizeCm, float Yaw, EMythSurface Surface, const FLinearColor& Color)
+{
+	const EMythSurface SavedSurface = CurrentSurface;
+	const bool bSavedVary = bVarySurfaces;
+	CurrentSurface = Surface;
+	bVarySurfaces = false;
+	// A flat disc 2 cm thick lying on the ground: no collision, no shadow, short draw distance.
+	if (UStaticMeshComponent* Patch = AddShape(MythVisuals::Cylinder(), Center + FVector(0.f, 0.f, 1.f), FVector(SizeCm.X, SizeCm.Y, 2.f), Color, FRotator(0.f, Yaw, 0.f), false))
+	{
+		Patch->SetCastShadow(false);
+		Patch->SetCullDistance(9000.f);
+	}
+	CurrentSurface = SavedSurface;
+	bVarySurfaces = bSavedVary;
 }
 
 UStaticMeshComponent* AMythArenaBuilder::AddBlock(const FVector& Center, const FVector& SizeCm, const FLinearColor& Color, const FRotator& Rotation)
@@ -287,7 +376,10 @@ void AMythArenaBuilder::BuildGround()
 	// Cliff-top plateau with a perimeter of ruined walls; beyond them a gorge and ash mountains.
 	if (UStaticMesh* Terrain = MythVisuals::ArtMesh(TEXT("SM_Terrain")))
 	{
+		// Real-size mesh at scale 1: keep one surface over the whole terrain.
+		bVarySurfaces = false;
 		AddArt(Terrain, FVector(0.f, 0.f, 0.f), FVector(1.f), FRotator::ZeroRotator, EMythSurface::Ground, FLinearColor(0.3f, 0.28f, 0.25f));
+		bVarySurfaces = true;
 		// Safety floor under the plateau (the terrain is flat there but this guarantees no gaps).
 		CurrentSurface = EMythSurface::Ground;
 		AddBlock(FVector(0.f, 0.f, -53.f), FVector(9200.f, 6200.f, 100.f), FLinearColor(0.3f, 0.28f, 0.25f));
@@ -543,8 +635,15 @@ void AMythArenaBuilder::ScatterRocks()
 	{
 		return;
 	}
+	// One instanced batch per (mesh, surface, tint): ~90 rocks in a handful of draw calls.
+	AMythDressingActor* Rocks = MythDressing::SpawnArea(GetWorld(), FVector::ZeroVector);
+	if (!Rocks)
+	{
+		return;
+	}
 	FRandomStream Random(1977);
 	const FLinearColor RockColor(0.3f, 0.28f, 0.25f);
+	const float Tints[] = { 0.8f, 0.95f, 1.1f };
 	// Rubble heaped against the inside of the walls (cover and silhouette breakup).
 	for (int32 Index = 0; Index < 26; ++Index)
 	{
@@ -559,8 +658,11 @@ void AMythArenaBuilder::ScatterRocks()
 			continue; // keep the road ends clear
 		}
 		const float S = Random.FRandRange(0.8f, 2.2f);
-		AddArt(MythVisuals::ArtMesh(Names[Random.RandRange(0, 3)]), Location - FVector(0.f, 0.f, 10.f), FVector(S, S, S * Random.FRandRange(0.6f, 1.1f)),
-			FRotator(0.f, Random.FRandRange(0.f, 360.f), 0.f), EMythSurface::Rock, RockColor * Random.FRandRange(0.8f, 1.15f));
+		const FVector Scale(S, S, S * Random.FRandRange(0.6f, 1.1f));
+		const FRotator Rotation(0.f, Random.FRandRange(0.f, 360.f), 0.f);
+		UStaticMesh* Mesh = MythVisuals::ArtMesh(Names[Random.RandRange(0, 3)]);
+		const FLinearColor Tint = RockColor * Tints[Random.RandRange(0, 2)];
+		Rocks->AddInstance(Mesh, FTransform(Rotation, Location - FVector(0.f, 0.f, 10.f), Scale), true, VarySurface(EMythSurface::Rock, Location, Scale * 100.f), Tint, true, 15000.f, true);
 	}
 	// Crags along the gorge outside the walls.
 	for (int32 Index = 0; Index < 60; ++Index)
@@ -569,8 +671,11 @@ void AMythArenaBuilder::ScatterRocks()
 		const float Radius = Random.FRandRange(1.f, 1.35f);
 		const FVector Location(FMath::Cos(Angle) * 5600.f * Radius, FMath::Sin(Angle) * 4100.f * Radius, Random.FRandRange(-900.f, -100.f));
 		const float S = Random.FRandRange(4.f, 12.f);
-		AddArt(MythVisuals::ArtMesh(Names[Random.RandRange(0, 3)]), Location, FVector(S, S, S * Random.FRandRange(0.8f, 2.f)),
-			FRotator(Random.FRandRange(-10.f, 10.f), Random.FRandRange(0.f, 360.f), 0.f), EMythSurface::Rock, RockColor * Random.FRandRange(0.7f, 1.1f), false);
+		const FVector Scale(S, S, S * Random.FRandRange(0.8f, 2.f));
+		const FRotator Rotation(Random.FRandRange(-10.f, 10.f), Random.FRandRange(0.f, 360.f), 0.f);
+		UStaticMesh* Mesh = MythVisuals::ArtMesh(Names[Random.RandRange(0, 3)]);
+		const FLinearColor Tint = RockColor * Tints[Random.RandRange(0, 2)] * 0.9f;
+		Rocks->AddInstance(Mesh, FTransform(Rotation, Location, Scale), true, VarySurface(EMythSurface::Rock, Location, FVector(900.f)), Tint, false, 40000.f, true);
 	}
 }
 
@@ -586,6 +691,41 @@ void AMythArenaBuilder::SpawnBreakable(uint8 InKind, const FVector& Location, fl
 		Prop->bContainsIchor = bIchor;
 		FinishSpawn(Prop);
 	}
+}
+
+AMythBreakable* AMythArenaBuilder::SpawnBreakableEx(uint8 InKind, const FVector& Location, float Yaw, float InHeight, float InWidth, int32 InSeed, const FLinearColor& InTint, uint8 InWallSurface, int32 InCount)
+{
+	AMythBreakable* Prop = BeginSpawn<AMythBreakable>(GetWorld(), Location, Yaw);
+	if (!Prop)
+	{
+		return nullptr;
+	}
+	Prop->Kind = static_cast<EMythBreakableKind>(InKind);
+	if (InHeight > 0.f)
+	{
+		Prop->Height = InHeight;
+	}
+	if (InWidth > 0.f)
+	{
+		Prop->Width = InWidth;
+	}
+	Prop->Seed = InSeed;
+	Prop->Count = InCount;
+	Prop->WallSurface = InWallSurface;
+	// Braziers take the tint as their fire colour; everything else as its stone tint.
+	if (Prop->Kind == EMythBreakableKind::Brazier)
+	{
+		if (!InTint.Equals(FLinearColor::Black))
+		{
+			Prop->FireColor = InTint;
+		}
+	}
+	else
+	{
+		Prop->Tint = InTint;
+	}
+	FinishSpawn(Prop);
+	return Prop;
 }
 
 void AMythArenaBuilder::SpawnGrass(const FVector& Center, const FVector2D& HalfExtent)
@@ -631,6 +771,131 @@ void AMythArenaBuilder::SpawnLivingWorld()
 	SpawnIchorPool(FVector(1350.f, -450.f, 2.f), 190.f);
 	SpawnIchorPool(FVector(2900.f, 0.f, 2.f), 200.f);
 	SpawnIchorPool(FVector(400.f, 1700.f, 242.f), 120.f);
+}
+
+// ---------------------------------------------------------------------------
+// Set dressing
+// ---------------------------------------------------------------------------
+
+void AMythArenaBuilder::DressSanctuary()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	FRandomStream Random(8191);
+	const FLinearColor WallStone(0.42f, 0.39f, 0.35f);
+	const FLinearColor RockGrey(0.30f, 0.28f, 0.25f);
+
+	// --- New breakables (placed first: the scatter keeps clear of them) ---
+	const uint8 Statue = static_cast<uint8>(EMythBreakableKind::Statue);
+	const uint8 WallSection = static_cast<uint8>(EMythBreakableKind::WallSection);
+	const uint8 Barricade = static_cast<uint8>(EMythBreakableKind::Barricade);
+	const uint8 Brazier = static_cast<uint8>(EMythBreakableKind::Brazier);
+	const uint8 Urns = static_cast<uint8>(EMythBreakableKind::UrnCluster);
+	// Marble statues of the smith-god's servants between the north columns and behind the altar.
+	SpawnBreakableEx(Statue, FVector(3230.f, 1020.f, 0.f), -90.f, 300.f, 0.f, 1, MythPalette::Marble);
+	SpawnBreakableEx(Statue, FVector(3650.f, 1020.f, 0.f), -90.f, 300.f, 0.f, 2, MythPalette::Marble * 0.95f);
+	SpawnBreakableEx(Statue, FVector(4030.f, 300.f, 0.f), 180.f, 260.f, 0.f, 3, MythPalette::Marble);
+	SpawnBreakableEx(Statue, FVector(4030.f, -300.f, 0.f), 180.f, 260.f, 0.f, 5, MythPalette::Marble * 0.92f);
+	// Ruined walls before the portico: cover that explosions and dash rams take apart block by block.
+	SpawnBreakableEx(WallSection, FVector(950.f, 520.f, 0.f), 0.f, 190.f, 420.f, 11, WallStone);
+	SpawnBreakableEx(WallSection, FVector(950.f, -600.f, 0.f), 0.f, 160.f, 380.f, 12, WallStone * 0.95f);
+	// Guild barricades in the dry meadows: fire spreads from the grass into the planks.
+	SpawnBreakableEx(Barricade, FVector(-2300.f, 900.f, 0.f), 15.f, 0.f, 300.f, 21, FLinearColor::Black);
+	SpawnBreakableEx(Barricade, FVector(-2350.f, -950.f, 0.f), -15.f, 0.f, 300.f, 22, FLinearColor::Black);
+	// Braziers flanking the temple door (knock one over to set the floor alight).
+	SpawnBreakableEx(Brazier, FVector(2030.f, 500.f, 0.f), 0.f, 0.f, 0.f, 31, MythPalette::Ember);
+	SpawnBreakableEx(Brazier, FVector(2030.f, -500.f, 0.f), 0.f, 0.f, 0.f, 32, MythPalette::Ember);
+	// Clay urns in the temple corner and in the sealed vault.
+	SpawnBreakableEx(Urns, FVector(2400.f, 1000.f, 0.f), 0.f, 0.f, 0.f, 41, FLinearColor::Black, 255, 5);
+	SpawnBreakableEx(Urns, FVector(-330.f, 2850.f, 0.f), 0.f, 0.f, 0.f, 42, FLinearColor::Black, 255, 3);
+
+	// --- Exclusions: road, spawn, gates, structures, interactables, encounters ---
+	FMythScatterSet Set = MythDressing::SanctuaryGround();
+	Set.ExcludeSegment(FVector2D(-4600.f, 0.f), FVector2D(4300.f, 0.f), 330.f)   // paved road (and spike plates)
+		.ExcludeCircle(FVector2D(-3800.f, 0.f), 600.f)                            // player spawn
+		.ExcludeCircle(FVector2D(-700.f, 0.f), 1250.f)                            // courtyard ring
+		.ExcludeBox(FVector2D(75.f, 1700.f), FVector2D(725.f, 450.f))             // north platform + stairs
+		.ExcludeBox(FVector2D(75.f, -1700.f), FVector2D(725.f, 450.f))            // south platform + stairs
+		.ExcludeBox(FVector2D(2925.f, 0.f), FVector2D(1375.f, 1350.f))            // temple and portico
+		.ExcludeBox(FVector2D(0.f, 2675.f), FVector2D(600.f, 450.f))              // bronze vault
+		.ExcludeCircle(FVector2D(-3700.f, 1900.f), 650.f)                         // gates of the Weave
+		.ExcludeCircle(FVector2D(-3700.f, -1900.f), 650.f)
+		.ExcludeBox(FVector2D(-4100.f, 2550.f), FVector2D(400.f, 450.f))          // warden's hut
+		.ExcludeBox(FVector2D(-800.f, -2550.f), FVector2D(400.f, 550.f))          // Guild store + weight plate
+		.ExcludeCircle(FVector2D(1450.f, -1900.f), 650.f)                         // fallen pediment (below)
+		.ExcludeSegment(FVector2D(-1653.f, 550.f), FVector2D(-2100.f, 810.f), 220.f); // toppled drums (below)
+	const FVector2D Points[] = {
+		// interactables, documents, chests, props of the set pieces
+		{ -3500.f, 700.f }, { -3450.f, -700.f }, { -1500.f, -900.f }, { -3300.f, 430.f }, { -4440.f, -950.f }, { -4315.f, -380.f },
+		{ -4150.f, -680.f }, { -3850.f, -1220.f }, { -3250.f, -1150.f }, { -3900.f, -520.f }, { -3420.f, 860.f }, { -2300.f, -430.f },
+		{ -2210.f, -585.f }, { -1600.f, -300.f }, { 1450.f, 150.f }, { 1250.f, -650.f }, { 1900.f, 900.f }, { -50.f, 1140.f },
+		{ 620.f, 1520.f }, { 0.f, -1950.f }, { 2000.f, 2700.f }, { -2900.f, -2650.f }, { 2450.f, -950.f },
+		// ichor pools
+		{ -1650.f, 950.f }, { 1350.f, -450.f }, { 400.f, 1700.f },
+		// enemy spawns and ambush points outside the temple
+		{ -1300.f, 350.f }, { -650.f, -700.f }, { -500.f, 150.f }, { 1700.f, 0.f }, { 1500.f, 600.f }, { 1650.f, -400.f },
+		{ 1300.f, 1900.f }, { 1600.f, 900.f }, { 1700.f, -600.f },
+		// new breakables
+		{ 950.f, 520.f }, { 950.f, -600.f }, { -2300.f, 900.f }, { -2350.f, -950.f } };
+	for (const FVector2D& Point : Points)
+	{
+		Set.ExcludeCircle(Point, 330.f);
+	}
+
+	// --- Scatter: rocks, gravel, shrubs, dead wood (one instanced batch per mesh) ---
+	const FBox2D Plateau(FVector2D(-4450.f, -2950.f), FVector2D(4450.f, 2950.f));
+	AMythDressingActor* Dressing = MythDressing::Scatter(World, Plateau, 0.f, Random, Set);
+	if (!Dressing)
+	{
+		return;
+	}
+
+	// --- Ruins: rubble at the broken columns, drums of a toppled column, a fallen pediment, loose road slabs ---
+	const FVector Courtyard(-700.f, 0.f, 0.f);
+	for (int32 Index = 0; Index < 12; ++Index)
+	{
+		if (Index % 3 == 0)
+		{
+			continue; // intact (breakable) columns
+		}
+		const float Angle = Index * (2.f * PI / 12.f) + 0.12f;
+		const FVector Base = Courtyard + FVector(FMath::Cos(Angle) * 1180.f, FMath::Sin(Angle) * 1180.f, 0.f);
+		MythDressing::AddRubblePile(Dressing, Base, 170.f, 8, Random, EMythSurface::Marble, MythPalette::Marble * 0.9f, false);
+	}
+	MythDressing::AddToppledDrums(Dressing, FVector(-1653.f, 550.f, 0.f), 150.f, 55.f, 3, Random, MythPalette::Marble * 0.95f);
+	MythDressing::AddPedimentPieces(Dressing, FVector(1450.f, -1900.f, 0.f), 0.f, Random, MythPalette::Marble * 0.9f);
+	MythDressing::AddSlabs(Dressing, FVector(-4100.f, 0.f, 0.f), FVector(-2300.f, 0.f, 0.f), 300.f, 26, Random, EMythSurface::Paving, MythPalette::MarbleDark);
+	MythDressing::AddSlabs(Dressing, FVector(-1700.f, 0.f, 0.f), FVector(1600.f, 0.f, 0.f), 300.f, 40, Random, EMythSurface::Cobble, MythPalette::MarbleDark);
+	// Rubble where the perimeter wall crumbled.
+	MythDressing::AddRubblePile(Dressing, FVector(2600.f, 2850.f, 0.f), 260.f, 12, Random, EMythSurface::Stone, WallStone);
+	MythDressing::AddRubblePile(Dressing, FVector(-2200.f, -2850.f, 0.f), 260.f, 12, Random, EMythSurface::Stone, WallStone);
+	MythDressing::AddRubblePile(Dressing, FVector(4350.f, -2300.f, 0.f), 240.f, 10, Random, EMythSurface::Moss, WallStone);
+
+	// --- Ground patches: gravel by the walls, sand drifts ---
+	AddGroundPatch(FVector(-3000.f, 2600.f, 0.f), FVector2D(900.f, 500.f), 10.f, EMythSurface::Gravel, RockGrey * 1.3f);
+	AddGroundPatch(FVector(2500.f, -2600.f, 0.f), FVector2D(1000.f, 450.f), -5.f, EMythSurface::Gravel, RockGrey * 1.3f);
+	AddGroundPatch(FVector(4100.f, 1900.f, 0.f), FVector2D(500.f, 900.f), 0.f, EMythSurface::Gravel, RockGrey * 1.2f);
+	AddGroundPatch(FVector(1200.f, 2500.f, 0.f), FVector2D(800.f, 500.f), 25.f, EMythSurface::Sand, FLinearColor(0.55f, 0.47f, 0.34f));
+	AddGroundPatch(FVector(3300.f, -2300.f, 0.f), FVector2D(1000.f, 500.f), -15.f, EMythSurface::Sand, FLinearColor(0.55f, 0.47f, 0.34f));
+
+	// --- Decals: dirt, road cracks, moss at the wall feet, ichor stains, scorch ---
+	MythDressing::SprinkleDecals(World, EMythDecal::Dirt, Plateau, 0.f, 45, FVector2D(150.f, 420.f), Random, &Set);
+	MythDressing::SprinkleDecals(World, EMythDecal::Cracks, FBox2D(FVector2D(-4000.f, -230.f), FVector2D(1600.f, 230.f)), 0.f, 18, FVector2D(120.f, 260.f), Random);
+	MythDressing::SprinkleDecals(World, EMythDecal::Cracks, FBox2D(FVector2D(2350.f, -1050.f), FVector2D(4050.f, 1050.f)), 0.f, 10, FVector2D(120.f, 240.f), Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Moss, FVector(-4400.f, 3000.f, 0.f), FVector(4400.f, 3000.f, 0.f), FVector(0.f, -1.f, 0.f), 700.f, 170.f, Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Moss, FVector(-4400.f, -3000.f, 0.f), FVector(4400.f, -3000.f, 0.f), FVector(0.f, 1.f, 0.f), 700.f, 170.f, Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Dirt, FVector(-4500.f, -2900.f, 0.f), FVector(-4500.f, 2900.f, 0.f), FVector(1.f, 0.f, 0.f), 750.f, 140.f, Random);
+	MythDressing::DecalsAlongWall(World, EMythDecal::Dirt, FVector(4500.f, -2900.f, 0.f), FVector(4500.f, 2900.f, 0.f), FVector(-1.f, 0.f, 0.f), 750.f, 140.f, Random);
+	MythDressing::DecalsAround(World, EMythDecal::IchorStain, FVector(3000.f, 250.f, 0.f), 320.f, 3, FVector2D(120.f, 220.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::IchorStain, FVector(3150.f, -300.f, 0.f), 260.f, 2, FVector2D(120.f, 200.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::Scorch, FVector(2030.f, 500.f, 0.f), 110.f, 2, FVector2D(110.f, 180.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::Scorch, FVector(2030.f, -500.f, 0.f), 110.f, 2, FVector2D(110.f, 180.f), Random);
+	MythDressing::DecalsAround(World, EMythDecal::Blood, FVector(-800.f, -2350.f, 0.f), 200.f, 2, FVector2D(80.f, 140.f), Random);
+
+	UE_LOG(LogTemp, Log, TEXT("MythArenaBuilder: sanctuary dressing %d instances (%d big rocks)."), Dressing->GetInstanceCount(), Dressing->BigRocks);
 }
 
 void AMythArenaBuilder::SpawnEnemy(EMythEnemyRole InRole, const FVector& Location, float Yaw)

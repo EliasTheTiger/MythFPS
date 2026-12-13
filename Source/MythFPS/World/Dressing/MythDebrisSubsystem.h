@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Engine/TimerHandle.h"
 #include "MythDebrisSubsystem.generated.h"
 
 class UPrimitiveComponent;

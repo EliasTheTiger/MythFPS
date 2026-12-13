@@ -360,7 +360,7 @@ FMythScatterSet MythDressing::GroveFloor()
 // Ruins
 // ---------------------------------------------------------------------------
 
-void MythDressing::AddRubblePile(AMythDressingActor* Owner, const FVector& Center, float Radius, int32 Count, FRandomStream& Random, EMythSurface Surface, const FLinearColor& Color)
+void MythDressing::AddRubblePile(AMythDressingActor* Owner, const FVector& Center, float Radius, int32 Count, FRandomStream& Random, EMythSurface Surface, const FLinearColor& Color, bool bAllowCollision)
 {
 	if (!Owner)
 	{
@@ -393,7 +393,7 @@ void MythDressing::AddRubblePile(AMythDressingActor* Owner, const FVector& Cente
 		const FVector Scale(S * Random.FRandRange(0.8f, 1.3f), S * Random.FRandRange(0.8f, 1.3f), S * Random.FRandRange(0.5f, 0.9f));
 		// Pivot at the block centre: half buried.
 		const FVector At = Location + FVector(0.f, 0.f, 50.f * Scale.Z * 0.6f);
-		const bool bSolid = S > 0.32f;
+		const bool bSolid = bAllowCollision && S > 0.32f;
 		Owner->AddInstance(Block, FTransform(Rotation, At, Scale), true, Surface, Tint, bSolid, bSolid ? 12000.f : 6000.f, bSolid);
 	}
 }
@@ -532,6 +532,27 @@ int32 MythDressing::DecalsAround(UWorld* World, EMythDecal Kind, const FVector& 
 		const float Distance = Radius * FMath::Sqrt(Random.FRand());
 		const float Size = Random.FRandRange(SizeRange.X, SizeRange.Y);
 		const FVector Location = Center + FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
+		if (!MythVisuals::SpawnDecal(World, Kind, Location, FRotator(-90.f, Random.FRandRange(0.f, 360.f), 0.f), FVector(40.f, Size, Size), 0.f))
+		{
+			return Placed;
+		}
+		++Placed;
+	}
+	return Placed;
+}
+
+int32 MythDressing::DecalsOnRing(UWorld* World, EMythDecal Kind, const FVector& Center, float Radius, int32 Count, const FVector2D& SizeRange, FRandomStream& Random)
+{
+	if (!World || Count <= 0)
+	{
+		return 0;
+	}
+	int32 Placed = 0;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float Angle = (Index + Random.FRandRange(-0.3f, 0.3f)) * (2.f * PI / Count);
+		const float Size = Random.FRandRange(SizeRange.X, SizeRange.Y);
+		const FVector Location = Center + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.f);
 		if (!MythVisuals::SpawnDecal(World, Kind, Location, FRotator(-90.f, Random.FRandRange(0.f, 360.f), 0.f), FVector(40.f, Size, Size), 0.f))
 		{
 			return Placed;
