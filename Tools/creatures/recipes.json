@@ -1,0 +1,8 @@
+{
+  "_comment": "Source files are downloaded into a folder passed as --src (not committed). Clip specs: <file> or <file>#<action name part>. See build_creature.py.",
+  "_example": {
+    "model": "Worker/model.glb",
+    "clips": { "Idle": "Worker/model.glb#idle", "Run": "Worker/anims/Run.fbx" },
+    "max_tris": 60000
+  }
+}

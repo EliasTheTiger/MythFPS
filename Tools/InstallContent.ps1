@@ -31,4 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw "SetupAssets.py failed ($LASTEXITCODE)" }
 $ArtScript = Join-Path $PSScriptRoot "SetupArt.py"
 & $Editor $Uproject -run=pythonscript -script="$ArtScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
 if ($LASTEXITCODE -ne 0) { throw "SetupArt.py failed ($LASTEXITCODE)" }
+$CreatureScript = Join-Path $PSScriptRoot "ImportCreatures.py"
+& $Editor $Uproject -run=pythonscript -script="$CreatureScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
+if ($LASTEXITCODE -ne 0) { throw "ImportCreatures.py failed ($LASTEXITCODE)" }
 Write-Host "Content installed."
