@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class UPointLightComponent;
+class UAudioComponent;
 
 /**
  * Placeholder VFX that needs no assets: a short-lived glowing beam (tracer).
@@ -81,15 +82,27 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Fx")
 	TObjectPtr<USceneComponent> Root;
+
+	/** Crackling loop (only the first few flames get one: shared budget). */
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Sound;
 
 	UPROPERTY(VisibleAnywhere, Category = "Fx")
 	TArray<TObjectPtr<UStaticMeshComponent>> Tongues;
 
 	UPROPERTY(VisibleAnywhere, Category = "Fx")
 	TObjectPtr<UPointLightComponent> Light;
+
+	/** Smoke quads above the fire (only with the procedural flame material). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> SmokeQuads;
+
+	/** True when the tongues are crossed quads with M_MythFire instead of glowing cones. */
+	bool bQuadFire = false;
 
 	float Size = 60.f;
 	float Age = 0.f;

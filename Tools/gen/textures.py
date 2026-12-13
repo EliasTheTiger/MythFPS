@@ -222,11 +222,15 @@ def bronze():
         along = rx * dx + ry * dy; across = np.abs(-rx * dy + ry * dx)
         scratches = np.maximum(scratches, ((across < 0.9) & (np.abs(along) < L / 2)) * r.uniform(0.15, 0.5))
     h = 0.6 - dimple * 0.08 + fbm(63, 2.2) * 0.1 - scratches * 0.03
-    cavity = 1 - ao_from_height(h, 10, 4.0)
-    patina = np.clip(smooth(0.62, 0.8, fbm(64, 2.4) * 0.85 + cavity * 0.35 + fbm(65, 1.6, lo=8) * 0.2), 0, 1)
-    metal_col = lerp(col((0.78, 0.52, 0.25)), col((0.60, 0.36, 0.16)), fbm(66, 2.4)[..., None])
-    metal_col = lerp(metal_col, col((0.95, 0.78, 0.52)), scratches[..., None] * 0.7)
-    a = lerp(metal_col, lerp(col((0.22, 0.48, 0.40)), col((0.38, 0.58, 0.48)), fbm(67, 1.5)[..., None]), patina[..., None])
+    # Patina: broad soft weathered zones streaked vertically, with a fine crusty edge.
+    # Hammer dimples stay in the height only so they don't print as spots.
+    drip = sample(fbm(65, 1.8), xx * 6.0, yy * 1.0)
+    broad = fbm(64, 2.8)
+    crust = fbm(69, 1.2)
+    patina = smooth(0.6, 0.72, broad * 0.6 + drip * 0.3 + crust * 0.2) * 0.85
+    metal_col = lerp(col((0.72, 0.46, 0.22)), col((0.48, 0.28, 0.13)), fbm(66, 2.4)[..., None])
+    metal_col = lerp(metal_col, col((0.95, 0.78, 0.52)), scratches[..., None] * 0.35)
+    a = lerp(metal_col, lerp(col((0.07, 0.20, 0.16)), col((0.20, 0.40, 0.32)), fbm(67, 1.5)[..., None]), patina[..., None])
     h = h + patina * 0.04
     rough = lerp(0.32 + fbm(68, 1.5) * 0.15 - scratches * 0.15, 0.8, patina)
     metal = 1 - patina

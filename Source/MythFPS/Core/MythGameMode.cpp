@@ -3,10 +3,13 @@
 #include "Core/MythVisuals.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEncounter.h"
+#include "AI/Bosses/MythBossArena.h"
 #include "Player/MythCharacter.h"
 #include "Player/MythPlayerController.h"
 #include "Progression/MythProgressionSubsystem.h"
 #include "World/MythArenaBuilder.h"
+#include "World/Exploration/MythRegionBuilder.h"
+#include "World/Exploration/MythExplorationSubsystem.h"
 #include "GameFramework/PlayerStart.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
@@ -53,6 +56,20 @@ void AMythGameMode::StartPlay()
 		Builder->Build();
 		Builder->PlacePlayers();
 	}
+
+	// The rest of the Woven Lands: regions linked by Gates of the Weave.
+	if (AMythRegionBuilder* Regions = World->SpawnActor<AMythRegionBuilder>(AMythRegionBuilder::StaticClass(), FTransform::Identity, Params))
+	{
+		Regions->BuildRegions();
+	}
+	// After a death (the level restarts) continue from the region the heroine was exploring.
+	if (UMythExplorationSubsystem* Exploration = UMythExplorationSubsystem::Get(this))
+	{
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			Exploration->ApplyCheckpoint(It->Get());
+		}
+	}
 }
 
 void AMythGameMode::RestartPlayer(AController* NewPlayer)
@@ -61,6 +78,10 @@ void AMythGameMode::RestartPlayer(AController* NewPlayer)
 	if (Arena.IsValid())
 	{
 		Arena->PlacePlayers();
+		if (UMythExplorationSubsystem* Exploration = UMythExplorationSubsystem::Get(this))
+		{
+			Exploration->ApplyCheckpoint(NewPlayer);
+		}
 	}
 }
 
@@ -127,6 +148,16 @@ void AMythGameMode::NotifyObjectiveEvent(FName EventId)
 FText AMythGameMode::GetObjectiveText() const
 {
 	const int32 Alive = GetAliveEnemyCount();
+	const AMythBossArena* BossArena = nullptr;
+	for (TActorIterator<AMythBossArena> It(GetWorld()); It; ++It)
+	{
+		BossArena = *It;
+		break;
+	}
+	if (BossArena && BossArena->GetState() == EMythBossArenaState::Fight)
+	{
+		return LOCTEXT("ObjBoss", "Одолейте Ушумгаля, Стража кедровых врат. Прыгайте через ударные волны, бейте в светящееся слабое место");
+	}
 	if (!HasObjectiveEvent(EventAltarActivated))
 	{
 		return FText::Format(LOCTEXT("ObjAltar", "Пробейтесь к алтарю павшего бога в глубине святилища  ·  врагов рядом: {0}"), Alive);
@@ -139,7 +170,11 @@ FText AMythGameMode::GetObjectiveText() const
 	{
 		return LOCTEXT("ObjSecret", "Найдите тайник за бронзовой печатью (расплавьте её Кузнечным жаром, Q)");
 	}
-	return LOCTEXT("ObjDone", "Срез пройден. Исследуйте руины, прокачайтесь (Tab) или начните заново");
+	if (BossArena && BossArena->GetState() == EMythBossArenaState::Open)
+	{
+		return LOCTEXT("ObjBossPortal", "В храме горит портал Кедровых врат: за ним ждёт страж (испытание для сильных)");
+	}
+	return LOCTEXT("ObjDone", "Святилище пройдено. Врата Сплетения у входа ведут дальше: Некрополь Ирсу и Велесово урочище");
 }
 
 #undef LOCTEXT_NAMESPACE

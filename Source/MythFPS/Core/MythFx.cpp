@@ -1,8 +1,28 @@
 ﻿#include "Core/MythFx.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Core/MythVisuals.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
+#include "Components/AudioComponent.h"
+
+namespace MythFxPrivate
+{
+	// Effect meshes move and flicker every frame: keep them out of Lumen's surface cache and the
+	// global distance field, or each burning tuft forces card re-captures (10+ ms on a grass fire).
+	static void MakeFxOnly(UPrimitiveComponent* Component)
+	{
+		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Component->SetCastShadow(false);
+		Component->SetGenerateOverlapEvents(false);
+		Component->SetAffectDynamicIndirectLighting(false);
+		Component->SetAffectDistanceFieldLighting(false);
+		Component->bVisibleInRayTracing = false;
+		Component->bVisibleInReflectionCaptures = false;
+		Component->SetCanEverAffectNavigation(false);
+	}
+}
 
 AMythTracer::AMythTracer()
 {
@@ -11,6 +31,7 @@ AMythTracer::AMythTracer()
 	Beam = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beam"));
 	Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Beam->SetCastShadow(false);
+	MythFxPrivate::MakeFxOnly(Beam);
 	Beam->SetGenerateOverlapEvents(false);
 	RootComponent = Beam;
 }
@@ -57,6 +78,7 @@ AMythBurst::AMythBurst()
 	Ball = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ball"));
 	Ball->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Ball->SetCastShadow(false);
+	MythFxPrivate::MakeFxOnly(Ball);
 	Ball->SetGenerateOverlapEvents(false);
 	RootComponent = Ball;
 
@@ -114,6 +136,7 @@ AMythFlame::AMythFlame()
 		Tongue->SetupAttachment(Root);
 		Tongue->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Tongue->SetCastShadow(false);
+	MythFxPrivate::MakeFxOnly(Tongue);
 		Tongue->SetGenerateOverlapEvents(false);
 		Tongues.Add(Tongue);
 	}
@@ -145,13 +168,69 @@ void AMythFlame::BeginPlay()
 {
 	Super::BeginPlay();
 	Seed = FMath::FRandRange(0.f, 100.f);
-	const FLinearColor Colors[3] = { MythPalette::Ember * 6.f, FLinearColor(1.f, 0.6f, 0.15f) * 8.f, FLinearColor(1.f, 0.85f, 0.5f) * 10.f };
-	for (int32 Index = 0; Index < Tongues.Num(); ++Index)
+	UMaterialInterface* FireMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Myth/Materials/M_MythFire.M_MythFire"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* SmokeMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Myth/Materials/M_MythSmoke.M_MythSmoke"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	bQuadFire = FireMaterial != nullptr && MythVisuals::Plane() != nullptr;
+	if (bQuadFire)
 	{
-		Tongues[Index]->SetStaticMesh(MythVisuals::Cone());
-		MythVisuals::Paint(Tongues[Index], EMythSurface::Glow, Colors[Index]);
+		// Three crossed vertical quads with the rising-noise flame material read as a volume from any side.
+		for (int32 Index = 0; Index < Tongues.Num(); ++Index)
+		{
+			Tongues[Index]->SetStaticMesh(MythVisuals::Plane());
+			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(FireMaterial, this);
+			Mid->SetScalarParameterValue(TEXT("Seed"), Seed + Index * 3.1f);
+			// Additive and many tufts overlap on a grass fire: the material default (12) blooms into a white wall.
+			Mid->SetScalarParameterValue(TEXT("Intensity"), 3.f);
+			Tongues[Index]->SetMaterial(0, Mid);
+			Tongues[Index]->SetRelativeRotation(FRotator(0.f, Index * 60.f, 90.f));
+			Tongues[Index]->SetTranslucentSortPriority(1);
+		}
+		if (SmokeMaterial)
+		{
+			for (int32 Index = 0; Index < 2; ++Index)
+			{
+				UStaticMeshComponent* Quad = NewObject<UStaticMeshComponent>(this);
+				Quad->SetupAttachment(Root);
+				Quad->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Quad->SetCastShadow(false);
+	MythFxPrivate::MakeFxOnly(Quad);
+				Quad->SetGenerateOverlapEvents(false);
+				Quad->SetStaticMesh(MythVisuals::Plane());
+				UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(SmokeMaterial, this);
+				Mid->SetScalarParameterValue(TEXT("Seed"), Seed + 7.f + Index * 5.3f);
+				Mid->SetScalarParameterValue(TEXT("Opacity"), 0.85f);
+				Quad->SetMaterial(0, Mid);
+				Quad->SetRelativeRotation(FRotator(0.f, 30.f + Index * 90.f, 90.f));
+				Quad->RegisterComponent();
+				SmokeQuads.Add(Quad);
+			}
+		}
+	}
+	else
+	{
+		const FLinearColor Colors[3] = { MythPalette::Ember * 6.f, FLinearColor(1.f, 0.6f, 0.15f) * 8.f, FLinearColor(1.f, 0.85f, 0.5f) * 10.f };
+		for (int32 Index = 0; Index < Tongues.Num(); ++Index)
+		{
+			Tongues[Index]->SetStaticMesh(MythVisuals::Cone());
+			MythVisuals::Paint(Tongues[Index], EMythSurface::Glow, Colors[Index]);
+		}
 	}
 	Light->SetAttenuationRadius(Size * 8.f);
+	Sound = UMythAudioSubsystem::PlayAttached(this, TEXT("FireLoop"), Root, FMath::Clamp(Size / 80.f, 0.5f, 1.3f), 0.6f);
+}
+
+void AMythFlame::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (Sound)
+	{
+		Sound->Stop();
+		Sound = nullptr;
+		if (UMythAudioSubsystem* Audio = UMythAudioSubsystem::Get(this))
+		{
+			Audio->ReleaseFireLoop();
+		}
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void AMythFlame::Extinguish(float FadeTime)
@@ -160,6 +239,10 @@ void AMythFlame::Extinguish(float FadeTime)
 	{
 		FadeTotal = FMath::Max(FadeTime, 0.05f);
 		FadeLeft = FadeTotal;
+		if (Sound)
+		{
+			Sound->FadeOut(FadeTotal, 0.f);
+		}
 	}
 }
 
@@ -181,6 +264,29 @@ void AMythFlame::Tick(float DeltaSeconds)
 	}
 
 	const float T = Age + Seed;
+	if (bQuadFire)
+	{
+		// The material animates the flame; here only its size breathes and fades in/out.
+		for (int32 Index = 0; Index < Tongues.Num(); ++Index)
+		{
+			const float Breath = 0.9f + 0.1f * FMath::Sin(T * (4.f + Index * 1.3f));
+			const float Width = Size * 1.6f * Fade;
+			const float Height = Size * 2.6f * Breath * Fade;
+			Tongues[Index]->SetRelativeScale3D(FVector(FMath::Max(Width, 0.1f) / 100.f, FMath::Max(Height, 0.1f) / 100.f, 1.f));
+			Tongues[Index]->SetRelativeLocation(FVector(0.f, 0.f, Height * 0.5f - Size * 0.1f));
+		}
+		for (int32 Index = 0; Index < SmokeQuads.Num(); ++Index)
+		{
+			const float Width = Size * 3.5f * Fade;
+			const float Height = Size * 6.f * Fade;
+			SmokeQuads[Index]->SetRelativeScale3D(FVector(FMath::Max(Width, 0.1f) / 100.f, FMath::Max(Height, 0.1f) / 100.f, 1.f));
+			SmokeQuads[Index]->SetRelativeLocation(FVector(0.f, 0.f, Size * 1.2f + Height * 0.5f));
+		}
+		const float QuadFlicker = 0.75f + 0.25f * FMath::Sin(T * 17.f) * FMath::Sin(T * 7.3f);
+		Light->SetIntensity(Size * 160.f * QuadFlicker * Fade);
+		Light->SetRelativeLocation(FVector(0.f, 0.f, Size * 0.8f));
+		return;
+	}
 	for (int32 Index = 0; Index < Tongues.Num(); ++Index)
 	{
 		const float Layer = 1.f - Index * 0.28f;

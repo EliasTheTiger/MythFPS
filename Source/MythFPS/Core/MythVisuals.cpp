@@ -157,16 +157,17 @@ namespace
 			P.Color2 = Color * 0.6f; P.VeinColor = Color * 0.4f; P.VeinAmount = 0.4f; P.Roughness = 0.8f; P.NoiseScale = 0.05f;
 			break;
 		case EMythSurface::Flesh:
-			P.bCreature = true; P.Color2 = MythPalette::Rust; P.VeinColor = MythPalette::Ichor; P.VeinAmount = 0.45f; P.Roughness = 0.55f;
-			P.Emissive = MythPalette::Ichor; P.EmissiveStrength = 8.f; P.PulseSpeed = 2.f; P.NoiseScale = 0.03f;
+			P.bCreature = true; P.Color2 = MythPalette::Rust; P.VeinColor = MythPalette::Ichor; P.VeinAmount = 0.3f; P.Roughness = 0.55f;
+			// Ichor shows in thin veins only: the body keeps its form and lit shading.
+			P.Emissive = MythPalette::Ichor; P.EmissiveStrength = 1.6f; P.PulseSpeed = 2.f; P.NoiseScale = 0.03f;
 			break;
 		case EMythSurface::Automaton:
 			P.bCreature = true; P.Color2 = MythPalette::Patina; P.VeinColor = MythPalette::Ember; P.VeinAmount = 0.15f; P.Metallic = 1.f; P.Roughness = 0.32f;
-			P.Emissive = MythPalette::Ember; P.EmissiveStrength = 4.f; P.PulseSpeed = 0.6f; P.NoiseScale = 0.02f;
+			P.Emissive = MythPalette::Ember; P.EmissiveStrength = 1.5f; P.PulseSpeed = 0.6f; P.NoiseScale = 0.02f;
 			break;
 		case EMythSurface::Chthonian:
 			P.bCreature = true; P.Color2 = Color * 2.f; P.VeinColor = MythPalette::Ichor; P.VeinAmount = 0.3f; P.Roughness = 0.9f;
-			P.Emissive = MythPalette::Ichor; P.EmissiveStrength = 10.f; P.PulseSpeed = 0.8f; P.NoiseScale = 0.015f;
+			P.Emissive = MythPalette::Ichor; P.EmissiveStrength = 2.f; P.PulseSpeed = 0.8f; P.NoiseScale = 0.015f;
 			break;
 		case EMythSurface::HeroSkin:
 			P.bCreature = true; P.Color2 = Color * 0.85f; P.VeinColor = MythPalette::DivineGold; P.VeinAmount = 0.f; P.Roughness = 0.5f; P.NoiseScale = 0.05f;

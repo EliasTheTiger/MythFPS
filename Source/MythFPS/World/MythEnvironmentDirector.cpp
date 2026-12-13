@@ -12,6 +12,7 @@
 #include "Components/VolumetricCloudComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Engine/World.h"
+#include "Core/MythAudio.h"
 
 #define LOCTEXT_NAMESPACE "MythEnvironment"
 
@@ -121,6 +122,10 @@ void AMythEnvironmentDirector::PickNextWeather()
 void AMythEnvironmentDirector::Lightning()
 {
 	LightningFlash = 1.f;
+	if (UMythAudioSubsystem* Audio = UMythAudioSubsystem::Get(this))
+	{
+		Audio->NotifyLightning();
+	}
 	NextLightningTime = Elapsed + FMath::FRandRange(4.f, 12.f);
 }
 
@@ -156,8 +161,8 @@ void AMythEnvironmentDirector::UpdateWeather(float DeltaSeconds)
 	{
 		if (UExponentialHeightFogComponent* FogComponent = FogActor->GetComponent())
 		{
-			FogComponent->SetFogDensity(0.012f + 0.03f * Overcast + 0.08f * Storminess);
-			FogComponent->SetFogInscatteringColor(FMath::Lerp(FLinearColor(0.45f, 0.5f, 0.6f), FLinearColor(0.32f, 0.3f, 0.3f), Storminess));
+			FogComponent->SetFogDensity(0.0035f + 0.01f * Overcast + 0.05f * Storminess);
+			FogComponent->SetFogInscatteringColor(FMath::Lerp(FLinearColor(0.32f, 0.34f, 0.4f), FLinearColor(0.3f, 0.28f, 0.27f), Storminess));
 		}
 	}
 
@@ -190,7 +195,10 @@ void AMythEnvironmentDirector::Tick(float DeltaSeconds)
 			if (USkyLightComponent* SkyComponent = SkyActor->GetLightComponent())
 			{
 				SkyComponent->SetIntensity(FMath::Lerp(1.f, 0.6f, Storminess));
-				SkyComponent->RecaptureSky();
+				if (!SkyComponent->bRealTimeCapture)
+				{
+					SkyComponent->RecaptureSky();
+				}
 			}
 		}
 	}

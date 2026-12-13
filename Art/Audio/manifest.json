@@ -1,0 +1,1595 @@
+[
+ {
+  "name": "S_SlingFire_01",
+  "folder": "SFX",
+  "cue": "SlingFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.467
+ },
+ {
+  "name": "S_SlingFire_02",
+  "folder": "SFX",
+  "cue": "SlingFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.472
+ },
+ {
+  "name": "S_SlingFire_03",
+  "folder": "SFX",
+  "cue": "SlingFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.465
+ },
+ {
+  "name": "S_SlingFire_04",
+  "folder": "SFX",
+  "cue": "SlingFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.474
+ },
+ {
+  "name": "S_SlingRicochet_01",
+  "folder": "SFX",
+  "cue": "SlingRicochet",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.113
+ },
+ {
+  "name": "S_SlingRicochet_02",
+  "folder": "SFX",
+  "cue": "SlingRicochet",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.046
+ },
+ {
+  "name": "S_BoltFire_01",
+  "folder": "SFX",
+  "cue": "BoltFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.005
+ },
+ {
+  "name": "S_BoltFire_02",
+  "folder": "SFX",
+  "cue": "BoltFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.966
+ },
+ {
+  "name": "S_BoltFire_03",
+  "folder": "SFX",
+  "cue": "BoltFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.963
+ },
+ {
+  "name": "S_BoltAlt_01",
+  "folder": "SFX",
+  "cue": "BoltAlt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.219
+ },
+ {
+  "name": "S_BoltAlt_02",
+  "folder": "SFX",
+  "cue": "BoltAlt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.262
+ },
+ {
+  "name": "S_ReloadSling",
+  "folder": "SFX",
+  "cue": "ReloadSling",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.629
+ },
+ {
+  "name": "S_ReloadBolt",
+  "folder": "SFX",
+  "cue": "ReloadBolt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.086
+ },
+ {
+  "name": "S_WeaponEquip_01",
+  "folder": "SFX",
+  "cue": "WeaponEquip",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.36
+ },
+ {
+  "name": "S_WeaponEquip_02",
+  "folder": "SFX",
+  "cue": "WeaponEquip",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.36
+ },
+ {
+  "name": "S_ImpactStone_01",
+  "folder": "SFX",
+  "cue": "ImpactStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.453
+ },
+ {
+  "name": "S_ImpactStone_02",
+  "folder": "SFX",
+  "cue": "ImpactStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.467
+ },
+ {
+  "name": "S_ImpactStone_03",
+  "folder": "SFX",
+  "cue": "ImpactStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.483
+ },
+ {
+  "name": "S_ImpactStone_04",
+  "folder": "SFX",
+  "cue": "ImpactStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.541
+ },
+ {
+  "name": "S_ImpactFlesh_01",
+  "folder": "SFX",
+  "cue": "ImpactFlesh",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.179
+ },
+ {
+  "name": "S_ImpactFlesh_02",
+  "folder": "SFX",
+  "cue": "ImpactFlesh",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.178
+ },
+ {
+  "name": "S_ImpactFlesh_03",
+  "folder": "SFX",
+  "cue": "ImpactFlesh",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.173
+ },
+ {
+  "name": "S_ImpactFlesh_04",
+  "folder": "SFX",
+  "cue": "ImpactFlesh",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.177
+ },
+ {
+  "name": "S_ImpactWeak_01",
+  "folder": "SFX",
+  "cue": "ImpactWeak",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.801
+ },
+ {
+  "name": "S_ImpactWeak_02",
+  "folder": "SFX",
+  "cue": "ImpactWeak",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.902
+ },
+ {
+  "name": "S_ImpactBolt_01",
+  "folder": "SFX",
+  "cue": "ImpactBolt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.458
+ },
+ {
+  "name": "S_ImpactBolt_02",
+  "folder": "SFX",
+  "cue": "ImpactBolt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.422
+ },
+ {
+  "name": "S_ImpactBolt_03",
+  "folder": "SFX",
+  "cue": "ImpactBolt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.458
+ },
+ {
+  "name": "S_Explosion_01",
+  "folder": "SFX",
+  "cue": "Explosion",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.955
+ },
+ {
+  "name": "S_Explosion_02",
+  "folder": "SFX",
+  "cue": "Explosion",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.764
+ },
+ {
+  "name": "S_StepStone_01",
+  "folder": "SFX",
+  "cue": "StepStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.409
+ },
+ {
+  "name": "S_StepStone_02",
+  "folder": "SFX",
+  "cue": "StepStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.375
+ },
+ {
+  "name": "S_StepStone_03",
+  "folder": "SFX",
+  "cue": "StepStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.37
+ },
+ {
+  "name": "S_StepStone_04",
+  "folder": "SFX",
+  "cue": "StepStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.377
+ },
+ {
+  "name": "S_StepStone_05",
+  "folder": "SFX",
+  "cue": "StepStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.364
+ },
+ {
+  "name": "S_StepStone_06",
+  "folder": "SFX",
+  "cue": "StepStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.382
+ },
+ {
+  "name": "S_StepGrass_01",
+  "folder": "SFX",
+  "cue": "StepGrass",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.228
+ },
+ {
+  "name": "S_StepGrass_02",
+  "folder": "SFX",
+  "cue": "StepGrass",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.233
+ },
+ {
+  "name": "S_StepGrass_03",
+  "folder": "SFX",
+  "cue": "StepGrass",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.226
+ },
+ {
+  "name": "S_StepGrass_04",
+  "folder": "SFX",
+  "cue": "StepGrass",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.231
+ },
+ {
+  "name": "S_StepGrass_05",
+  "folder": "SFX",
+  "cue": "StepGrass",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.231
+ },
+ {
+  "name": "S_StepGrass_06",
+  "folder": "SFX",
+  "cue": "StepGrass",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.229
+ },
+ {
+  "name": "S_Jump_01",
+  "folder": "SFX",
+  "cue": "Jump",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.35
+ },
+ {
+  "name": "S_Jump_02",
+  "folder": "SFX",
+  "cue": "Jump",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.331
+ },
+ {
+  "name": "S_Land_01",
+  "folder": "SFX",
+  "cue": "Land",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.465
+ },
+ {
+  "name": "S_Land_02",
+  "folder": "SFX",
+  "cue": "Land",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.461
+ },
+ {
+  "name": "S_Land_03",
+  "folder": "SFX",
+  "cue": "Land",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.475
+ },
+ {
+  "name": "S_Dash_01",
+  "folder": "SFX",
+  "cue": "Dash",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.956
+ },
+ {
+  "name": "S_Dash_02",
+  "folder": "SFX",
+  "cue": "Dash",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.996
+ },
+ {
+  "name": "S_Slide",
+  "folder": "SFX",
+  "cue": "Slide",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.8
+ },
+ {
+  "name": "S_BreakStone_01",
+  "folder": "SFX",
+  "cue": "BreakStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.616
+ },
+ {
+  "name": "S_BreakStone_02",
+  "folder": "SFX",
+  "cue": "BreakStone",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.849
+ },
+ {
+  "name": "S_BreakPottery_01",
+  "folder": "SFX",
+  "cue": "BreakPottery",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.697
+ },
+ {
+  "name": "S_BreakPottery_02",
+  "folder": "SFX",
+  "cue": "BreakPottery",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.747
+ },
+ {
+  "name": "S_BreakPottery_03",
+  "folder": "SFX",
+  "cue": "BreakPottery",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.93
+ },
+ {
+  "name": "S_BreakWood_01",
+  "folder": "SFX",
+  "cue": "BreakWood",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.657
+ },
+ {
+  "name": "S_BreakWood_02",
+  "folder": "SFX",
+  "cue": "BreakWood",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.733
+ },
+ {
+  "name": "S_FireIgnite_01",
+  "folder": "SFX",
+  "cue": "FireIgnite",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.452
+ },
+ {
+  "name": "S_FireIgnite_02",
+  "folder": "SFX",
+  "cue": "FireIgnite",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.216
+ },
+ {
+  "name": "S_FireLoop",
+  "folder": "SFX",
+  "cue": "FireLoop",
+  "class": "SC_Effects",
+  "loop": true,
+  "channels": 1,
+  "seconds": 8.0
+ },
+ {
+  "name": "S_ForgeHeat_01",
+  "folder": "SFX",
+  "cue": "ForgeHeat",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.048
+ },
+ {
+  "name": "S_ForgeHeat_02",
+  "folder": "SFX",
+  "cue": "ForgeHeat",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.226
+ },
+ {
+  "name": "S_ThunderNear_01",
+  "folder": "SFX",
+  "cue": "ThunderNear",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 7.728
+ },
+ {
+  "name": "S_ThunderNear_02",
+  "folder": "SFX",
+  "cue": "ThunderNear",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 7.515
+ },
+ {
+  "name": "S_ThunderNear_03",
+  "folder": "SFX",
+  "cue": "ThunderNear",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 7.877
+ },
+ {
+  "name": "S_ThunderFar_01",
+  "folder": "SFX",
+  "cue": "ThunderFar",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 8.172
+ },
+ {
+  "name": "S_ThunderFar_02",
+  "folder": "SFX",
+  "cue": "ThunderFar",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 8.318
+ },
+ {
+  "name": "S_ThunderFar_03",
+  "folder": "SFX",
+  "cue": "ThunderFar",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 8.107
+ },
+ {
+  "name": "S_ShieldBreak",
+  "folder": "SFX",
+  "cue": "ShieldBreak",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.342
+ },
+ {
+  "name": "S_OrbCast_01",
+  "folder": "SFX",
+  "cue": "OrbCast",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.989
+ },
+ {
+  "name": "S_OrbCast_02",
+  "folder": "SFX",
+  "cue": "OrbCast",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.008
+ },
+ {
+  "name": "S_WispCast_01",
+  "folder": "SFX",
+  "cue": "WispCast",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.717
+ },
+ {
+  "name": "S_WispCast_02",
+  "folder": "SFX",
+  "cue": "WispCast",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.676
+ },
+ {
+  "name": "S_OrbImpact_01",
+  "folder": "SFX",
+  "cue": "OrbImpact",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.789
+ },
+ {
+  "name": "S_OrbImpact_02",
+  "folder": "SFX",
+  "cue": "OrbImpact",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.764
+ },
+ {
+  "name": "S_BossSlam_01",
+  "folder": "SFX",
+  "cue": "BossSlam",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 3.19
+ },
+ {
+  "name": "S_BossSlam_02",
+  "folder": "SFX",
+  "cue": "BossSlam",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 3.421
+ },
+ {
+  "name": "S_Shockwave",
+  "folder": "SFX",
+  "cue": "Shockwave",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.488
+ },
+ {
+  "name": "S_GeyserWarn",
+  "folder": "SFX",
+  "cue": "GeyserWarn",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.4
+ },
+ {
+  "name": "S_GeyserErupt_01",
+  "folder": "SFX",
+  "cue": "GeyserErupt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.154
+ },
+ {
+  "name": "S_GeyserErupt_02",
+  "folder": "SFX",
+  "cue": "GeyserErupt",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.151
+ },
+ {
+  "name": "S_Summon",
+  "folder": "SFX",
+  "cue": "Summon",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 3.39
+ },
+ {
+  "name": "S_Altar",
+  "folder": "SFX",
+  "cue": "Altar",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 4.257
+ },
+ {
+  "name": "S_Pickup_01",
+  "folder": "SFX",
+  "cue": "Pickup",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.133
+ },
+ {
+  "name": "S_Pickup_02",
+  "folder": "SFX",
+  "cue": "Pickup",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.154
+ },
+ {
+  "name": "S_Lore",
+  "folder": "SFX",
+  "cue": "Lore",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.62
+ },
+ {
+  "name": "S_BlunderbussFire_01",
+  "folder": "SFX",
+  "cue": "BlunderbussFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.484
+ },
+ {
+  "name": "S_BlunderbussFire_02",
+  "folder": "SFX",
+  "cue": "BlunderbussFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.36
+ },
+ {
+  "name": "S_BlunderbussFire_03",
+  "folder": "SFX",
+  "cue": "BlunderbussFire",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.364
+ },
+ {
+  "name": "S_ReloadBlunderbuss",
+  "folder": "SFX",
+  "cue": "ReloadBlunderbuss",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.853
+ },
+ {
+  "name": "S_MeleeHit_01",
+  "folder": "SFX",
+  "cue": "MeleeHit",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.42
+ },
+ {
+  "name": "S_MeleeHit_02",
+  "folder": "SFX",
+  "cue": "MeleeHit",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.42
+ },
+ {
+  "name": "S_MeleeHit_03",
+  "folder": "SFX",
+  "cue": "MeleeHit",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.42
+ },
+ {
+  "name": "S_MeleeWhiff_01",
+  "folder": "SFX",
+  "cue": "MeleeWhiff",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.3
+ },
+ {
+  "name": "S_MeleeWhiff_02",
+  "folder": "SFX",
+  "cue": "MeleeWhiff",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.3
+ },
+ {
+  "name": "S_MeleeWhiff_03",
+  "folder": "SFX",
+  "cue": "MeleeWhiff",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.3
+ },
+ {
+  "name": "S_Finisher_01",
+  "folder": "SFX",
+  "cue": "Finisher",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.628
+ },
+ {
+  "name": "S_Finisher_02",
+  "folder": "SFX",
+  "cue": "Finisher",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.515
+ },
+ {
+  "name": "S_PerfectDodge",
+  "folder": "SFX",
+  "cue": "PerfectDodge",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.351
+ },
+ {
+  "name": "S_PoiseBreak_01",
+  "folder": "SFX",
+  "cue": "PoiseBreak",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.399
+ },
+ {
+  "name": "S_PoiseBreak_02",
+  "folder": "SFX",
+  "cue": "PoiseBreak",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.414
+ },
+ {
+  "name": "S_StreakUp",
+  "folder": "UI",
+  "cue": "StreakUp",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.329
+ },
+ {
+  "name": "S_UIClick",
+  "folder": "UI",
+  "cue": "UIClick",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.07
+ },
+ {
+  "name": "S_UIHover",
+  "folder": "UI",
+  "cue": "UIHover",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.03
+ },
+ {
+  "name": "S_UIBack",
+  "folder": "UI",
+  "cue": "UIBack",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.14
+ },
+ {
+  "name": "S_HitMarker",
+  "folder": "UI",
+  "cue": "HitMarker",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.04
+ },
+ {
+  "name": "S_KillMarker",
+  "folder": "UI",
+  "cue": "KillMarker",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.48
+ },
+ {
+  "name": "S_LevelUp",
+  "folder": "UI",
+  "cue": "LevelUp",
+  "class": "SC_Effects",
+  "loop": false,
+  "channels": 1,
+  "seconds": 3.025
+ },
+ {
+  "name": "S_HeroHurt_01",
+  "folder": "Voice",
+  "cue": "HeroHurt",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.453
+ },
+ {
+  "name": "S_HeroHurt_02",
+  "folder": "Voice",
+  "cue": "HeroHurt",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.452
+ },
+ {
+  "name": "S_HeroHurt_03",
+  "folder": "Voice",
+  "cue": "HeroHurt",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.472
+ },
+ {
+  "name": "S_HeroHurt_04",
+  "folder": "Voice",
+  "cue": "HeroHurt",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.463
+ },
+ {
+  "name": "S_HeroDeath",
+  "folder": "Voice",
+  "cue": "HeroDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.372
+ },
+ {
+  "name": "S_HeroEffort_01",
+  "folder": "Voice",
+  "cue": "HeroEffort",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.323
+ },
+ {
+  "name": "S_HeroEffort_02",
+  "folder": "Voice",
+  "cue": "HeroEffort",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.321
+ },
+ {
+  "name": "S_HeroEffort_03",
+  "folder": "Voice",
+  "cue": "HeroEffort",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.314
+ },
+ {
+  "name": "S_Discovery",
+  "folder": "Music",
+  "cue": "Discovery",
+  "class": "SC_Music",
+  "loop": false,
+  "channels": 1,
+  "seconds": 5.148
+ },
+ {
+  "name": "S_Theme",
+  "folder": "Music",
+  "cue": "Theme",
+  "class": "SC_Music",
+  "loop": true,
+  "channels": 2,
+  "seconds": 50.526
+ },
+ {
+  "name": "S_Combat",
+  "folder": "Music",
+  "cue": "Combat",
+  "class": "SC_Music",
+  "loop": true,
+  "channels": 2,
+  "seconds": 29.091
+ },
+ {
+  "name": "S_Boss",
+  "folder": "Music",
+  "cue": "Boss",
+  "class": "SC_Music",
+  "loop": true,
+  "channels": 2,
+  "seconds": 27.429
+ },
+ {
+  "name": "S_AmbSanctuary",
+  "folder": "Ambience",
+  "cue": "AmbSanctuary",
+  "class": "SC_Ambience",
+  "loop": true,
+  "channels": 2,
+  "seconds": 36.0
+ },
+ {
+  "name": "S_AmbNecropolis",
+  "folder": "Ambience",
+  "cue": "AmbNecropolis",
+  "class": "SC_Ambience",
+  "loop": true,
+  "channels": 2,
+  "seconds": 36.0
+ },
+ {
+  "name": "S_AmbGrove",
+  "folder": "Ambience",
+  "cue": "AmbGrove",
+  "class": "SC_Ambience",
+  "loop": true,
+  "channels": 2,
+  "seconds": 36.0
+ },
+ {
+  "name": "S_AmbStorm",
+  "folder": "Ambience",
+  "cue": "AmbStorm",
+  "class": "SC_Ambience",
+  "loop": true,
+  "channels": 2,
+  "seconds": 30.0
+ },
+ {
+  "name": "S_GhoulAlert_01",
+  "folder": "Voice",
+  "cue": "GhoulAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.412
+ },
+ {
+  "name": "S_GhoulAlert_02",
+  "folder": "Voice",
+  "cue": "GhoulAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.444
+ },
+ {
+  "name": "S_GhoulAttack_01",
+  "folder": "Voice",
+  "cue": "GhoulAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.677
+ },
+ {
+  "name": "S_GhoulAttack_02",
+  "folder": "Voice",
+  "cue": "GhoulAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.654
+ },
+ {
+  "name": "S_GhoulPain_01",
+  "folder": "Voice",
+  "cue": "GhoulPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.506
+ },
+ {
+  "name": "S_GhoulPain_02",
+  "folder": "Voice",
+  "cue": "GhoulPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.502
+ },
+ {
+  "name": "S_GhoulPain_03",
+  "folder": "Voice",
+  "cue": "GhoulPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.516
+ },
+ {
+  "name": "S_GhoulDeath_01",
+  "folder": "Voice",
+  "cue": "GhoulDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.704
+ },
+ {
+  "name": "S_GhoulDeath_02",
+  "folder": "Voice",
+  "cue": "GhoulDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.671
+ },
+ {
+  "name": "S_HarpyAlert_01",
+  "folder": "Voice",
+  "cue": "HarpyAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.559
+ },
+ {
+  "name": "S_HarpyAlert_02",
+  "folder": "Voice",
+  "cue": "HarpyAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.546
+ },
+ {
+  "name": "S_HarpyAttack_01",
+  "folder": "Voice",
+  "cue": "HarpyAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.843
+ },
+ {
+  "name": "S_HarpyAttack_02",
+  "folder": "Voice",
+  "cue": "HarpyAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.84
+ },
+ {
+  "name": "S_HarpyPain_01",
+  "folder": "Voice",
+  "cue": "HarpyPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.545
+ },
+ {
+  "name": "S_HarpyPain_02",
+  "folder": "Voice",
+  "cue": "HarpyPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.537
+ },
+ {
+  "name": "S_HarpyPain_03",
+  "folder": "Voice",
+  "cue": "HarpyPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.543
+ },
+ {
+  "name": "S_HarpyDeath_01",
+  "folder": "Voice",
+  "cue": "HarpyDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.779
+ },
+ {
+  "name": "S_HarpyDeath_02",
+  "folder": "Voice",
+  "cue": "HarpyDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.743
+ },
+ {
+  "name": "S_DraugrAlert_01",
+  "folder": "Voice",
+  "cue": "DraugrAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.322
+ },
+ {
+  "name": "S_DraugrAlert_02",
+  "folder": "Voice",
+  "cue": "DraugrAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.277
+ },
+ {
+  "name": "S_DraugrAttack_01",
+  "folder": "Voice",
+  "cue": "DraugrAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.059
+ },
+ {
+  "name": "S_DraugrAttack_02",
+  "folder": "Voice",
+  "cue": "DraugrAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.06
+ },
+ {
+  "name": "S_DraugrPain_01",
+  "folder": "Voice",
+  "cue": "DraugrPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.788
+ },
+ {
+  "name": "S_DraugrPain_02",
+  "folder": "Voice",
+  "cue": "DraugrPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.77
+ },
+ {
+  "name": "S_DraugrPain_03",
+  "folder": "Voice",
+  "cue": "DraugrPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.798
+ },
+ {
+  "name": "S_DraugrDeath_01",
+  "folder": "Voice",
+  "cue": "DraugrDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.616
+ },
+ {
+  "name": "S_DraugrDeath_02",
+  "folder": "Voice",
+  "cue": "DraugrDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.671
+ },
+ {
+  "name": "S_NavkaAlert_01",
+  "folder": "Voice",
+  "cue": "NavkaAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.368
+ },
+ {
+  "name": "S_NavkaAlert_02",
+  "folder": "Voice",
+  "cue": "NavkaAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.339
+ },
+ {
+  "name": "S_NavkaAttack_01",
+  "folder": "Voice",
+  "cue": "NavkaAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.218
+ },
+ {
+  "name": "S_NavkaAttack_02",
+  "folder": "Voice",
+  "cue": "NavkaAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.184
+ },
+ {
+  "name": "S_NavkaPain_01",
+  "folder": "Voice",
+  "cue": "NavkaPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.826
+ },
+ {
+  "name": "S_NavkaPain_02",
+  "folder": "Voice",
+  "cue": "NavkaPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.853
+ },
+ {
+  "name": "S_NavkaPain_03",
+  "folder": "Voice",
+  "cue": "NavkaPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.86
+ },
+ {
+  "name": "S_NavkaDeath_01",
+  "folder": "Voice",
+  "cue": "NavkaDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 3.022
+ },
+ {
+  "name": "S_NavkaDeath_02",
+  "folder": "Voice",
+  "cue": "NavkaDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.961
+ },
+ {
+  "name": "S_ScarabAlert_01",
+  "folder": "Voice",
+  "cue": "ScarabAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.246
+ },
+ {
+  "name": "S_ScarabAlert_02",
+  "folder": "Voice",
+  "cue": "ScarabAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.298
+ },
+ {
+  "name": "S_ScarabAttack_01",
+  "folder": "Voice",
+  "cue": "ScarabAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.062
+ },
+ {
+  "name": "S_ScarabAttack_02",
+  "folder": "Voice",
+  "cue": "ScarabAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.995
+ },
+ {
+  "name": "S_ScarabPain_01",
+  "folder": "Voice",
+  "cue": "ScarabPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.644
+ },
+ {
+  "name": "S_ScarabPain_02",
+  "folder": "Voice",
+  "cue": "ScarabPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.666
+ },
+ {
+  "name": "S_ScarabPain_03",
+  "folder": "Voice",
+  "cue": "ScarabPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 0.639
+ },
+ {
+  "name": "S_ScarabDeath_01",
+  "folder": "Voice",
+  "cue": "ScarabDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.577
+ },
+ {
+  "name": "S_ScarabDeath_02",
+  "folder": "Voice",
+  "cue": "ScarabDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 2.535
+ },
+ {
+  "name": "S_UshumgalAlert_01",
+  "folder": "Voice",
+  "cue": "UshumgalAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 4.445
+ },
+ {
+  "name": "S_UshumgalAlert_02",
+  "folder": "Voice",
+  "cue": "UshumgalAlert",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 4.292
+ },
+ {
+  "name": "S_UshumgalAttack_01",
+  "folder": "Voice",
+  "cue": "UshumgalAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.865
+ },
+ {
+  "name": "S_UshumgalAttack_02",
+  "folder": "Voice",
+  "cue": "UshumgalAttack",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.836
+ },
+ {
+  "name": "S_UshumgalPain_01",
+  "folder": "Voice",
+  "cue": "UshumgalPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.574
+ },
+ {
+  "name": "S_UshumgalPain_02",
+  "folder": "Voice",
+  "cue": "UshumgalPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.634
+ },
+ {
+  "name": "S_UshumgalPain_03",
+  "folder": "Voice",
+  "cue": "UshumgalPain",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 1.534
+ },
+ {
+  "name": "S_UshumgalDeath",
+  "folder": "Voice",
+  "cue": "UshumgalDeath",
+  "class": "SC_Voice",
+  "loop": false,
+  "channels": 1,
+  "seconds": 5.349
+ }
+]

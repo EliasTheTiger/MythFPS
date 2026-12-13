@@ -5,12 +5,14 @@
 #include "Core/MythTypes.h"
 #include "Core/MythVisuals.h"
 #include "Player/MythCharacter.h"
+#include "Combat/MythCombatFeedback.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Perception/AISense_Hearing.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "Core/MythAudio.h"
 
 AMythWeapon::AMythWeapon()
 {
@@ -105,6 +107,10 @@ void AMythWeapon::OnEquipped()
 	bEquipped = true;
 	SetActorHiddenInGame(false);
 	ReloadTilt = 1.f; // raise animation
+	if (HasActorBegunPlay())
+	{
+		UMythAudioSubsystem::Play2D(this, TEXT("WeaponEquip"));
+	}
 	if (AmmoInMagazine <= 0)
 	{
 		Reload();
@@ -129,7 +135,31 @@ FMythWeaponStats AMythWeapon::GetStats() const
 	Stats.MaxReserve = FMath::RoundToInt(Stats.MaxReserve * (1.f + 0.2f * Level));
 	Stats.ReloadTime *= 1.f - 0.1f * Level;
 	Stats.MaxSpreadDegrees *= 1.f - 0.1f * Level;
+
+	// Skills, relics and forge mods.
+	Stats.Damage *= FMath::Max(0.1f, 1.f + Bonus.DamageMultiplier);
+	Stats.ShotsPerSecond *= FMath::Max(0.1f, 1.f + Bonus.FireRateMultiplier);
+	Stats.MagazineSize = FMath::Max(1, FMath::RoundToInt(Stats.MagazineSize * FMath::Max(0.1f, 1.f + Bonus.MagazineMultiplier)));
+	Stats.MaxReserve = FMath::Max(0, FMath::RoundToInt(Stats.MaxReserve * FMath::Max(0.1f, 1.f + Bonus.ReserveMultiplier)));
+	Stats.ReloadTime /= FMath::Max(0.1f, 1.f + Bonus.ReloadSpeedMultiplier);
+	const float SpreadScale = FMath::Max(0.f, 1.f + Bonus.SpreadMultiplier);
+	Stats.BaseSpreadDegrees *= SpreadScale;
+	Stats.MaxSpreadDegrees *= SpreadScale;
+	Stats.WeakPointMultiplier += Bonus.WeakPointBonus;
 	return Stats;
+}
+
+void AMythWeapon::SetBonus(const FMythWeaponBonus& NewBonus)
+{
+	Bonus = NewBonus;
+	const FMythWeaponStats Stats = GetStats();
+	AmmoInMagazine = FMath::Min(AmmoInMagazine, Stats.MagazineSize);
+	ReserveAmmo = FMath::Min(ReserveAmmo, Stats.MaxReserve);
+}
+
+float AMythWeapon::GetAltFireCooldown() const
+{
+	return AltFireCooldown * FMath::Max(0.2f, 1.f + Bonus.AltFireCooldownMultiplier);
 }
 
 void AMythWeapon::SetUpgradeLevel(int32 NewLevel)
@@ -168,7 +198,7 @@ void AMythWeapon::StopFire()
 
 bool AMythWeapon::CanFire() const
 {
-	return bEquipped && !bReloading && AmmoInMagazine > 0 && Wielder.IsValid() && !Wielder->IsDead();
+	return bEquipped && !bReloading && AmmoInMagazine > 0 && Wielder.IsValid() && !Wielder->IsDead() && !IsMeleeSwinging();
 }
 
 void AMythWeapon::Reload()
@@ -180,6 +210,11 @@ void AMythWeapon::Reload()
 	}
 	bReloading = true;
 	GetWorldTimerManager().SetTimer(ReloadTimer, this, &AMythWeapon::FinishReload, Stats.ReloadTime, false);
+	if (!ReloadSound.IsNone())
+	{
+		// Speed the sound up a little when upgrades shorten the reload.
+		UMythAudioSubsystem::Play2D(this, ReloadSound, 1.f, FMath::Clamp(ReloadSoundLength / FMath::Max(Stats.ReloadTime, 0.1f), 0.8f, 1.4f));
+	}
 }
 
 void AMythWeapon::FinishReload()
@@ -199,7 +234,7 @@ void AMythWeapon::ConsumeAmmo(int32 Amount)
 float AMythWeapon::GetAltFireReadiness() const
 {
 	const float Elapsed = GetWorld()->GetTimeSeconds() - LastAltFireTime;
-	return FMath::Clamp(Elapsed / FMath::Max(AltFireCooldown, KINDA_SMALL_NUMBER), 0.f, 1.f);
+	return FMath::Clamp(Elapsed / FMath::Max(GetAltFireCooldown(), KINDA_SMALL_NUMBER), 0.f, 1.f);
 }
 
 void AMythWeapon::Tick(float DeltaSeconds)
@@ -229,8 +264,19 @@ void AMythWeapon::Tick(float DeltaSeconds)
 	KickBack = FMath::FInterpTo(KickBack, 0.f, DeltaSeconds, 14.f);
 	const float TiltTarget = bReloading ? 1.f : 0.f;
 	ReloadTilt = FMath::FInterpTo(ReloadTilt, TiltTarget, DeltaSeconds, 10.f);
-	KickRoot->SetRelativeLocation(FVector(-KickBack * 6.f, 0.f, -ReloadTilt * 10.f));
-	KickRoot->SetRelativeRotation(FRotator(KickBack * 4.f - ReloadTilt * 35.f, 0.f, ReloadTilt * 20.f));
+	// Bracer swing: the weapon dips and sweeps aside, then snaps back.
+	FVector SwingOffset = FVector::ZeroVector;
+	FRotator SwingRotation = FRotator::ZeroRotator;
+	const float SwingPhase = (Now - MeleeSwingStart) / FMath::Max(MeleeSwingDuration, 0.01f);
+	if (SwingPhase >= 0.f && SwingPhase < 1.f)
+	{
+		const float Arc = FMath::Sin(SwingPhase * PI);
+		const float Heavy = bMeleeSwingHeavy ? 1.5f : 1.f;
+		SwingOffset = FVector(Arc * 10.f * Heavy, -Arc * 14.f * Heavy, -Arc * 9.f);
+		SwingRotation = FRotator(-Arc * 12.f, -Arc * 28.f * Heavy, -Arc * 40.f * Heavy);
+	}
+	KickRoot->SetRelativeLocation(FVector(-KickBack * 6.f, 0.f, -ReloadTilt * 10.f) + SwingOffset);
+	KickRoot->SetRelativeRotation(FRotator(KickBack * 4.f - ReloadTilt * 35.f, 0.f, ReloadTilt * 20.f) + SwingRotation);
 
 	if (FlashTimeLeft > 0.f)
 	{
@@ -298,6 +344,7 @@ void AMythWeapon::FireShot()
 		{
 			const FMythHitOutcome Outcome = MythCombat::DealPointDamage(this, GetWielderController(), Hit, Direction, Stats.Damage, Stats.WeakPointMultiplier, DamageType, Stats.ImpactImpulse);
 			AMythBurst::Spawn(GetWorld(), Hit.ImpactPoint, Outcome.bWeakPoint ? MythPalette::Ichor : TracerColor, Outcome.bWeakPoint ? 22.f : 10.f, 0.12f, 3000.f);
+			UMythAudioSubsystem::PlayImpact(this, Hit, Outcome.bWeakPoint);
 		}
 	}
 
@@ -306,14 +353,24 @@ void AMythWeapon::FireShot()
 	ReportNoise(1.f);
 }
 
-void AMythWeapon::PlayFireFeedback(float RecoilScale)
+void AMythWeapon::PlayFireFeedback(float RecoilScale, bool bAltFire)
 {
 	const FMythWeaponStats Stats = GetStats();
+	const FName Sound = bAltFire && !AltFireSound.IsNone() ? AltFireSound : FireSound;
+	if (!Sound.IsNone())
+	{
+		UMythAudioSubsystem::Play2D(this, Sound);
+	}
 	FlashTimeLeft = 0.04f;
 	KickBack = FMath::Min(KickBack + 0.6f * RecoilScale, 1.5f);
 	if (Wielder.IsValid())
 	{
 		Wielder->AddRecoil(Stats.RecoilPitch * RecoilScale, FMath::FRandRange(-Stats.RecoilYaw, Stats.RecoilYaw) * RecoilScale);
+		Wielder->NotifyWeaponFired();
+		if (UMythCombatFeedbackComponent* Feedback = Wielder->GetCombatFeedback())
+		{
+			Feedback->ReportWeaponFired(Stats.CameraShake * RecoilScale, Stats.ViewPunch * RecoilScale);
+		}
 	}
 }
 
@@ -323,4 +380,16 @@ void AMythWeapon::ReportNoise(float Loudness) const
 	{
 		UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetMuzzleLocation(), Loudness, Wielder.Get(), GetStats().NoiseRange);
 	}
+}
+
+void AMythWeapon::PlayMeleeSwing(bool bHeavy)
+{
+	MeleeSwingStart = GetWorld()->GetTimeSeconds();
+	bMeleeSwingHeavy = bHeavy;
+	MeleeSwingDuration = bHeavy ? 0.4f : 0.32f;
+}
+
+bool AMythWeapon::IsMeleeSwinging() const
+{
+	return GetWorld()->GetTimeSeconds() - MeleeSwingStart < MeleeSwingDuration * 0.8f;
 }
