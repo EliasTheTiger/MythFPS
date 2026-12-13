@@ -46,6 +46,11 @@ UStaticMesh* MythLifeUtil::PropMesh(const TCHAR* Id)
 	{
 		return nullptr;
 	}
+	// Poly Haven imports live under /Game/Myth/CC0/Props; older installs used /Game/Myth/Props.
+	if (UStaticMesh* Mesh = LoadCachedByPath(Cache, Missing, FString::Printf(TEXT("/Game/Myth/CC0/Props/%s/%s.%s"), Id, Id, Id)))
+	{
+		return Mesh;
+	}
 	return LoadCachedByPath(Cache, Missing, FString::Printf(TEXT("/Game/Myth/Props/%s/%s.%s"), Id, Id, Id));
 }
 
@@ -87,6 +92,8 @@ UStaticMeshComponent* MythLifeUtil::AddPart(AActor* Owner, USceneComponent* Pare
 	Part->SetRelativeLocation(RelativeLocation);
 	Part->SetRelativeRotation(RelativeRotation);
 	Part->SetRelativeScale3D(SizeCm / 100.f);
+	// Small dressing parts vanish with distance (a bracket is invisible at 60 m anyway).
+	Part->SetCullDistance(FMath::Clamp(SizeCm.GetMax() * 120.f, 3000.f, 15000.f));
 	Part->RegisterComponent();
 	MythVisuals::Paint(Part, Surface, Color);
 	return Part;
@@ -119,6 +126,7 @@ UStaticMeshComponent* MythLifeUtil::AddHangingProp(AActor* Owner, USceneComponen
 	}
 	Part->SetRelativeScale3D(FVector(Scale));
 	Part->SetRelativeLocation(TopRelativeLocation - FVector(Center.X, Center.Y, Box.Max.Z) * Scale);
+	Part->SetCullDistance(8000.f);
 	Part->RegisterComponent();
 	return Part;
 }

@@ -3,6 +3,8 @@
 #include "World/MythIchorPool.h"
 #include "Engine/World.h"
 #include "Core/MythAudio.h"
+#include "World/Ambient/MythLifeBanner.h"
+#include "World/Ambient/MythLifeLights.h"
 
 UMythFireSubsystem* UMythFireSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -48,6 +50,19 @@ void UMythFireSubsystem::IgniteAt(const FVector& Location, float Radius, AContro
 		if (Pool.IsValid() && FVector::Dist2D(Pool->GetActorLocation(), Location) <= Radius + Pool->Radius)
 		{
 			Pool->Ignite(Instigator);
+		}
+	}
+	// Cloth banners and drapes of the living world catch too.
+	if (UMythLifeLightManager* Life = UMythLifeLightManager::Get(this))
+	{
+		TArray<AMythBanner*> Banners;
+		Life->GetBannersNear(Location, Radius + 150.f, Banners);
+		for (AMythBanner* Banner : Banners)
+		{
+			if (Banner)
+			{
+				Banner->Ignite(Instigator);
+			}
 		}
 	}
 	// One whoosh when grass catches (pools have their own).

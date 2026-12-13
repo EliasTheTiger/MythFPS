@@ -810,17 +810,39 @@ void AMythHangingLantern::Simulate(float DeltaSeconds)
 	const FVector WindWorld = FVector(Weather.Wind.X, Weather.Wind.Y, 0.f) * (140.f * Gust * WindExposure);
 	const FVector WindLocal = Root->GetComponentTransform().InverseTransformVectorNoScale(WindWorld);
 
-	const float Dt = FMath::Min(DeltaSeconds, 0.25f);
-	const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt * 60.f), 1, 8);
-	const float H = Dt / Steps;
+	// Analytic damped oscillator per axis (small angles), with the wind held constant over the step:
+	//   theta'' + c theta' + w^2 (theta - theta_eq) = 0,  theta_eq = wind acceleration / g.
+	// Exact for any step length, so a lantern ticking at 2 Hz far away stays stable.
+	const float Dt = FMath::Min(DeltaSeconds, 0.5f);
 	const float Omega2 = Gravity / Length;
-	for (int32 Step = 0; Step < Steps; ++Step)
+	const float Gamma = 0.5f * FMath::Max(Damping, 0.f);
+	const float OmegaD2 = Omega2 - Gamma * Gamma;
+	const FVector2D Equilibrium(FMath::Clamp(WindLocal.X / Gravity, -0.6f, 0.6f), FMath::Clamp(WindLocal.Y / Gravity, -0.6f, 0.6f));
+	if (OmegaD2 > KINDA_SMALL_NUMBER)
 	{
-		const FVector2D Acceleration(
-			-Omega2 * FMath::Sin(Angle.X) - Damping * AngularVelocity.X + WindLocal.X / Length,
-			-Omega2 * FMath::Sin(Angle.Y) - Damping * AngularVelocity.Y + WindLocal.Y / Length);
-		AngularVelocity += Acceleration * H;
-		Angle += AngularVelocity * H;
+		const float OmegaD = FMath::Sqrt(OmegaD2);
+		const float Decay = FMath::Exp(-Gamma * Dt);
+		float Sin, Cos;
+		FMath::SinCos(&Sin, &Cos, OmegaD * Dt);
+		for (int32 Axis = 0; Axis < 2; ++Axis)
+		{
+			const float Y0 = Angle[Axis] - Equilibrium[Axis];
+			const float V0 = AngularVelocity[Axis];
+			Angle[Axis] = Equilibrium[Axis] + Decay * (Y0 * Cos + (V0 + Gamma * Y0) / OmegaD * Sin);
+			AngularVelocity[Axis] = Decay * (V0 * Cos - (Omega2 * Y0 + Gamma * V0) / OmegaD * Sin);
+		}
+	}
+	else
+	{
+		// Over-damped setting: plain sub-stepped integration.
+		const int32 Steps = FMath::Clamp(FMath::CeilToInt(Dt * 60.f), 1, 30);
+		const float H = Dt / Steps;
+		for (int32 Step = 0; Step < Steps; ++Step)
+		{
+			const FVector2D Acceleration = (Equilibrium - Angle) * Omega2 - AngularVelocity * Damping;
+			AngularVelocity += Acceleration * H;
+			Angle += AngularVelocity * H;
+		}
 	}
 	Angle.X = FMath::Clamp(Angle.X, -1.1f, 1.1f);
 	Angle.Y = FMath::Clamp(Angle.Y, -1.1f, 1.1f);

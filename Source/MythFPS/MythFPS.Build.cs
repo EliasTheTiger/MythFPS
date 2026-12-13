@@ -27,7 +27,9 @@ public class MythFPS : ModuleRules
 		{
 			"Slate",
 			"SlateCore",
-			"ApplicationCore"
+			"ApplicationCore",
+			// Waving cloth of the living-world banners (World/Ambient/MythLifeBanner).
+			"ProceduralMeshComponent"
 		});
 	}
 }

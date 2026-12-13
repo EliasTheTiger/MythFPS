@@ -31,4 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw "SetupAssets.py failed ($LASTEXITCODE)" }
 $ArtScript = Join-Path $PSScriptRoot "SetupArt.py"
 & $Editor $Uproject -run=pythonscript -script="$ArtScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
 if ($LASTEXITCODE -ne 0) { throw "SetupArt.py failed ($LASTEXITCODE)" }
+$LifeScript = Join-Path $PSScriptRoot "SetupLifeFX.py"
+& $Editor $Uproject -run=pythonscript -script="$LifeScript" -unattended -nop4 -nosplash -AllowCommandletRendering -stdout -FullStdOutLogOutput
+if ($LASTEXITCODE -ne 0) { Write-Warning "SetupLifeFX.py failed ($LASTEXITCODE): banners and birds use the fallback look" }
 Write-Host "Content installed."

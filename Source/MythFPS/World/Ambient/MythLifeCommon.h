@@ -17,7 +17,7 @@ class UStaticMeshComponent;
  */
 namespace MythLifeUtil
 {
-	/** CC0 prop from /Game/Myth/Props/<Id>/<Id> (Poly Haven imports by Tools/SetupArt.py); nullptr if not installed. Cached. */
+	/** CC0 prop from /Game/Myth/CC0/Props/<Id>/<Id> (Poly Haven imports; legacy /Game/Myth/Props also tried); nullptr if not installed. Cached. */
 	MYTHFPS_API UStaticMesh* PropMesh(const TCHAR* Id);
 
 	/** Material from /Game/Myth/Materials/Life (Tools/SetupLifeFX.py); nullptr if not installed. Cached. */
