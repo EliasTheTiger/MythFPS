@@ -644,7 +644,7 @@ void AMythRegionBuilder::BuildNecropolis()
 		Puzzle->PersistentId = TEXT("Necropolis_Puzzle_Guardians");
 		Puzzle->Runes = { RuneA, RuneB, RuneC };
 		Puzzle->Door = ChamberDoor;
-		Puzzle->Window = 10.f;
+		Puzzle->Window = 15.f; // the three runes stand 3000 cm apart along the avenue
 		Puzzle->SolvedMessage = LOCTEXT("GuardiansSolved", "Три стража пробудились разом. За зиккуратом сдвинулась погребальная плита");
 		Finish(Puzzle);
 		for (AMythRuneStone* Rune : Puzzle->Runes)

@@ -1,4 +1,5 @@
 ﻿#include "AI/Bosses/MythBossArena.h"
+#include "Core/MythTypes.h"
 #include "AI/Bosses/MythBoss.h"
 #include "AI/Bosses/MythBoss_Ushumgal.h"
 #include "AI/MythEnemyAIController.h"
@@ -40,6 +41,10 @@ AMythBossPortal::AMythBossPortal()
 	Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("Trigger"));
 	Trigger->SetBoxExtent(FVector(60.f, 160.f, 200.f));
 	Trigger->SetCollisionProfileName(TEXT("Trigger"));
+	// The engine Trigger profile leaves custom channels at their default (Block): without this,
+	// the invisible volume stops shots and bolts (it hid a Necropolis rune stone).
+	Trigger->SetCollisionResponseToChannel(ECC_MythWeapon, ECR_Ignore);
+	Trigger->SetCollisionResponseToChannel(ECC_MythProjectile, ECR_Ignore);
 	RootComponent = Trigger;
 
 	// An upright ring of stones around a shimmering veil.

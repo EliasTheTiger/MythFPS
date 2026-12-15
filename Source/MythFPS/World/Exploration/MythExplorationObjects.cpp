@@ -1,4 +1,5 @@
 ﻿#include "World/Exploration/MythExplorationObjects.h"
+#include "Core/MythTypes.h"
 #include "World/Exploration/MythExplorationSubsystem.h"
 #include "Combat/MythHealthComponent.h"
 #include "Combat/MythDamageTypes.h"
@@ -62,6 +63,10 @@ AMythPointOfInterest::AMythPointOfInterest()
 
 	Trigger = CreateDefaultSubobject<USphereComponent>(TEXT("Trigger"));
 	Trigger->SetCollisionProfileName(TEXT("Trigger"));
+	// The engine Trigger profile leaves custom channels at their default (Block): without this,
+	// the invisible volume stops shots and bolts (it hid a Necropolis rune stone).
+	Trigger->SetCollisionResponseToChannel(ECC_MythWeapon, ECR_Ignore);
+	Trigger->SetCollisionResponseToChannel(ECC_MythProjectile, ECR_Ignore);
 	Trigger->InitSphereRadius(700.f);
 	RootComponent = Trigger;
 
@@ -140,6 +145,10 @@ AMythGodShard::AMythGodShard()
 
 	Pickup = CreateDefaultSubobject<USphereComponent>(TEXT("Pickup"));
 	Pickup->SetCollisionProfileName(TEXT("Trigger"));
+	// The engine Trigger profile leaves custom channels at their default (Block): without this,
+	// the invisible volume stops shots and bolts (it hid a Necropolis rune stone).
+	Pickup->SetCollisionResponseToChannel(ECC_MythWeapon, ECR_Ignore);
+	Pickup->SetCollisionResponseToChannel(ECC_MythProjectile, ECR_Ignore);
 	Pickup->InitSphereRadius(110.f);
 	RootComponent = Pickup;
 
@@ -458,6 +467,10 @@ AMythPressurePlate::AMythPressurePlate()
 	PrimaryActorTick.bCanEverTick = false;
 	Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("Trigger"));
 	Trigger->SetCollisionProfileName(TEXT("Trigger"));
+	// The engine Trigger profile leaves custom channels at their default (Block): without this,
+	// the invisible volume stops shots and bolts (it hid a Necropolis rune stone).
+	Trigger->SetCollisionResponseToChannel(ECC_MythWeapon, ECR_Ignore);
+	Trigger->SetCollisionResponseToChannel(ECC_MythProjectile, ECR_Ignore);
 	RootComponent = Trigger;
 	Plate = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plate"));
 	Plate->SetupAttachment(Trigger);

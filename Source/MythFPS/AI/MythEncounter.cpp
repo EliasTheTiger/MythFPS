@@ -1,4 +1,5 @@
 ﻿#include "AI/MythEncounter.h"
+#include "Core/MythTypes.h"
 #include "AI/MythEnemy.h"
 #include "AI/MythEnemyAIController.h"
 #include "AI/MythBestiary.h"
@@ -15,6 +16,10 @@ AMythEncounter::AMythEncounter()
 	Trigger = CreateDefaultSubobject<UBoxComponent>(TEXT("Trigger"));
 	Trigger->SetBoxExtent(FVector(400.f, 400.f, 200.f));
 	Trigger->SetCollisionProfileName(TEXT("Trigger"));
+	// The engine Trigger profile leaves custom channels at their default (Block): without this,
+	// the invisible volume stops shots and bolts (it hid a Necropolis rune stone).
+	Trigger->SetCollisionResponseToChannel(ECC_MythWeapon, ECR_Ignore);
+	Trigger->SetCollisionResponseToChannel(ECC_MythProjectile, ECR_Ignore);
 	RootComponent = Trigger;
 }
 
