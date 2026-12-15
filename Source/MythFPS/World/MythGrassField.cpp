@@ -180,7 +180,7 @@ void AMythGrassField::Tick(float DeltaSeconds)
 
 		// Grass shrinks as it burns.
 		const float Progress = FMath::Clamp(Cell.BurnTime / BurnDuration, 0.f, 1.f);
-		SetCellVisual(Index, 0.5f + 0.5f * Progress, FMath::Lerp(1.f, 0.25f, Progress));
+		SetCellVisual(Index, 0.5f + 0.5f * Progress, FMath::Lerp(1.f, 0.06f, Progress));
 
 		// Spread to neighbours, faster downwind.
 		const int32 X = Index % CellsX;
@@ -213,7 +213,8 @@ void AMythGrassField::Tick(float DeltaSeconds)
 		{
 			Cell.State = ECellState::Burnt;
 			--BurningCount;
-			SetCellVisual(Index, 1.f, 0.15f);
+			// Burnt out: only a low stubble of ash is left (no black spikes standing in the field).
+			SetCellVisual(Index, 1.f, 0.04f);
 			if (Cell.Flame.IsValid())
 			{
 				Cell.Flame->Extinguish();
