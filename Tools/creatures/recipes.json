@@ -1,61 +1,120 @@
 {
- "Worker": {
-  "model": "worker/scene.gltf",
-  "clips": {
-   "Idle": "worker/scene.gltf#Idle",
-   "Walk": "worker/scene.gltf#Walk_InPlace",
-   "Run": "worker/scene.gltf#Run_InPlace",
-   "Attack1": "worker/scene.gltf#Attack",
-   "Death1": "worker/scene.gltf#FallingBack",
-   "Death2": "worker/scene.gltf#FallingForward"
-  }
- },
- "Chthonian": {
-  "model": "chthonian/scene.gltf",
-  "clips": {
-   "Idle": "chthonian/scene.gltf#Idle1_Action",
-   "Walk": "chthonian/scene.gltf#Walk1_Action",
-   "Run": "chthonian/scene.gltf#Walk2_Action",
-   "Attack1": "chthonian/scene.gltf#Punch_Action",
-   "Attack2": "chthonian/scene.gltf#Bite_Action",
-   "Hit1": "chthonian/scene.gltf#Damage_Action",
-   "Death1": "chthonian/scene.gltf#Death_Action",
-   "Roar": "chthonian/scene.gltf#Roar_Action",
-   "Jump": "chthonian/scene.gltf#JumpIn_Action",
-   "Stunned": "chthonian/scene.gltf#Crouch_Action"
-  }
- },
- "Ushumgal": {
-  "model": "ushumgal/scene.gltf",
-  "clips": {
-   "Idle": "ushumgal/scene.gltf#idle",
-   "Walk": "ushumgal/scene.gltf#walk",
-   "Run": "ushumgal/scene.gltf#run",
-   "Attack1": "ushumgal/scene.gltf#attack1",
-   "Attack2": "ushumgal/scene.gltf#attack2",
-   "Hit1": "ushumgal/scene.gltf#take_damage",
-   "Death1": "ushumgal/scene.gltf#death",
-   "Roar": "ushumgal/scene.gltf#idle_break"
-  }
- },
- "Sentinel": {
-  "model": "sentinel/scene.gltf",
-  "clips": {
-   "Idle": "sentinel/scene.gltf#FIGHTIDLE",
-   "Walk": "sentinel/scene.gltf#WALK_player",
-   "Run": "sentinel/scene.gltf#run_player",
-   "Ranged": "sentinel/scene.gltf#FIGHTIDLE"
+  "Worker": {
+    "model": "worker/scene.gltf",
+    "clips": {
+      "Idle": "worker/scene.gltf#Idle",
+      "Walk": "worker/scene.gltf#Walk_InPlace",
+      "Run": "worker/scene.gltf#Run_InPlace",
+      "Attack1": "worker/scene.gltf#Attack",
+      "Death1": "worker/scene.gltf#FallingBack",
+      "Death2": "worker/scene.gltf#FallingForward"
+    }
   },
-  "yaw": 180
- },
- "Harpy": {
-  "model": "harpy/scene.gltf",
-  "clips": {
-   "Fly": "harpy/scene.gltf#flying",
-   "Idle": "harpy/scene.gltf#idol",
-   "Walk": "harpy/scene.gltf#walk",
-   "Attack1": "harpy/scene.gltf#flaping",
-   "Jump": "harpy/scene.gltf#take off"
+  "Chthonian": {
+    "model": "chthonian/scene.gltf",
+    "clips": {
+      "Idle": "chthonian/scene.gltf#Idle1_Action",
+      "Walk": "chthonian/scene.gltf#Walk1_Action",
+      "Run": "chthonian/scene.gltf#Walk2_Action",
+      "Attack1": "chthonian/scene.gltf#Punch_Action",
+      "Attack2": "chthonian/scene.gltf#Bite_Action",
+      "Hit1": "chthonian/scene.gltf#Damage_Action",
+      "Death1": "chthonian/scene.gltf#Death_Action",
+      "Roar": "chthonian/scene.gltf#Roar_Action",
+      "Jump": "chthonian/scene.gltf#JumpIn_Action",
+      "Stunned": "chthonian/scene.gltf#Crouch_Action"
+    }
+  },
+  "Ushumgal": {
+    "model": "ushumgal/scene.gltf",
+    "clips": {
+      "Idle": "ushumgal/scene.gltf#idle",
+      "Walk": "ushumgal/scene.gltf#walk",
+      "Run": "ushumgal/scene.gltf#run",
+      "Attack1": "ushumgal/scene.gltf#attack1",
+      "Attack2": "ushumgal/scene.gltf#attack2",
+      "Hit1": "ushumgal/scene.gltf#take_damage",
+      "Death1": "ushumgal/scene.gltf#death",
+      "Roar": "ushumgal/scene.gltf#idle_break"
+    }
+  },
+  "Sentinel": {
+    "model": "sentinel/scene.gltf",
+    "clips": {
+      "Idle": "sentinel/scene.gltf#FIGHTIDLE",
+      "Walk": "sentinel/scene.gltf#WALK_player",
+      "Run": "sentinel/scene.gltf#run_player",
+      "Ranged": "sentinel/scene.gltf#FIGHTIDLE"
+    },
+    "yaw": 180
+  },
+  "Harpy": {
+    "model": "harpy/scene.gltf",
+    "clips": {
+      "Fly": "harpy/scene.gltf#flying",
+      "Idle": "harpy/scene.gltf#idol",
+      "Walk": "harpy/scene.gltf#walk",
+      "Attack1": "harpy/scene.gltf#flaping",
+      "Jump": "harpy/scene.gltf#take off"
+    }
+  },
+  "Draugr": {
+    "model": "mix/sws/Skeletonzombie T Avelange.fbx",
+    "clips": {
+      "Idle": "mix/sws/sword and shield idle.fbx",
+      "Walk": "mix/zp/zombie walk.fbx",
+      "Run": "mix/sws/sword and shield run.fbx",
+      "Attack1": "mix/sws/sword and shield attack.fbx",
+      "Attack2": "mix/sws/sword and shield attack (2).fbx",
+      "Attack3": "mix/sws/sword and shield attack (3).fbx",
+      "Hit1": "mix/sws/sword and shield block.fbx",
+      "Hit2": "mix/sws/sword and shield block (2).fbx",
+      "Stunned": "mix/sws/sword and shield block idle.fbx",
+      "Death1": "mix/sws/sword and shield death.fbx",
+      "Roar": "mix/zp/zombie scream.fbx",
+      "Jump": "mix/sws/sword and shield attack (4).fbx",
+      "Death2": "mix/zp/zombie dying.fbx"
+    },
+    "preview_clip": "Run"
+  },
+  "Navka": {
+    "model": "mix/zg/Zombiegirl W Kurniawan.fbx",
+    "preview_clip": "Walk",
+    "clips": {
+      "Idle": "mix/zg/zombie idle.fbx",
+      "Walk": "mix/zg/zombie walk.fbx",
+      "Run": "mix/zg/zombie run.fbx",
+      "Attack1": "mix/zg/zombie attack.fbx",
+      "Attack2": "mix/zg/zombie biting.fbx",
+      "Attack3": "mix/zg/zombie neck bite.fbx",
+      "Ranged": "mix/zg/zombie scream.fbx",
+      "Cast": "mix/zg/zombie scream.fbx",
+      "Roar": "mix/zg/zombie scream.fbx",
+      "Hit1": "mix/zg/zombie biting (2).fbx",
+      "Death1": "mix/zg/zombie death.fbx",
+      "Death2": "mix/zg/zombie dying.fbx",
+      "Stunned": "mix/zg/zombie crawl.fbx"
+    }
+  },
+  "ScarabPriest": {
+    "model": "mix/mg/Ganfaul M Aure.fbx",
+    "preview_clip": "Cast",
+    "clips": {
+      "Idle": "mix/mg/standing idle.fbx",
+      "Walk": "mix/mg/Standing Walk Forward.fbx",
+      "Run": "mix/mg/Standing Run Forward.fbx",
+      "Attack1": "mix/mg/Standing 1H Magic Attack 01.fbx",
+      "Attack2": "mix/mg/Standing 2H Magic Attack 01.fbx",
+      "Attack3": "mix/mg/Standing 2H Magic Area Attack 01.fbx",
+      "Ranged": "mix/mg/Standing 1H Magic Attack 02.fbx",
+      "Cast": "mix/mg/Standing 2H Cast Spell 01.fbx",
+      "Roar": "mix/mg/Standing 2H Magic Area Attack 02.fbx",
+      "Hit1": "mix/mg/Standing React Small From Front.fbx",
+      "Hit2": "mix/mg/Standing React Large From Front.fbx",
+      "Stunned": "mix/mg/Standing Block React Large.fbx",
+      "Death1": "mix/mg/Standing React Death Backward.fbx",
+      "Death2": "mix/mg/Standing React Death Forward.fbx",
+      "Jump": "mix/mg/Standing Jump.fbx"
+    }
   }
- }
 }
