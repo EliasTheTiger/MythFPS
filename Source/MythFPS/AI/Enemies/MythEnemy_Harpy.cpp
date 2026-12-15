@@ -253,9 +253,13 @@ void AMythEnemy_Harpy::Tick(float DeltaSeconds)
 void AMythEnemy_Harpy::OnDied(AController* Killer)
 {
 	bDiving = false;
-	// Falls out of the sky.
+	// Falls out of the sky. The creature model has its own wings and death clip.
 	for (UStaticMeshComponent* Wing : { WingLeft.Get(), WingRight.Get(), Tail.Get() })
 	{
+		if (HasCreatureBody())
+		{
+			break;
+		}
 		Wing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Wing->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 		Wing->SetCollisionProfileName(TEXT("PhysicsActor"));

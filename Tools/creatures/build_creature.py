@@ -146,6 +146,42 @@ def assign_action(armature, action):
         armature.animation_data.action_slot = slots[0]
 
 
+def apply_armature_transform(armature, body, actions):
+    """Bakes the armature object's rotation and scale into its rest pose.
+
+    Unreal drops the transform of the root node named "Armature", so a rig that
+    imports with one (Mixamo FBX: 90 deg about X, scale 0.01) would show up
+    lying down and at the wrong size. Pose rotations are relative to each
+    bone's rest frame and stay valid; pose locations scale with the rig.
+    """
+    m = armature.matrix_world
+    if all(abs(m[i][j] - (1.0 if i == j else 0.0)) < 1e-6 for i in range(4) for j in range(4)):
+        return
+    scale = sum(m.to_scale()) / 3.0
+    bake_to_world(body)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in (armature, body):
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    body.parent = armature
+    body.matrix_parent_inverse.identity()
+    if abs(scale - 1.0) > 1e-6:
+        seen = set()
+        for action in actions:
+            if action is None or action.name in seen:
+                continue
+            seen.add(action.name)
+            for fcurve in action_fcurves(action):
+                if fcurve.data_path.endswith(".location"):
+                    for key in fcurve.keyframe_points:
+                        key.co[1] *= scale
+                        key.handle_left[1] *= scale
+                        key.handle_right[1] *= scale
+                    fcurve.update()
+    print("[creature] baked armature transform (scale %.4f)" % scale)
+
+
 # --------------------------------------------------------------------------- build
 def build(creature_id, recipe, src, out, render):
     reset_scene()
@@ -229,6 +265,8 @@ def build(creature_id, recipe, src, out, render):
     if recipe.get("yaw"):
         from mathutils import Matrix
         armature.matrix_world = Matrix.Rotation(math.radians(recipe["yaw"]), 4, "Z") @ armature.matrix_world
+    bpy.context.view_layer.update()
+    apply_armature_transform(armature, body, list(clips.values()))
     first = clips.get("Idle") or next(iter(clips.values()), None)
     if first:
         assign_action(armature, first)

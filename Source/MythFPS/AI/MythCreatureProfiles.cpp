@@ -47,7 +47,7 @@ namespace
 		}
 		// "Часовой Гильдии": the glowing lens in the head.
 		{
-			FMythCreatureProfile P = MakeProfile(TEXT("Sentinel"), 200.f);
+			FMythCreatureProfile P = MakeProfile(TEXT("Sentinel"), 220.f);
 			P.WalkRefSpeed = 150.f; P.RunRefSpeed = 400.f;
 			P.WeakPointBones = P.HeadBones;
 			P.WeakPointOffset = FVector(14.f, 0.f, 6.f);
@@ -59,6 +59,7 @@ namespace
 		{
 			FMythCreatureProfile P = MakeProfile(TEXT("Chthonian"), 260.f);
 			P.WalkRefSpeed = 140.f; P.RunRefSpeed = 340.f;
+			P.MeshOffset = FVector(0.f, 0.f, -6.f); // feet hovered slightly in build4
 			P.WeakPointBones = P.BackBones;
 			P.WeakPointOffset = FVector(-30.f, 0.f, 0.f);
 			P.OverlayColor = FLinearColor(0.1f, 0.95f, 0.8f);
@@ -105,7 +106,7 @@ namespace
 		}
 		// "Ушумгаль": the boss moves its weak point between phases itself.
 		{
-			FMythCreatureProfile P = MakeProfile(TEXT("Ushumgal"), 520.f);
+			FMythCreatureProfile P = MakeProfile(TEXT("Ushumgal"), 760.f); // looked ~3 m at 520 in build4
 			P.WalkRefSpeed = 220.f; P.RunRefSpeed = 650.f;
 			P.WeakPointBones = P.HeadBones;
 			P.WeakPointOffset = FVector(30.f, 0.f, 30.f);
