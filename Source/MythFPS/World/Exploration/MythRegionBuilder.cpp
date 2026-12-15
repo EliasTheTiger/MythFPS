@@ -240,23 +240,178 @@ void AMythRegionBuilder::BuildPlateau(const FVector& Origin, const FVector2D& Ha
 	}
 }
 
+void AMythRegionBuilder::AddDetail(UStaticMesh* Mesh, const FVector& Center, const FVector& SizeCm, const FRotator& Rotation, EMythSurface Surface, const FLinearColor& Color, bool bCastShadow, float CullDistance)
+{
+	if (!Mesh)
+	{
+		return;
+	}
+	if (AMythDressingActor* Dressing = RegionDressing.Get())
+	{
+		// Quantised tint: instances batch per (mesh, surface, colour).
+		const FLinearColor Tint(FMath::RoundToFloat(Color.R * 50.f) / 50.f, FMath::RoundToFloat(Color.G * 50.f) / 50.f, FMath::RoundToFloat(Color.B * 50.f) / 50.f, 1.f);
+		Dressing->AddInstance(Mesh, FTransform(Rotation, Center, SizeCm / 100.f), true, Surface, Tint, false, CullDistance, bCastShadow);
+		return;
+	}
+	const EMythSurface SavedSurface = CurrentSurface;
+	const bool bSavedVary = bVarySurfaces;
+	CurrentSurface = Surface;
+	bVarySurfaces = false;
+	if (UStaticMeshComponent* Component = AddShape(Mesh, Center, SizeCm, Color, Rotation, false))
+	{
+		Component->SetCastShadow(bCastShadow);
+	}
+	CurrentSurface = SavedSurface;
+	bVarySurfaces = bSavedVary;
+}
+
+void AMythRegionBuilder::AddCollider(const FVector& Center, const FVector& SizeCm, const FRotator& Rotation)
+{
+	if (UStaticMeshComponent* Box = AddShape(MythVisuals::Cube(), Center, SizeCm, FLinearColor::Gray, Rotation, true))
+	{
+		Box->SetVisibility(false);
+		Box->SetCastShadow(false);
+	}
+}
+
+void AMythRegionBuilder::AddWallCourses(const FVector& From, const FVector& To, float Height, float Thickness, float DoorWidth, const FLinearColor& Color, bool bCrown)
+{
+	const FVector Delta = To - From;
+	const float Length = Delta.Size2D();
+	if (Length < 1.f)
+	{
+		return;
+	}
+	const FVector Dir = Delta.GetSafeNormal2D();
+	const FRotator Facing(0.f, Dir.Rotation().Yaw, 0.f);
+	// Walls along Y sit 4 mm higher: no coplanar tops where two courses cross at a corner.
+	const float Lift = FMath::Abs(Dir.Y) > 0.7f ? 0.4f : 0.f;
+	UStaticMesh* Cube = MythVisuals::Cube();
+	auto Course = [&](float Z0, float H, float Proud, const FLinearColor& Tint, EMythSurface Surface, bool bSkipDoor, bool bShadow)
+	{
+		const FVector Up(0.f, 0.f, Z0 + H * 0.5f + Lift);
+		const float Depth = Thickness + Proud * 2.f;
+		const float End = Thickness * 0.5f + Proud; // wraps the corner
+		if (bSkipDoor && DoorWidth > 0.f)
+		{
+			const float Segment = (Length - DoorWidth) * 0.5f;
+			AddDetail(Cube, From + Dir * (Segment - End) * 0.5f + Up, FVector(Segment + End, Depth, H), Facing, Surface, Tint, bShadow);
+			AddDetail(Cube, To - Dir * (Segment - End) * 0.5f + Up, FVector(Segment + End, Depth, H), Facing, Surface, Tint, bShadow);
+			return;
+		}
+		AddDetail(Cube, From + Delta * 0.5f + Up, FVector(Length + End * 2.f, Depth, H), Facing, Surface, Tint, bShadow);
+	};
+	Course(0.f, 55.f, 14.f, Color * 0.72f, EMythSurface::Sandstone, true, true);        // base course
+	Course(55.f, 14.f, 7.f, Color * 0.86f, EMythSurface::Sandstone, true, false);       // fillet
+	if (Height > 200.f)
+	{
+		Course(Height * 0.55f, 6.f, 1.5f, Color * 0.68f, EMythSurface::Stone, true, false); // masonry course line
+	}
+	if (bCrown)
+	{
+		Course(Height - 40.f, 22.f, 10.f, Color * 0.88f, EMythSurface::Sandstone, false, true); // cornice
+		Course(Height - 18.f, 60.f, 22.f, Color * 0.96f, EMythSurface::Sandstone, false, true); // crown wrapping the roof edge
+	}
+}
+
+void AMythRegionBuilder::AddPylon(const FVector& Base, float Yaw, float Width, float Depth, float Height, const FLinearColor& Color)
+{
+	const FRotator Facing(0.f, Yaw, 0.f);
+	auto L = [&Base, &Facing](float X, float Y, float Z) { return Base + Facing.RotateVector(FVector(X, Y, Z)); };
+	UStaticMesh* Cube = MythVisuals::Cube();
+	UStaticMesh* Cylinder = MythVisuals::Cylinder();
+	constexpr float Batter = 0.84f; // top / base width: the trapezoid silhouette
+	AddCollider(L(0.f, 0.f, Height * 0.5f), FVector(Depth * 0.9f, Width * 0.9f, Height), Facing);
+
+	// Battered tower: five courses, each a little narrower.
+	constexpr int32 Tiers = 5;
+	const float TierHeight = Height / Tiers;
+	for (int32 Tier = 0; Tier < Tiers; ++Tier)
+	{
+		const float F = FMath::Lerp(1.f, Batter, (Tier + 0.5f) / Tiers);
+		AddDetail(Cube, L(0.f, 0.f, TierHeight * (Tier + 0.5f)), FVector(Depth * F, Width * F, TierHeight + 1.f), Facing, EMythSurface::Sandstone, Color * (Tier % 2 == 0 ? 1.f : 0.95f), true, 30000.f);
+	}
+	// Corner rolls following the batter.
+	for (const float SX : { -1.f, 1.f })
+	{
+		for (const float SY : { -1.f, 1.f })
+		{
+			const FVector Bottom = L(SX * Depth * 0.5f, SY * Width * 0.5f, 0.f);
+			const FVector Top = L(SX * Depth * 0.5f * Batter, SY * Width * 0.5f * Batter, Height);
+			const FVector Axis = (Top - Bottom).GetSafeNormal();
+			AddDetail(Cylinder, (Bottom + Top) * 0.5f, FVector(18.f, 18.f, (Top - Bottom).Size()), FRotationMatrix::MakeFromZ(Axis).Rotator(), EMythSurface::Sandstone, Color * 0.9f, false, 15000.f);
+		}
+	}
+	// Torus roll along the top edges, cavetto cornice and a capping slab.
+	const float TopDepth = Depth * Batter, TopWidth = Width * Batter;
+	const FRotator AlongX = FRotationMatrix::MakeFromZ(Facing.RotateVector(FVector::ForwardVector)).Rotator();
+	const FRotator AlongY = FRotationMatrix::MakeFromZ(Facing.RotateVector(FVector::RightVector)).Rotator();
+	for (const float Side : { -1.f, 1.f })
+	{
+		AddDetail(Cylinder, L(Side * TopDepth * 0.5f, 0.f, Height - 9.f), FVector(18.f, 18.f, TopWidth), AlongY, EMythSurface::Sandstone, Color * 0.9f, false, 15000.f);
+		AddDetail(Cylinder, L(0.f, Side * TopWidth * 0.5f, Height - 9.f), FVector(18.f, 18.f, TopDepth), AlongX, EMythSurface::Sandstone, Color * 0.9f, false, 15000.f);
+	}
+	AddDetail(Cube, L(0.f, 0.f, Height + 11.f), FVector(TopDepth + 30.f, TopWidth + 30.f, 22.f), Facing, EMythSurface::Sandstone, Color * 0.9f, true, 30000.f);
+	AddDetail(Cube, L(0.f, 0.f, Height + 36.f), FVector(TopDepth + 56.f, TopWidth + 56.f, 28.f), Facing, EMythSurface::Sandstone, Color * 1.04f, true, 30000.f);
+	AddDetail(Cube, L(0.f, 0.f, Height + 56.f), FVector(TopDepth + 40.f, TopWidth + 40.f, 12.f), Facing, EMythSurface::Stone, Color * 0.8f, true, 30000.f);
+	// Inscribed panel and two bands on the front and back faces (a few cm proud of the stepped batter, darker).
+	for (const float Side : { -1.f, 1.f })
+	{
+		auto FaceX = [&](float Z) { return Depth * 0.5f * FMath::Lerp(1.f, Batter, Z / Height) + 3.f; };
+		auto FaceWidth = [&](float Z) { return Width * FMath::Lerp(1.f, Batter, Z / Height); };
+		AddDetail(Cube, L(Side * FaceX(Height * 0.5f), 0.f, Height * 0.5f), FVector(10.f, FaceWidth(Height * 0.5f) * 0.55f, Height * 0.42f), Facing, EMythSurface::Stone, Color * 0.55f, false, 12000.f);
+		for (const float Band : { 0.2f, 0.78f })
+		{
+			AddDetail(Cube, L(Side * FaceX(Height * Band), 0.f, Height * Band), FVector(10.f, FaceWidth(Height * Band) - 4.f, 14.f), Facing, EMythSurface::Stone, Color * 0.6f, false, 12000.f);
+		}
+	}
+}
+
 void AMythRegionBuilder::AddObelisk(const FVector& Base, float Height, const FLinearColor& Color)
 {
-	CurrentSurface = EMythSurface::Stone;
-	AddBlock(Base + FVector(0.f, 0.f, 40.f), FVector(200.f, 200.f, 80.f), Color * 0.85f);
-	const float Widths[] = { 130.f, 105.f, 80.f };
-	const float Shares[] = { 0.45f, 0.33f, 0.22f };
+	// Collision keeps the old footprint (200 cm base, a two-step shaft); the look is instanced detail.
+	UStaticMesh* Cube = MythVisuals::Cube();
+	AddCollider(Base + FVector(0.f, 0.f, 40.f), FVector(200.f, 200.f, 80.f));
+	AddCollider(Base + FVector(0.f, 0.f, 80.f + Height * 0.25f), FVector(116.f, 116.f, Height * 0.5f));
+	AddCollider(Base + FVector(0.f, 0.f, 80.f + Height * 0.75f), FVector(88.f, 88.f, Height * 0.5f));
+	// Two base steps and a dark fillet under the shaft.
+	AddDetail(Cube, Base + FVector(0.f, 0.f, 12.f), FVector(260.f, 260.f, 24.f), FRotator::ZeroRotator, EMythSurface::Sandstone, Color * 0.78f, true, 20000.f);
+	AddDetail(Cube, Base + FVector(0.f, 0.f, 46.f), FVector(225.f, 225.f, 44.f), FRotator::ZeroRotator, EMythSurface::Sandstone, Color * 0.86f, true, 20000.f);
+	AddDetail(Cube, Base + FVector(0.f, 0.f, 74.f), FVector(198.f, 198.f, 12.f), FRotator::ZeroRotator, EMythSurface::Stone, Color * 0.6f, false, 12000.f);
+	// Tapered shaft: six courses from 130 to 76 cm, inscribed columns on the lower four.
+	constexpr int32 Courses = 6;
+	const float CourseHeight = Height / Courses;
+	auto WidthAt = [](float F) { return FMath::Lerp(130.f, 76.f, F); };
 	float Z = 80.f;
-	for (int32 Index = 0; Index < 3; ++Index)
+	for (int32 Course = 0; Course < Courses; ++Course)
 	{
-		const float H = Height * Shares[Index];
-		AddBlock(Base + FVector(0.f, 0.f, Z + H * 0.5f), FVector(Widths[Index], Widths[Index], H), Color);
-		Z += H;
+		const float W = WidthAt((Course + 0.5f) / Courses);
+		AddDetail(Cube, Base + FVector(0.f, 0.f, Z + CourseHeight * 0.5f), FVector(W, W, CourseHeight + 0.5f), FRotator::ZeroRotator, EMythSurface::Sandstone, Color * (Course % 2 == 0 ? 1.f : 0.95f), true, 30000.f);
+		if (Course < 4)
+		{
+			for (int32 Face = 0; Face < 4; ++Face)
+			{
+				const FRotator FaceYaw(0.f, Face * 90.f, 0.f);
+				AddDetail(Cube, Base + FaceYaw.RotateVector(FVector(W * 0.5f + 0.5f, 0.f, Z + CourseHeight * 0.5f)), FVector(3.f, W * 0.3f, CourseHeight * 0.82f), FaceYaw, EMythSurface::Stone, Color * 0.5f, false, 12000.f);
+			}
+		}
+		Z += CourseHeight;
 	}
-	// Gilded pyramidion catching the sun.
-	CurrentSurface = EMythSurface::Bronze;
-	AddShape(MythVisuals::Cone(), Base + FVector(0.f, 0.f, Z + 45.f), FVector(95.f, 95.f, 90.f), MythPalette::DivineGold, FRotator::ZeroRotator);
-	CurrentSurface = EMythSurface::Stone;
+	// Two darker bands around the shaft.
+	for (const int32 Band : { 2, 4 })
+	{
+		const float W = WidthAt(static_cast<float>(Band) / Courses) + 10.f;
+		AddDetail(Cube, Base + FVector(0.f, 0.f, 80.f + Band * CourseHeight), FVector(W, W, 14.f), FRotator::ZeroRotator, EMythSurface::Stone, Color * 0.6f, false, 12000.f);
+	}
+	// Gilded pyramidion catching the sun: stepped, with a point.
+	const float Widths[] = { 84.f, 64.f, 44.f, 24.f };
+	const float Heights[] = { 18.f, 16.f, 14.f, 12.f };
+	for (int32 Step = 0; Step < 4; ++Step)
+	{
+		AddDetail(Cube, Base + FVector(0.f, 0.f, Z + Heights[Step] * 0.5f), FVector(Widths[Step], Widths[Step], Heights[Step] + 0.5f), FRotator(0.f, 0.f, 0.f), EMythSurface::Bronze, MythPalette::DivineGold, true, 30000.f);
+		Z += Heights[Step];
+	}
+	AddDetail(MythVisuals::Cone(), Base + FVector(0.f, 0.f, Z + 11.f), FVector(18.f, 18.f, 22.f), FRotator::ZeroRotator, EMythSurface::Bronze, MythPalette::DivineGold, false, 30000.f);
 }
 
 void AMythRegionBuilder::AddStepPyramid(const FVector& Base, float HalfSize, float TierHeight, int32 Tiers, const FLinearColor& Color, bool bCollision)
@@ -547,6 +702,14 @@ void AMythRegionBuilder::BuildNecropolis()
 	SpawnGate(P(-5300.f, -1600.f), 0.f, TEXT("Gate_Necropolis_Grove"),
 		LOCTEXT("ToGrove2", "Велесово урочище"), At(GroveOrigin() + FVector(-4800.f, 1600.f, 120.f), 0.f), NAME_None, TEXT("Necropolis_Ziggurat"),
 		LOCTEXT("GroveLocked2", "Врата спят. Поднимитесь на вершину зиккурата"), GroveAccent);
+	// Pylons flank both gates (the arch pillars stand at +-230 cm).
+	for (const float GateY : { 0.f, -1600.f })
+	{
+		for (const float Side : { -1.f, 1.f })
+		{
+			AddPylon(P(-5300.f, GateY + Side * 470.f), 0.f, 360.f, 220.f, 760.f, Sandstone);
+		}
+	}
 
 	// --- Avenue of obelisks ---
 	CurrentSurface = EMythSurface::Paving;
@@ -605,6 +768,16 @@ void AMythRegionBuilder::BuildNecropolis()
 		TierBase += 320.f;
 	}
 	const float Top = TierBase; // 1360
+	// Courses on the tiers (no collision): a crown under the edge of the burial-chamber roof, then
+	// a base course and a dark band under the edge of each tier.
+	AddDetail(MythVisuals::Cube(), C + FVector(0.f, 0.f, Tier0 - 30.f), FVector(Half0 * 2.f + 20.f, Half0 * 2.f + 20.f, 30.f), FRotator::ZeroRotator, EMythSurface::Sandstone, Sandstone * 0.8f, true, 30000.f);
+	for (int32 Tier = 0; Tier < 3; ++Tier)
+	{
+		const float H = TierHalves[Tier];
+		const float TierFloor = Tier0 + Tier * 320.f;
+		AddDetail(MythVisuals::Cube(), C + FVector(0.f, 0.f, TierFloor + 18.f), FVector(H * 2.f + 24.f, H * 2.f + 24.f, 36.f), FRotator::ZeroRotator, EMythSurface::Sandstone, SandstoneDark * 0.9f, true, 30000.f);
+		AddDetail(MythVisuals::Cube(), C + FVector(0.f, 0.f, TierFloor + 290.f), FVector(H * 2.f + 16.f, H * 2.f + 16.f, 26.f), FRotator::ZeroRotator, EMythSurface::Stone, SandstoneDark * 0.7f, false, 30000.f);
+	}
 	// Shrine of the Tablet on the summit.
 	for (const FVector2D Corner : { FVector2D(300.f, 300.f), FVector2D(300.f, -300.f), FVector2D(-300.f, 300.f), FVector2D(-300.f, -300.f) })
 	{
@@ -666,6 +839,11 @@ void AMythRegionBuilder::BuildNecropolis()
 	AddWallWithDoor(P(-2300.f, 2100.f), P(-2300.f, 3300.f), 350.f, 100.f, 0.f, Sandstone);
 	AddWallWithDoor(P(-700.f, 2100.f), P(-700.f, 3300.f), 350.f, 100.f, 0.f, Sandstone);
 	AddWallWithDoor(P(-2300.f, 3300.f), P(-700.f, 3300.f), 350.f, 100.f, 260.f, Sandstone);
+	// Mastaba profile: base course, fillet, a course line and a stepped crown round the roof edge.
+	AddWallCourses(P(-2300.f, 2100.f), P(-700.f, 2100.f), 350.f, 100.f, 320.f, Sandstone);
+	AddWallCourses(P(-2300.f, 2100.f), P(-2300.f, 3300.f), 350.f, 100.f, 0.f, Sandstone);
+	AddWallCourses(P(-700.f, 2100.f), P(-700.f, 3300.f), 350.f, 100.f, 0.f, Sandstone);
+	AddWallCourses(P(-2300.f, 3300.f), P(-700.f, 3300.f), 350.f, 100.f, 260.f, Sandstone);
 	// Half the roof has collapsed: light falls into the tomb.
 	AddBlock(P(-2000.f, 2700.f, 370.f), FVector(700.f, 1300.f, 40.f), SandstoneDark);
 	AddBlock(P(-1000.f, 2700.f, 370.f), FVector(700.f, 1300.f, 40.f), SandstoneDark);
@@ -679,6 +857,9 @@ void AMythRegionBuilder::BuildNecropolis()
 	SpawnLandmark(P(-1500.f, 2700.f), TEXT("Necropolis_Mastaba"), LOCTEXT("MastabaName", "Гробница писца"), FMythCodexEntry(), NecroAccent, 500.f);
 	SpawnCrackedWall(P(-1500.f, 3300.f, 135.f), -90.f, TEXT("Necropolis_Wall_Niche"), FVector(100.f, 270.f, 270.f), Sandstone * 0.92f);
 	AddRoom(P(-1800.f, 3300.f), P(-1200.f, 3800.f), 350.f, 100.f, 4, -1.f, Sandstone, true);
+	AddWallCourses(P(-1200.f, 3300.f), P(-1200.f, 3800.f), 350.f, 100.f, 0.f, Sandstone);
+	AddWallCourses(P(-1800.f, 3300.f), P(-1800.f, 3800.f), 350.f, 100.f, 0.f, Sandstone);
+	AddWallCourses(P(-1800.f, 3800.f), P(-1200.f, 3800.f), 350.f, 100.f, 0.f, Sandstone);
 	SpawnCache(P(-1500.f, 3620.f), -90.f, TEXT("Necropolis_Cache_Niche"), 120);
 	SpawnShard(P(-1350.f, 3650.f), TEXT("Necropolis_Shard_Niche"));
 
@@ -1132,6 +1313,114 @@ void AMythRegionBuilder::DressNecropolis()
 	MythDressing::AddRubblePile(Dressing, P(2700.f, -2600.f), 260.f, 12, Random, EMythSurface::Sandstone, Sandstone * 0.85f);
 	MythDressing::AddRubblePile(Dressing, P(-200.f, 3700.f), 240.f, 10, Random, EMythSurface::Sandstone, Sandstone * 0.85f);
 	MythDressing::AddSlabs(Dressing, P(-5000.f, 0.f), P(1100.f, 0.f), 400.f, 60, Random, EMythSurface::Sandstone, SandstoneDark);
+
+	// --- Perimeter walls: base course, course lines, stepped cornice, buttresses (inner faces) ---
+	{
+		struct FWallFace { FVector2D A, B, Normal; };
+		// Inner faces of the plateau walls (BuildPlateau: half extent 6000 x 4500). The east and west
+		// faces stop short of the corners by each course's projection, so no two courses overlap.
+		const FWallFace Faces[] = {
+			{ { -6000.f, 4500.f }, { 6000.f, 4500.f }, { 0.f, -1.f } },
+			{ { -6000.f, -4500.f }, { 6000.f, -4500.f }, { 0.f, 1.f } },
+			{ { 6000.f, -4500.f }, { 6000.f, 4500.f }, { -1.f, 0.f } },
+			{ { -6000.f, -4500.f }, { -6000.f, 4500.f }, { 1.f, 0.f } } };
+		UStaticMesh* Cube = MythVisuals::Cube();
+		auto Course = [&](const FWallFace& Face, bool bShort, float Z0, float H, float Proud, EMythSurface Surface, const FLinearColor& Color, bool bShadow)
+		{
+			const FVector2D Along = (Face.B - Face.A).GetSafeNormal();
+			const float Trim = bShort ? Proud : 0.f;
+			const float Length = (Face.B - Face.A).Size() - Trim * 2.f;
+			const FVector2D Mid = (Face.A + Face.B) * 0.5f + Face.Normal * (Proud * 0.5f - 5.f);
+			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Along.Y, Along.X));
+			AddDetail(Cube, P(Mid.X, Mid.Y, Z0 + H * 0.5f + (bShort ? 0.4f : 0.f)), FVector(Length, Proud + 10.f, H), FRotator(0.f, Yaw, 0.f), Surface, Color, bShadow, 30000.f);
+		};
+		constexpr int32 FaceCount = UE_ARRAY_COUNT(Faces);
+		for (int32 FaceIndex = 0; FaceIndex < FaceCount; ++FaceIndex)
+		{
+			const FWallFace& Face = Faces[FaceIndex];
+			const bool bShort = FaceIndex >= 2;
+			Course(Face, bShort, 0.f, 90.f, 18.f, EMythSurface::Sandstone, SandstoneDark * 0.85f, true);
+			Course(Face, bShort, 90.f, 15.f, 9.f, EMythSurface::Sandstone, Sandstone * 0.8f, false);
+			for (const float LineZ : { 260.f, 430.f, 600.f })
+			{
+				Course(Face, bShort, LineZ, 6.f, 2.f, EMythSurface::Stone, SandstoneDark * 0.7f, false);
+			}
+			Course(Face, bShort, 740.f, 30.f, 14.f, EMythSurface::Sandstone, Sandstone * 0.85f, true);
+			Course(Face, bShort, 770.f, 30.f, 26.f, EMythSurface::Sandstone, Sandstone * 0.95f, true);
+			// Buttresses every 15 m (solid: 35 cm proud), not behind the gates or where something stands.
+			const float Span = (Face.B - Face.A).Size();
+			const FVector2D Along = (Face.B - Face.A).GetSafeNormal();
+			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Along.Y, Along.X));
+			for (float T = 750.f; T < Span - 500.f; T += 1500.f)
+			{
+				const FVector2D At = Face.A + Along * T + Face.Normal * 12.5f;
+				if ((FaceIndex == 3 && FMath::Abs(At.Y) < 2400.f) || Set.IsExcluded(FVector2D(O.X + At.X, O.Y + At.Y) + Face.Normal * 40.f, 0.f))
+				{
+					continue;
+				}
+				Dressing->AddInstance(Cube, FTransform(FRotator(0.f, Yaw, 0.f), P(At.X, At.Y, 422.5f), FVector(1.4f, 0.45f, 6.35f)), true,
+					EMythSurface::Sandstone, Sandstone * 0.9f, true, 30000.f, true);
+			}
+		}
+
+		// Chipped blocks and sand drifts at the foot of the walls (none in front of the gates).
+		UStaticMesh* Chipped = MythVisuals::ArtMesh(TEXT("SM_BlockChipped"));
+		UStaticMesh* Sphere = MythVisuals::Sphere();
+		const float BlockTints[] = { 0.8f, 0.95f };
+		const float SandTints[] = { 1.12f, 1.25f };
+		int32 Blocks = 0, Drifts = 0;
+		for (int32 Attempt = 0; Attempt < 140 && (Blocks < 40 || Drifts < 26); ++Attempt)
+		{
+			const int32 FaceIndex = Random.RandRange(0, 3);
+			const FWallFace& Face = Faces[FaceIndex];
+			const FVector2D Along = (Face.B - Face.A).GetSafeNormal();
+			const float T = Random.FRandRange(300.f, (Face.B - Face.A).Size() - 300.f);
+			const FVector2D OnFace = Face.A + Along * T;
+			if (FaceIndex == 3 && FMath::Abs(OnFace.Y) < 2400.f)
+			{
+				continue;
+			}
+			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(Along.Y, Along.X));
+			const bool bDrift = (Attempt % 2 == 0) ? Drifts < 26 : Blocks >= 40;
+			if (bDrift)
+			{
+				const FVector Size(Random.FRandRange(450.f, 900.f), Random.FRandRange(280.f, 460.f), Random.FRandRange(50.f, 70.f));
+				if (Set.IsExcluded(FVector2D(O.X + OnFace.X, O.Y + OnFace.Y) + Face.Normal * Size.Y * 0.5f, 120.f))
+				{
+					continue;
+				}
+				// A flattened dune leaning on the wall, its top 15-30 cm above the ground.
+				Dressing->AddInstance(Sphere, FTransform(FRotator(0.f, Yaw, 0.f), P(OnFace.X, OnFace.Y, Size.Z * 0.5f - 35.f), Size / 100.f), true,
+					EMythSurface::Sand, Sand * SandTints[Random.RandRange(0, 1)], false, 14000.f, false);
+				++Drifts;
+			}
+			else if (Chipped)
+			{
+				const float S = Random.FRandRange(0.25f, 0.7f);
+				const FVector2D At = OnFace + Face.Normal * (S * 50.f + Random.FRandRange(5.f, 90.f));
+				if (Set.IsExcluded(FVector2D(O.X + At.X, O.Y + At.Y), 60.f))
+				{
+					continue;
+				}
+				const FVector Scale(S * Random.FRandRange(0.9f, 1.5f), S * Random.FRandRange(0.8f, 1.1f), S * Random.FRandRange(0.6f, 0.9f));
+				const bool bSolid = S > 0.45f;
+				Dressing->AddInstance(Chipped, FTransform(FRotator(Random.FRandRange(-8.f, 8.f), Yaw + Random.FRandRange(-20.f, 20.f), Random.FRandRange(-8.f, 8.f)), P(At.X, At.Y, Scale.Z * 30.f), Scale), true,
+					EMythSurface::Sandstone, Sandstone * BlockTints[Random.RandRange(0, 1)], bSolid, bSolid ? 15000.f : 8000.f, true);
+				++Blocks;
+			}
+		}
+		// Fallen facing blocks round the scribe's tomb (outside, no collision).
+		if (Chipped)
+		{
+			const FVector2D TombFeet[] = { { -2390.f, 2450.f }, { -2380.f, 3050.f }, { -610.f, 2550.f }, { -620.f, 3150.f }, { -1950.f, 2010.f }, { -1050.f, 2020.f } };
+			for (const FVector2D& Foot : TombFeet)
+			{
+				const float S = Random.FRandRange(0.22f, 0.35f);
+				Dressing->AddInstance(Chipped, FTransform(FRotator(Random.FRandRange(-12.f, 12.f), Random.FRandRange(0.f, 360.f), Random.FRandRange(-12.f, 12.f)), P(Foot.X, Foot.Y, S * 25.f), FVector(S * 1.3f, S, S * 0.7f)), true,
+					EMythSurface::Sandstone, Sandstone * 0.95f, false, 8000.f, true);
+			}
+		}
+	}
 
 	// --- Sand drifts and gravel ---
 	AddGroundPatch(P(-4000.f, 2800.f), FVector2D(1400.f, 700.f), 15.f, EMythSurface::Sand, Sand * 1.2f);

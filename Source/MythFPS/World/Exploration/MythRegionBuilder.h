@@ -59,6 +59,17 @@ protected:
 	void EndRegion(float CullDistance);
 	void BuildPlateau(const FVector& Origin, const FVector2D& Half, const FLinearColor& GroundColor, const FLinearColor& WallColor, int32 Seed);
 	void AddObelisk(const FVector& Base, float Height, const FLinearColor& Color);
+	/**
+	 * Non-colliding architectural detail (courses, cornices, bands, mouldings): an instance on
+	 * RegionDressing (basic shape, SizeCm for its 100 cm unit), or a plain component without it.
+	 */
+	void AddDetail(UStaticMesh* Mesh, const FVector& Center, const FVector& SizeCm, const FRotator& Rotation, EMythSurface Surface, const FLinearColor& Color, bool bCastShadow = true, float CullDistance = 20000.f);
+	/** Invisible blocking box: keeps a gameplay footprint while the look is made of instanced details. */
+	void AddCollider(const FVector& Center, const FVector& SizeCm, const FRotator& Rotation = FRotator::ZeroRotator);
+	/** Base course and stepped crown along a wall made with AddWallWithDoor (same From, To, DoorWidth). */
+	void AddWallCourses(const FVector& From, const FVector& To, float Height, float Thickness, float DoorWidth, const FLinearColor& Color, bool bCrown = true);
+	/** Egyptian gate pylon: battered tower with corner rolls, a torus roll and a cavetto cornice. */
+	void AddPylon(const FVector& Base, float Yaw, float Width, float Depth, float Height, const FLinearColor& Color);
 	void AddStepPyramid(const FVector& Base, float HalfSize, float TierHeight, int32 Tiers, const FLinearColor& Color, bool bCollision);
 	void AddRoom(const FVector& Min, const FVector& Max, float Height, float Thickness, int32 DoorSide, float DoorWidth, const FLinearColor& Color, bool bRoof);
 	void AddBrazier(const FVector& Base, const FLinearColor& FireColor);
