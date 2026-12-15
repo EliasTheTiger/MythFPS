@@ -745,13 +745,17 @@ void AMythEnemy::Tick(float DeltaSeconds)
 		SkinMaterial->SetVectorParameterValue(TEXT("RimColor"), FMath::Lerp(Rim, FLinearColor::White * 8.f, Flash));
 		SkinMaterial->SetScalarParameterValue(TEXT("HeatGlow"), FMath::Max(Heat, Flash * 0.6f));
 	}
-	const float Pulse = 0.75f + 0.25f * FMath::Sin(Now * 4.f);
-	if (bStunned != bStunGlowShown)
+	// Only the nearest enemies keep a real light (UMythEnemySignificance); the glowing mesh stays on all.
+	if (bGlowLightAllowed)
 	{
-		WeakPointGlow->SetLightColor(bStunned ? MythPalette::DivineGold : MythPalette::Ichor);
-		bStunGlowShown = bStunned;
+		const float Pulse = 0.75f + 0.25f * FMath::Sin(Now * 4.f);
+		if (bStunned != bStunGlowShown)
+		{
+			WeakPointGlow->SetLightColor(bStunned ? MythPalette::DivineGold : MythPalette::Ichor);
+			bStunGlowShown = bStunned;
+		}
+		WeakPointGlow->SetIntensity(bStunned ? 9000.f + 14000.f * StunPulse : (2000.f + 10000.f * Heat) * Pulse);
 	}
-	WeakPointGlow->SetIntensity(bStunned ? 9000.f + 14000.f * StunPulse : (2000.f + 10000.f * Heat) * Pulse);
 
 	// Poise comes back once the heroine lets up.
 	if (UsesPoise() && !bStunned && Now - LastPoiseDamageTime > 2.5f && Poise < MaxPoise)
@@ -942,6 +946,8 @@ bool AMythEnemy::SetupSkeletalBody()
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetCollisionObjectType(ECC_PhysicsBody);
 	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	// Distant bodies animate at a lower rate (interpolated): a crowd no longer costs a full update each.
+	Body->bEnableUpdateRateOptimizations = true;
 	Body->SetVisibility(true);
 	Body->SetCastShadow(true);
 	if (AnimClass)
@@ -995,10 +1001,14 @@ UStaticMeshComponent* AMythEnemy::AddDecoration(UStaticMesh* InMesh, FName Bone,
 	AddInstanceComponent(Piece);
 	AttachToBone(Piece, Bone, Offset, Rotation, SizeCm * BodyScale / 100.f);
 	MythVisuals::Paint(Piece, Surface, Color);
-	if (Surface == EMythSurface::Glow)
+	// Small moving parts cost virtual shadow map invalidations every frame and add nothing visible.
+	const bool bSmallPart = Piece->Bounds.SphereRadius * 2.f < 28.f;
+	if (Surface == EMythSurface::Glow || bSmallPart)
 	{
 		Piece->SetCastShadow(false);
 	}
+	Piece->SetCullDistance(bSmallPart ? 5000.f : 12000.f);
+	Piece->SetAffectDistanceFieldLighting(false);
 	Decorations.Add(Piece);
 	return Piece;
 }
@@ -1293,6 +1303,8 @@ bool AMythEnemy::SetupCreatureBody()
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetCollisionObjectType(ECC_PhysicsBody);
 	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	// Distant bodies animate at a lower rate (interpolated): a crowd no longer costs a full update each.
+	Body->bEnableUpdateRateOptimizations = true;
 	Body->SetVisibility(true);
 	Body->SetCastShadow(true);
 	Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
@@ -1444,6 +1456,63 @@ FName AMythEnemy::ResolveBone(FName Bone) const
 	}
 	const FName Hips = MythCreatures::FindHipsBone(RefSkeleton);
 	return Hips.IsNone() ? Bone : Hips;
+}
+
+// ---------------------------------------------------------------------------
+// Significance (cost control for crowds)
+// ---------------------------------------------------------------------------
+
+void AMythEnemy::ApplySignificance(int32 Tier, bool bAllowGlowLight)
+{
+	if (bAllowGlowLight != bGlowLightAllowed)
+	{
+		bGlowLightAllowed = bAllowGlowLight;
+		if (WeakPointGlow)
+		{
+			WeakPointGlow->SetVisibility(bAllowGlowLight);
+		}
+	}
+
+	Tier = FMath::Clamp(Tier, 0, 2);
+	if (Tier == SignificanceTier)
+	{
+		return;
+	}
+	SignificanceTier = Tier;
+
+	// Off screen and far away the pose keeps ticking (timings, notifies) but bones are not refreshed.
+	if (bSkeletal)
+	{
+		if (USkeletalMeshComponent* Body = GetMesh())
+		{
+			Body->VisibilityBasedAnimTickOption = Tier >= 2
+				? EVisibilityBasedAnimTickOption::AlwaysTickPose
+				: EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		}
+	}
+
+	if (Tier >= 2)
+	{
+		for (UStaticMeshComponent* Piece : Decorations)
+		{
+			if (Piece && Piece->CastShadow)
+			{
+				Piece->SetCastShadow(false);
+				ShadowsSuspended.Add(Piece);
+			}
+		}
+	}
+	else if (ShadowsSuspended.Num() > 0)
+	{
+		for (const TWeakObjectPtr<UStaticMeshComponent>& Piece : ShadowsSuspended)
+		{
+			if (UStaticMeshComponent* Restored = Piece.Get())
+			{
+				Restored->SetCastShadow(true);
+			}
+		}
+		ShadowsSuspended.Reset();
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

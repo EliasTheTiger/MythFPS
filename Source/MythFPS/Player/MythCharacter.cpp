@@ -868,7 +868,9 @@ void AMythCharacter::UpdateViewBob(float DeltaSeconds)
 	const FRotator Control = GetControlRotation();
 	const FRotator Delta = (Control - LastControlRotation).GetNormalized();
 	LastControlRotation = Control;
-	const FRotator TargetSway(FMath::Clamp(-Delta.Pitch * 0.6f, -4.f, 4.f), FMath::Clamp(-Delta.Yaw * 0.6f, -5.f, 5.f), 0.f);
+	// Driven by turn rate (deg/s), not by the per-frame delta: the same sway at 40 and at 140 FPS.
+	const float InvDelta = DeltaSeconds > KINDA_SMALL_NUMBER ? 1.f / DeltaSeconds : 0.f;
+	const FRotator TargetSway(FMath::Clamp(-Delta.Pitch * InvDelta * 0.006f, -4.f, 4.f), FMath::Clamp(-Delta.Yaw * InvDelta * 0.006f, -5.f, 5.f), 0.f);
 	WeaponSway = FMath::RInterpTo(WeaponSway, TargetSway, DeltaSeconds, 10.f);
 	WeaponAnchor->SetRelativeRotation(WeaponSway);
 	WeaponAnchor->SetRelativeLocation(WeaponAnchorBaseLocation + Bob * 0.6f + FVector(bSliding ? -4.f : 0.f, 0.f, bSliding ? -3.f : 0.f));

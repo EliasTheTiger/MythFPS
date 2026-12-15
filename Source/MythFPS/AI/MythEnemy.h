@@ -135,6 +135,14 @@ public:
 	/** Quick sidestep; returns true if it happened. */
 	bool TryEvade(const FVector& Direction);
 
+	/**
+	 * Cost control set a few times a second by UMythEnemySignificance.
+	 * Tier 0: close and on screen; 1: mid range or close behind the heroine; 2: far or unseen.
+	 * bAllowGlowLight: only the nearest few enemies keep a real light on their weak point.
+	 */
+	void ApplySignificance(int32 Tier, bool bAllowGlowLight);
+	int32 GetSignificanceTier() const { return SignificanceTier; }
+
 protected:
 	virtual void PostInitializeComponents() override;
 	virtual void BeginPlay() override;
@@ -228,6 +236,11 @@ protected:
 
 	bool bSkeletal = false;
 	bool bCreatureBody = false;
+	/** See ApplySignificance. */
+	int32 SignificanceTier = 0;
+	bool bGlowLightAllowed = true;
+	/** Decorations whose shadows are switched off while the enemy is far away. */
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> ShadowsSuspended;
 	/** Rest height of the creature mesh (the death sink starts from it). */
 	float CreatureRestZ = 0.f;
 	float BodyScale = 1.f;

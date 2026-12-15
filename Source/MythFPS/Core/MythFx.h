@@ -45,6 +45,10 @@ public:
 	static AMythBurst* Spawn(UWorld* World, const FVector& Location, const FLinearColor& Color, float Radius, float Duration = 0.3f, float LightIntensity = 20000.f);
 
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/** Bursts that carry a real light at the same time; the rest only glow (crowd fights spawn dozens). */
+	static constexpr int32 MaxLights = 8;
 
 protected:
 	UPROPERTY(VisibleAnywhere, Category = "Fx")
@@ -57,6 +61,9 @@ protected:
 	float Duration = 0.3f;
 	float Age = 0.f;
 	float PeakIntensity = 20000.f;
+	bool bOwnsLight = false;
+
+	static int32 ActiveLights;
 };
 
 /**

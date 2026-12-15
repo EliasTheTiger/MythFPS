@@ -104,12 +104,34 @@ AMythBurst* AMythBurst::Spawn(UWorld* World, const FVector& Location, const FLin
 		Burst->Ball->SetStaticMesh(MythVisuals::Sphere());
 		MythVisuals::Tint(Burst->Ball, Color * 3.f);
 		Burst->Ball->SetWorldScale3D(FVector(0.01f));
-		Burst->Flash->SetLightColor(Color);
-		Burst->Flash->SetAttenuationRadius(InRadius * 4.f);
-		Burst->Flash->SetIntensity(LightIntensity);
+		// Light budget: past it the burst still glows (bloom) but adds no dynamic light.
+		if (LightIntensity > 0.f && ActiveLights < MaxLights)
+		{
+			++ActiveLights;
+			Burst->bOwnsLight = true;
+			Burst->Flash->SetLightColor(Color);
+			Burst->Flash->SetAttenuationRadius(InRadius * 4.f);
+			Burst->Flash->SetIntensity(LightIntensity);
+		}
+		else
+		{
+			Burst->Flash->SetVisibility(false);
+		}
 		Burst->SetLifeSpan(InDuration + 0.05f);
 	}
 	return Burst;
+}
+
+int32 AMythBurst::ActiveLights = 0;
+
+void AMythBurst::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (bOwnsLight)
+	{
+		bOwnsLight = false;
+		ActiveLights = FMath::Max(ActiveLights - 1, 0);
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void AMythBurst::Tick(float DeltaSeconds)
@@ -121,7 +143,10 @@ void AMythBurst::Tick(float DeltaSeconds)
 	const float Grow = FMath::Sin(T * PI);
 	const float Diameter = FMath::Max(Radius * 2.f * Grow, 1.f);
 	Ball->SetWorldScale3D(FVector(Diameter / 100.f));
-	Flash->SetIntensity(PeakIntensity * (1.f - T));
+	if (bOwnsLight)
+	{
+		Flash->SetIntensity(PeakIntensity * (1.f - T));
+	}
 }
 
 AMythFlame::AMythFlame()
