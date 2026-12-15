@@ -279,7 +279,32 @@ def polyhaven_texture(slug: str, info: dict, dry_run: bool) -> dict:
     return {"files": entry_files}
 
 
-def polyhaven_model(slug: str, info: dict, dry_run: bool) -> dict:
+def _ph_model_container(files: dict, container: str, out_dir: Path, dry_run: bool) -> list[str] | None:
+    """Download one container ('gltf' or 'fbx') of a /files entry with its includes.
+    Returns the manifest-relative paths, or None when the container is not offered."""
+    node = files.get(container, {})
+    # Prefer 2k; otherwise fall back to whatever resolution is offered.
+    res = (node.get(RESOLUTION) or next(iter(node.values()), None)) if node else None
+    if not res or container not in res:
+        return None
+    main = res[container]
+    main_name = Path(urllib.parse.urlparse(main["url"]).path).name
+    dest = out_dir / main_name
+    download(main["url"], dest, main.get("size"), dry_run)
+    out = [dest.relative_to(OUT_ROOT).as_posix()]
+    for rel, inc in (main.get("include") or {}).items():
+        try:
+            rel_path = safe_relpath(rel)
+        except ValueError as e:
+            print(f"    ! {e}", file=sys.stderr)
+            continue
+        inc_dest = out_dir / rel_path
+        download(inc["url"], inc_dest, inc.get("size"), dry_run)
+        out.append(inc_dest.relative_to(OUT_ROOT).as_posix())
+    return out
+
+
+def polyhaven_model(slug: str, info: dict, dry_run: bool, also_fbx: bool = False) -> dict:
     """Download a model as glTF (preferred) or FBX at 2k with its includes.
 
     The /files entry looks like:
@@ -287,33 +312,27 @@ def polyhaven_model(slug: str, info: dict, dry_run: bool) -> dict:
                                        "include": {"textures/x_2k.jpg": {...},
                                                    "x.bin": {...}}}
     The include keys are paths relative to the main file; we reproduce them.
+    also_fbx (curated "fbx": true - models made of several meshes): the FBX is fetched too, so
+    SetupArt.py can re-import it with the legacy importer's combine_meshes when the glTF import
+    yields several static meshes. Its textures usually share names with the glTF ones (skipped).
     """
     files = get_json(f"{POLYHAVEN_API}/files/{slug}")
     out_dir = OUT_ROOT / "PolyHaven" / slug
-    entry_files = []
     for container in ("gltf", "fbx"):
-        node = files.get(container, {})
-        # Prefer 2k; otherwise fall back to whatever resolution is offered.
-        res = (node.get(RESOLUTION) or next(iter(node.values()), None)) if node else None
-        if not res or container not in res:
+        entry_files = _ph_model_container(files, container, out_dir, dry_run)
+        if entry_files is None:
             continue
-        main = res[container]
-        main_name = Path(urllib.parse.urlparse(main["url"]).path).name
-        dest = out_dir / main_name
-        download(main["url"], dest, main.get("size"), dry_run)
-        entry_files.append(dest.relative_to(OUT_ROOT).as_posix())
-        for rel, inc in (main.get("include") or {}).items():
-            try:
-                rel_path = safe_relpath(rel)
-            except ValueError as e:
-                print(f"    ! {e}", file=sys.stderr)
-                continue
-            inc_dest = out_dir / rel_path
-            download(inc["url"], inc_dest, inc.get("size"), dry_run)
-            entry_files.append(inc_dest.relative_to(OUT_ROOT).as_posix())
-        return {"files": entry_files, "format": container}
+        result = {"files": entry_files, "format": container}
+        if also_fbx and container == "gltf":
+            fbx = _ph_model_container(files, "fbx", out_dir, dry_run)
+            if fbx:
+                result["files"] = entry_files + [f for f in fbx if f not in entry_files]
+                result["fbx"] = fbx[0]
+            else:
+                print(f"    ! {slug}: no fbx download offered", file=sys.stderr)
+        return result
     print(f"    ! {slug}: no gltf/fbx download found", file=sys.stderr)
-    return {"files": entry_files}
+    return {"files": []}
 
 
 def fetch_polyhaven(kinds: list[str], top_n: int, budget: "Budget",
@@ -416,7 +435,10 @@ def fetch_curated(kinds: list[str], budget: "Budget", dry_run: bool, manifest: d
                     continue
             print(f"  * {slug} ({info.get('name', slug)})")
             try:
-                result = handler(slug, info, dry_run)
+                if kind == "models":
+                    result = handler(slug, info, dry_run, also_fbx=bool(item.get("fbx")))
+                else:
+                    result = handler(slug, info, dry_run)
             except (RuntimeError, KeyError, ValueError) as e:
                 print(f"  ! {slug}: {e}", file=sys.stderr)
                 continue

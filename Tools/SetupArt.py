@@ -1176,6 +1176,324 @@ def fbx_options():
     return ui
 
 
+# --------------------------------------------------------------------------- multi-mesh props
+PARTS = "_Parts"          # originals of a combined prop: <dest>/_Parts/<mesh>
+COMBINED_TAG = "MythCombined"  # metadata on <dest>/<slug>: fbx | merge | single | largest
+
+
+def asset_name(path):
+    return path.split(".")[0].rsplit("/", 1)[-1]
+
+
+def top_meshes(dest):
+    """Static meshes of a prop folder outside _Parts/ and Textures/: [(object path, mesh)]."""
+    out = []
+    try:
+        paths = EAL.list_assets(dest, recursive=True, include_folder=False)
+    except Exception as exc:
+        warn("list %s: %s" % (dest, exc))
+        return out
+    for path in paths:
+        p = path.split(".")[0]
+        if "/%s/" % PARTS in p + "/" or "/Textures/" in p + "/":
+            continue
+        asset = EAL.load_asset(p)
+        if isinstance(asset, unreal.StaticMesh):
+            out.append((p, asset))
+    return out
+
+
+def part_meshes(dest):
+    out = []
+    folder = "%s/%s" % (dest, PARTS)
+    if not EAL.does_directory_exist(folder):
+        return out
+    for path in EAL.list_assets(folder, recursive=False, include_folder=False):
+        asset = EAL.load_asset(path.split(".")[0])
+        if isinstance(asset, unreal.StaticMesh):
+            out.append(asset)
+    return out
+
+
+def bounds_volume(mesh):
+    b = mesh.get_bounding_box()
+    return (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z)
+
+
+def drop_redirector(path):
+    """After a rename, make <path> free again: fix referencers of a redirector left there, then delete it."""
+    if not EAL.does_asset_exist(path):
+        return True
+    obj = EAL.load_asset(path)
+    if obj is not None and obj.get_class().get_name() == "ObjectRedirector":
+        try:
+            TOOLS.fixup_referencers([obj])
+        except Exception as exc:
+            warn("fixup redirector %s: %s" % (path, exc))
+        if EAL.does_asset_exist(path):
+            try:
+                EAL.delete_asset(path)
+            except Exception as exc:
+                warn("delete redirector %s: %s" % (path, exc))
+    return not EAL.does_asset_exist(path)
+
+
+def move_asset(src, dst):
+    if src == dst:
+        return True
+    if EAL.does_asset_exist(dst):
+        EAL.delete_asset(dst)  # re-run: the old copy in _Parts is replaced
+    if not EAL.rename_asset(src, dst):
+        warn("cannot move %s -> %s" % (src, dst))
+        return False
+    drop_redirector(src)
+    return True
+
+
+def free_target(target):
+    """<dest>/<slug> must be free for the combined mesh (a glTF material is often named after the model)."""
+    if not EAL.does_asset_exist(target):
+        return True
+    obj = EAL.load_asset(target)
+    if isinstance(obj, unreal.StaticMesh):
+        return False
+    if not drop_redirector(target):
+        move_asset(target, target + "_Src")
+    return not EAL.does_asset_exist(target)
+
+
+def stash_parts(dest, meshes):
+    ensure_dir("%s/%s" % (dest, PARTS))
+    for path, _mesh in meshes:
+        move_asset(path, "%s/%s/%s" % (dest, PARTS, asset_name(path)))
+
+
+def adopt(dest, pid, path, how, count):
+    """Rename the combined mesh at <path> to <dest>/<pid>, tag it and log."""
+    target = "%s/%s" % (dest, pid)
+    if path != target:
+        free_target(target)
+        if not move_asset(path, target):
+            target = path
+    mesh = EAL.load_asset(target)
+    try:
+        EAL.set_metadata_tag(mesh, COMBINED_TAG, how)
+    except Exception:
+        pass
+    EAL.save_loaded_asset(mesh)
+    log("prop %s: %d meshes combined into %s (%s)" % (pid, count, target, how))
+    return mesh
+
+
+def editor_world():
+    """The editor world to spawn the merge actors in; a transient blank map when there is none (commandlet)."""
+    getters = (lambda: unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(),
+               lambda: unreal.EditorLevelLibrary.get_editor_world(),
+               lambda: unreal.EditorLoadingAndSavingUtils.new_blank_map(False))
+    for get in getters:
+        try:
+            w = get()
+            if w is not None:
+                return w
+        except Exception:
+            pass
+    return None
+
+
+def spawn_mesh_actor(mesh, location):
+    for spawn in (lambda: unreal.get_editor_subsystem(unreal.EditorActorSubsystem).spawn_actor_from_object(
+                      mesh, location, unreal.Rotator(0, 0, 0)),
+                  lambda: unreal.EditorLevelLibrary.spawn_actor_from_object(mesh, location, unreal.Rotator(0, 0, 0))):
+        try:
+            a = spawn()
+            if a is not None:
+                return a
+        except Exception as exc:
+            warn("spawn %s: %s" % (mesh.get_name(), exc))
+    return None
+
+
+def destroy_actors(actors):
+    for a in actors:
+        try:
+            unreal.get_editor_subsystem(unreal.EditorActorSubsystem).destroy_actor(a)
+        except Exception:
+            try:
+                a.destroy_actor()
+            except Exception:
+                pass
+
+
+def merge_options(package):
+    opts = unreal.MergeStaticMeshActorsOptions()
+    try_set(opts, "base_package_name", package)
+    try_set(opts, "destroy_source_actors", True)
+    try_set(opts, "spawn_merged_actor", False)
+    try:
+        ms = opts.get_editor_property("mesh_merging_settings")
+        try_set(ms, "merge_materials", False)       # keep every part's material as its own slot
+        try_set(ms, "pivot_point_at_zero", True)    # parts are placed so that zero = bottom-centre
+        try_set(ms, "bake_vertex_data_to_mesh", False)
+        try_set(ms, "merge_physics_data", False)
+        try_set(ms, "generate_light_map_uv", True)
+        try_set(ms, "use_vertex_data_for_baking_material", False)
+        opts.set_editor_property("mesh_merging_settings", ms)
+    except Exception as exc:
+        warn("mesh_merging_settings: %s" % exc)
+    return opts
+
+
+def merge_parts(dest, pid, parts):
+    """Spawn the parts in an editor world (bottom-centre of their union at the origin), merge them into
+    <dest>/<pid> and return the combined mesh path, or None (no world / no merge API)."""
+    world = editor_world()
+    if world is None:
+        warn("prop %s: no editor world (commandlet?) - cannot merge %d meshes" % (pid, len(parts)))
+        return None
+    lo = [min(m.get_bounding_box().min.x for m in parts), min(m.get_bounding_box().min.y for m in parts),
+          min(m.get_bounding_box().min.z for m in parts)]
+    hi = [max(m.get_bounding_box().max.x for m in parts), max(m.get_bounding_box().max.y for m in parts)]
+    offset = unreal.Vector(-(lo[0] + hi[0]) * 0.5, -(lo[1] + hi[1]) * 0.5, -lo[2])
+    actors = [a for a in (spawn_mesh_actor(m, offset) for m in parts) if a is not None]
+    if len(actors) != len(parts):
+        destroy_actors(actors)
+        warn("prop %s: could not spawn every part" % pid)
+        return None
+    target = "%s/%s" % (dest, pid)
+    if not free_target(target):
+        warn("prop %s: %s is still a static mesh" % (pid, target))
+    before = set(p for p, _m in top_meshes(dest))
+    opts = merge_options(target)
+    done = False
+    calls = (lambda: unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).merge_static_mesh_actors(actors, opts),
+             lambda: unreal.EditorLevelLibrary.merge_static_mesh_actors(actors, opts))
+    for call in calls:
+        try:
+            r = call()
+            ok = r[0] if isinstance(r, tuple) else r
+            if ok:
+                done = True
+                break
+        except Exception as exc:
+            warn("merge_static_mesh_actors: %s" % exc)
+    destroy_actors([a for a in actors if a is not None and _alive(a)])
+    if not done:
+        return None
+    for cand in (target, "%s/SM_%s" % (dest, pid)):
+        if EAL.does_asset_exist(cand) and isinstance(EAL.load_asset(cand), unreal.StaticMesh):
+            return cand
+    new = [p for p, _m in top_meshes(dest) if p not in before]
+    return new[0] if new else None
+
+
+def _alive(actor):
+    try:
+        return actor.is_valid() if hasattr(actor, "is_valid") else True
+    except Exception:
+        return False
+
+
+def import_fbx_combined(dest, pid, fbx):
+    t = unreal.AssetImportTask()
+    t.filename = fbx
+    t.destination_path = dest
+    try_set(t, "destination_name", pid)
+    t.automated = True
+    t.replace_existing = True
+    t.save = True
+    console("Interchange.FeatureFlags.Import.FBX 0")  # legacy importer: FbxImportUI.combine_meshes
+    t.options = fbx_options()
+    try:
+        TOOLS.import_asset_tasks([t])
+    except Exception as exc:
+        warn("prop %s: FBX import error %s" % (pid, exc))
+    finally:
+        console("Interchange.FeatureFlags.Import.FBX 1")
+
+
+def pivot_offset(mesh):
+    b = mesh.get_bounding_box()
+    ext = max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, 1.0)
+    off = max(abs(b.min.z), abs(b.max.x + b.min.x) * 0.5, abs(b.max.y + b.min.y) * 0.5)
+    return off > max(2.0, 0.02 * ext)
+
+
+def combine_prop(dest, pid, fbx):
+    """Several static meshes in <dest>: originals -> <dest>/_Parts, then one combined <dest>/<pid>:
+    1) FBX re-import with combine_meshes (when the FBX was fetched), 2) editor merge of the parts,
+    3) a copy of the largest part (logged; retried on the next run)."""
+    meshes = top_meshes(dest)
+    if len(meshes) > 1:
+        stash_parts(dest, meshes)
+    elif len(meshes) == 1 and part_meshes(dest):
+        EAL.delete_asset(meshes[0][0])  # the "largest" copy of an earlier run: combine again
+    parts = part_meshes(dest)
+    count = len(parts)
+    if count == 0:
+        return None
+    if fbx:
+        before = set(p for p, _m in top_meshes(dest))
+        free_target("%s/%s" % (dest, pid))
+        import_fbx_combined(dest, pid, fbx)
+        new = [(p, m) for p, m in top_meshes(dest) if p not in before]
+        if len(new) == 1:
+            path, mesh = new[0]
+            if pivot_offset(mesh):
+                # Re-pivot to bottom-centre through a one-actor merge; the FBX mesh is kept as a part.
+                stash_parts(dest, [(path, mesh)])
+                fbx_part = EAL.load_asset("%s/%s/%s" % (dest, PARTS, asset_name(path)))
+                merged = merge_parts(dest, pid, [fbx_part]) if fbx_part else None
+                if merged:
+                    return adopt(dest, pid, merged, "fbx", count)
+                if fbx_part:
+                    path = "%s/%s/%s" % (dest, PARTS, asset_name(path))
+                    if EAL.duplicate_asset(path, "%s/%s" % (dest, pid)):
+                        path = "%s/%s" % (dest, pid)
+                warn("prop %s: FBX mesh kept with its authored pivot" % pid)
+            return adopt(dest, pid, path, "fbx", count)
+        warn("prop %s: FBX combine_meshes gave %d meshes - merging the glTF parts instead" % (pid, len(new)))
+        for p, _m in new:
+            EAL.delete_asset(p)
+    merged = merge_parts(dest, pid, parts) if count > 1 else None
+    if merged:
+        return adopt(dest, pid, merged, "merge", count)
+    largest = max(parts, key=bounds_volume)
+    target = "%s/%s" % (dest, pid)
+    free_target(target)
+    src = largest.get_path_name().split(".")[0]
+    if count > 1:
+        warn("prop %s: %d meshes not combined: keeping the largest (%s); parts stay in %s/%s"
+             % (pid, count, asset_name(src), dest, PARTS))
+    if not EAL.duplicate_asset(src, target):
+        warn("prop %s: cannot copy %s" % (pid, src))
+        return largest
+    return adopt(dest, pid, target, "largest" if count > 1 else "single", count)
+
+
+def needs_combine(dest, pid):
+    meshes = top_meshes(dest)
+    if len(meshes) > 1:
+        return True
+    target = "%s/%s" % (dest, pid)
+    if EAL.does_asset_exist(target) and len(part_meshes(dest)) > 1:
+        try:
+            return EAL.get_metadata_tag(EAL.load_asset(target), COMBINED_TAG) == "largest"
+        except Exception:
+            return False
+    return False
+
+
+def fbx_file(asset, folder):
+    """The FBX fetched next to a glTF (fetch_cc0.py, curated "fbx": true), or None."""
+    rel = asset.get("fbx")
+    if rel:
+        path = os.path.normpath(os.path.join(CC0_ROOT, *rel.split("/")))
+        if os.path.isfile(path):
+            return path
+    hits = sorted(glob.glob(os.path.join(folder, "*.fbx")))
+    return hits[0] if hits else None
+
+
 def resolve_mesh(dest, pid):
     """The importer names assets after the FBX nodes in some engine versions: bring the mesh to <dest>/<pid>."""
     target = "%s/%s" % (dest, pid)
@@ -1183,12 +1501,7 @@ def resolve_mesh(dest, pid):
         asset = EAL.load_asset(target)
         if isinstance(asset, unreal.StaticMesh):
             return asset
-    meshes = []
-    for path in EAL.list_assets(dest, recursive=True, include_folder=False):
-        asset = EAL.load_asset(path.split(".")[0])
-        if isinstance(asset, unreal.StaticMesh):
-            b = asset.get_bounding_box()
-            meshes.append(((b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z), asset))
+    meshes = [(bounds_volume(asset), asset) for _p, asset in top_meshes(dest)]
     if not meshes:
         return None
     meshes.sort(key=lambda m: -m[0])
@@ -1373,6 +1686,7 @@ def gltf_options():
         try_set(mp, "import_static_meshes", True)
         try_set(mp, "import_skeletal_meshes", False)
         try_set(mp, "combine_static_meshes", True)
+        try_set(mp, "bake_meshes", True)  # parts in model space, so a later merge keeps the layout
         try_set(mp, "build_nanite", False)
         try_set(mp, "generate_lightmap_u_vs", True)
         try_set_enum(mp, "collision", "InterchangeMeshCollision", "NONE")
@@ -1442,6 +1756,11 @@ def import_props(assets, prop_master, foliage_master):
             finally:
                 if is_fbx:
                     console("Interchange.FeatureFlags.Import.FBX 1")
+        if needs_combine(dest, pid):
+            # glTF combine_static_meshes was not honoured: FBX combine_meshes, else editor merge.
+            fbx = fbx_file(asset, folder) if not is_fbx else None
+            if combine_prop(dest, pid, fbx) is not None:
+                fresh = True
         mesh = resolve_mesh(dest, pid)
         if mesh is None:
             warn("prop %s: import failed (%s)" % (pid, os.path.basename(src)))
