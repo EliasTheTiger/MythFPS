@@ -587,7 +587,9 @@ float AMythRuneStone::TakeDamage(float DamageAmount, const FDamageEvent& DamageE
 		AMythBurst::Spawn(GetWorld(), Glyph->GetComponentLocation(), RuneColor, 90.f, 0.35f, 15000.f);
 		UMythAudioSubsystem::PlayAt(this, TEXT("Pickup"), Glyph->GetComponentLocation(), 0.8f, 0.8f);
 	}
-	if (Puzzle)
+	// Only a newly woken rune changes the count: re-hitting a lit one just refreshes its
+	// window (notifying on every pellet spammed "Rune woke: N of 3" toasts).
+	if (Puzzle && !bWasLit)
 	{
 		Puzzle->NotifyRuneLit(this);
 	}

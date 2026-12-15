@@ -589,7 +589,7 @@ void AMythPlayerController::MythMelee()
 	}
 }
 
-void AMythPlayerController::MythShowcase(int32 RoleIndex, float Distance)
+void AMythPlayerController::MythShowcase(int32 RoleIndex, float Distance, int32 Live)
 {
 	APawn* Hero = GetPawn();
 	UWorld* World = GetWorld();
@@ -607,7 +607,7 @@ void AMythPlayerController::MythShowcase(int32 RoleIndex, float Distance)
 	}
 	const EMythEnemyRole EnemyRole = static_cast<EMythEnemyRole>(FMath::Clamp(RoleIndex, 0, static_cast<int32>(EMythEnemyRole::Boss)));
 	AMythEnemy* Enemy = MythBestiary::SpawnEnemy(World, EnemyRole, FTransform(FRotator(0.f, Facing.Yaw + 180.f, 0.f), Location), false);
-	if (!Enemy)
+	if (!Enemy || Live != 0)
 	{
 		return;
 	}
