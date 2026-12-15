@@ -34,7 +34,8 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void ApplyRoleDefaults() override;
-	virtual bool SetupSkeletalBody() override { return false; } // no winged skeleton yet: primitive body
+	// Winged creature model (Art/Creatures/Harpy) when imported; never the humanoid mannequin.
+	virtual bool SetupSkeletalBody() override { return SetupCreatureBody(); }
 	virtual void ExecuteAttack() override;
 	virtual void OnDied(AController* Killer) override;
 
