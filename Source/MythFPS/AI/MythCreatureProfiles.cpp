@@ -24,8 +24,8 @@ namespace
 		FMythCreatureProfile Profile;
 		Profile.Id = FName(Id);
 		Profile.TargetHeight = TargetHeight;
-		Profile.HeadBones = Names({ TEXT("Head"), TEXT("Neck"), TEXT("head"), TEXT("neck_01") });
-		Profile.ChestBones = Names({ TEXT("Spine2"), TEXT("Spine1"), TEXT("Spine"), TEXT("spine_03"), TEXT("spine_02") });
+		Profile.HeadBones = Names({ TEXT("Head"), TEXT("Neck"), TEXT("neck_01"), TEXT("Spine3"), TEXT("Spine2") });
+		Profile.ChestBones = Names({ TEXT("Spine2"), TEXT("Chest"), TEXT("Spine1"), TEXT("Spine"), TEXT("spine_03"), TEXT("spine_02") });
 		Profile.BackBones = Names({ TEXT("Spine1"), TEXT("Spine2"), TEXT("Spine"), TEXT("spine_03"), TEXT("spine_02") });
 		Profile.RightHandBones = Names({ TEXT("RightHand"), TEXT("RightForeArm"), TEXT("hand_r"), TEXT("lowerarm_r") });
 		Profile.LeftHandBones = Names({ TEXT("LeftHand"), TEXT("LeftForeArm"), TEXT("hand_l"), TEXT("lowerarm_l") });
@@ -176,6 +176,27 @@ namespace
 				Name = Name.RightChop(1);
 			}
 		}
+		// Exporters append node indices ("Head_039", "Spine2_028_0") and spaces: drop them.
+		for (;;)
+		{
+			int32 Underscore = INDEX_NONE;
+			if (!Name.FindLastChar(TEXT('_'), Underscore) || Underscore <= 0 || Underscore == Name.Len() - 1)
+			{
+				break;
+			}
+			const FString Tail = Name.RightChop(Underscore + 1);
+			bool bDigits = true;
+			for (const TCHAR Char : Tail)
+			{
+				bDigits = bDigits && FChar::IsDigit(Char);
+			}
+			if (!bDigits)
+			{
+				break;
+			}
+			Name.LeftInline(Underscore);
+		}
+		Name.ReplaceInline(TEXT(" "), TEXT(""));
 		return Name.ToLower();
 	}
 }
@@ -260,16 +281,37 @@ FName MythCreatures::FindBone(const FReferenceSkeleton& RefSkeleton, FName Wante
 	{
 		return NAME_None;
 	}
+	// Exact key, then a name that ends with it ("basehumanhead"), then one that starts with it
+	// ("spine.004"); the shortest wins so "Head" beats "HeadJaw".
 	const int32 NumBones = RefSkeleton.GetNum();
+	FName Best = NAME_None;
+	int32 BestRank = MAX_int32;
+	int32 BestLength = MAX_int32;
 	for (int32 BoneIndex = 0; BoneIndex < NumBones; ++BoneIndex)
 	{
 		const FName BoneName = RefSkeleton.GetBoneName(BoneIndex);
-		if (NormalizeBoneName(BoneName.ToString()) == WantedKey)
+		const FString Key = NormalizeBoneName(BoneName.ToString());
+		int32 Rank = MAX_int32;
+		if (Key == WantedKey)
 		{
-			return BoneName;
+			Rank = 0;
+		}
+		else if (Key.EndsWith(WantedKey))
+		{
+			Rank = 1;
+		}
+		else if (Key.StartsWith(WantedKey))
+		{
+			Rank = 2;
+		}
+		if (Rank < BestRank || (Rank == BestRank && Rank != MAX_int32 && Key.Len() < BestLength))
+		{
+			Best = BoneName;
+			BestRank = Rank;
+			BestLength = Key.Len();
 		}
 	}
-	return NAME_None;
+	return Best;
 }
 
 FName MythCreatures::FindFirstBone(const FReferenceSkeleton& RefSkeleton, const TArray<FName>& Candidates)
