@@ -167,6 +167,8 @@ private:
 	float LastHitStrength = 1.f;
 	double LastChipTime = -10.0;
 	TWeakObjectPtr<AController> FireInstigator;
+	/** Seconds of rain on the burning barricade; put out at 2 s. */
+	float RainExposure = 0.f;
 	FTimerHandle BurnTimer;
 	FTimerHandle CoalTimer;
 };

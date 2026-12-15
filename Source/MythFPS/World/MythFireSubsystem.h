@@ -7,6 +7,7 @@
 class AMythGrassField;
 class AMythIchorPool;
 class AMythBreakable;
+class AMythEnvironmentDirector;
 
 /**
  * Routes fire through the world: Spark fire, explosions and burning ichor
@@ -39,9 +40,24 @@ public:
 	/** Number of burning grass cells (for music/intensity and debugging). */
 	int32 GetBurningCellCount() const;
 
+	/** Rain at or below this intensity does not touch fires. */
+	static constexpr float RainDouseThreshold = 0.3f;
+
+	/**
+	 * How hard rain is putting out fire at Location: 0 (dry, light rain or under a roof) ..
+	 * 1 (downpour). Any value > 0 means "raining on it": fires stop spreading and burn out
+	 * faster. One upward trace per call (shelter): callers poll it every ~0.5 s.
+	 */
+	float GetRainDouse(const FVector& Location, const AActor* IgnoreActor = nullptr) const;
+
+	/** A fire was put out by rain: steam puff (always) and a hiss (rate-limited). */
+	void NotifyDoused(const FVector& Location, float Size);
+
 private:
 	TArray<TWeakObjectPtr<AMythGrassField>> Fields;
 	TArray<TWeakObjectPtr<AMythIchorPool>> Pools;
 	TArray<TWeakObjectPtr<AMythBreakable>> Flammables;
 	FVector2D Wind = FVector2D(0.3f, 0.1f);
+	mutable TWeakObjectPtr<AMythEnvironmentDirector> CachedDirector;
+	float LastHissTime = -100.f;
 };

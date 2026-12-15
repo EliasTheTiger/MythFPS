@@ -7,6 +7,7 @@
 class UStaticMeshComponent;
 class UPointLightComponent;
 class UAudioComponent;
+class UMaterialInstanceDynamic;
 
 /**
  * Placeholder VFX that needs no assets: a short-lived glowing beam (tracer).
@@ -116,4 +117,42 @@ protected:
 	float Seed = 0.f;
 	float FadeLeft = -1.f;
 	float FadeTotal = 1.f;
+};
+
+/**
+ * White steam rising where rain put a fire out: two crossed quads with the smoke material
+ * (M_MythSmoke, tinted pale), swelling and fading over ~2 s. Without the material a pale
+ * AMythBurst stands in. Budgeted: past MaxActive puffs Spawn does nothing.
+ */
+UCLASS(NotPlaceable)
+class MYTHFPS_API AMythSteamPuff : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AMythSteamPuff();
+
+	static AMythSteamPuff* Spawn(UWorld* World, const FVector& Location, float Size, float Duration = 2.2f);
+
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	static constexpr int32 MaxActive = 16;
+
+protected:
+	UPROPERTY(VisibleAnywhere, Category = "Fx")
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY(VisibleAnywhere, Category = "Fx")
+	TArray<TObjectPtr<UStaticMeshComponent>> Quads;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> Mids;
+
+	float Size = 60.f;
+	float Duration = 2.2f;
+	float Age = 0.f;
+	bool bCounted = false;
+
+	static int32 Active;
 };

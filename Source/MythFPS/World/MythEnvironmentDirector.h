@@ -109,6 +109,8 @@ private:
 	float LightningDecay = 4.f;
 	float SecondStrokeTime = -1.f;
 	float MaterialTimer = 0.f;
+	/** > 0 after ForceWeather: the layers blend in seconds instead of tens of seconds. */
+	float FastBlendTime = 0.f;
 	TMap<FName, bool> WorldScalarCache;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> CloudMID;
 	/** Coverage parameters the cloud material has, with their default values. */

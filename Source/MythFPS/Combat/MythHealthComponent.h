@@ -76,6 +76,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Health")
 	void ApplyBurn(float DamagePerSecond, float Duration, AController* InstigatedBy, AActor* DamageCauser);
 
+	/** Puts the burn out at once (rain on a burning barricade). */
+	void ExtinguishBurn() { BurnTimeLeft = 0.f; BurnAccumulator = 0.f; BurnDamagePerSecond = 0.f; }
+
 	/** Instantly kills the owner (falls, scripted events). */
 	UFUNCTION(BlueprintCallable, Category = "Health")
 	void Kill(AController* Killer);

@@ -94,11 +94,26 @@ void AMythIchorPool::Explode()
 		UMythDamageType_Explosive::StaticClass(), { this }, this, IgnitedBy.Get(), ECC_Visibility);
 	AMythBurst::Spawn(World, Origin, MythPalette::Ichor, ExplosionRadius * 0.55f, 0.6f, 90000.f);
 	UMythAudioSubsystem::PlayAt(this, TEXT("Explosion"), Origin);
+	// Rain does not stop the blast, but the burning slick after it dies in a hiss of steam.
+	UMythFireSubsystem* FireSystem = UMythFireSubsystem::Get(this);
+	const float Douse = FireSystem ? FireSystem->GetRainDouse(GetActorLocation(), this) : 0.f;
 	if (AMythFlame* Flame = AMythFlame::Spawn(World, GetActorLocation(), Radius * 0.8f))
 	{
-		Flame->SetLifeSpan(6.f);
+		const float BurnTime = Douse > 0.f ? FMath::Lerp(2.f, 1.f, Douse) : 4.f;
+		const float SteamSize = Radius * 0.5f;
+		Flame->SetLifeSpan(BurnTime + 2.f);
 		FTimerHandle Unused;
-		World->GetTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(Flame, [Flame]() { Flame->Extinguish(1.5f); }), 4.f, false);
+		World->GetTimerManager().SetTimer(Unused, FTimerDelegate::CreateWeakLambda(Flame, [Flame, Douse, SteamSize]()
+		{
+			if (Douse > 0.f)
+			{
+				if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(Flame))
+				{
+					Fire->NotifyDoused(Flame->GetActorLocation(), SteamSize);
+				}
+			}
+			Flame->Extinguish(Douse > 0.f ? 0.5f : 1.5f);
+		}), BurnTime, false);
 	}
 	UAISense_Hearing::ReportNoiseEvent(World, Origin, 1.f, IgnitedBy.IsValid() ? IgnitedBy->GetPawn() : nullptr, 6000.f);
 

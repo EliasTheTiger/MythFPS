@@ -122,6 +122,10 @@ void AMythGrassField::IgniteCell(int32 Index)
 	{
 		return;
 	}
+	if (BurningCount == 0)
+	{
+		RainCheckTimer = 0.f; // the cached rain value may be stale: poll on the next tick
+	}
 	Cell.State = ECellState::Burning;
 	Cell.BurnTime = 0.f;
 	++BurningCount;
@@ -162,9 +166,20 @@ void AMythGrassField::Tick(float DeltaSeconds)
 		return;
 	}
 
-	const UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this);
+	UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this);
 	const FVector2D Wind = Fire ? Fire->GetWind() : FVector2D::ZeroVector;
 	const FVector2D LocalWind = FVector2D(GetActorTransform().InverseTransformVectorNoScale(FVector(Wind, 0.f)));
+
+	// Rain: burning cells stop spreading and burn out much faster (Spark fire still lights them).
+	RainCheckTimer -= DeltaSeconds;
+	if (RainCheckTimer <= 0.f)
+	{
+		RainCheckTimer = 0.5f;
+		RainDouse = Fire ? Fire->GetRainDouse(GetActorLocation(), this) : 0.f;
+	}
+	const bool bRaining = RainDouse > 0.f;
+	const float BurnRate = bRaining ? FMath::Lerp(2.f, FMath::Max(RainBurnoutMultiplier, 1.f), RainDouse) : 1.f;
+	int32 DousedThisTick = 0;
 
 	TArray<int32> ToIgnite;
 	TArray<FVector> BurningCenters;
@@ -175,17 +190,17 @@ void AMythGrassField::Tick(float DeltaSeconds)
 		{
 			continue;
 		}
-		Cell.BurnTime += DeltaSeconds;
+		Cell.BurnTime += DeltaSeconds * BurnRate;
 		BurningCenters.Add(CellCenter(Index));
 
 		// Grass shrinks as it burns.
 		const float Progress = FMath::Clamp(Cell.BurnTime / BurnDuration, 0.f, 1.f);
 		SetCellVisual(Index, 0.5f + 0.5f * Progress, FMath::Lerp(1.f, 0.06f, Progress));
 
-		// Spread to neighbours, faster downwind.
+		// Spread to neighbours, faster downwind (never in the rain).
 		const int32 X = Index % CellsX;
 		const int32 Y = Index / CellsX;
-		for (int32 DY = -1; DY <= 1; ++DY)
+		for (int32 DY = bRaining ? 2 : -1; DY <= 1; ++DY)
 		{
 			for (int32 DX = -1; DX <= 1; ++DX)
 			{
@@ -217,7 +232,13 @@ void AMythGrassField::Tick(float DeltaSeconds)
 			SetCellVisual(Index, 1.f, 0.04f);
 			if (Cell.Flame.IsValid())
 			{
-				Cell.Flame->Extinguish();
+				if (bRaining && Fire && DousedThisTick < 2)
+				{
+					// Put out by the rain: steam and a hiss instead of a quiet fade.
+					++DousedThisTick;
+					Fire->NotifyDoused(Cell.Flame->GetActorLocation(), CellSize * 0.4f);
+				}
+				Cell.Flame->Extinguish(bRaining ? 0.4f : 0.8f);
 				--ActiveFlames;
 			}
 			Cell.Flame = nullptr;

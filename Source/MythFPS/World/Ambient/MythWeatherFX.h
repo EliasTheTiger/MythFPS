@@ -57,6 +57,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Weather")
 	TObjectPtr<UInstancedStaticMeshComponent> RainDrops;
 
+	/** A few big, soft drops rushing past right in front of the camera. */
+	UPROPERTY(VisibleAnywhere, Category = "Weather")
+	TObjectPtr<UInstancedStaticMeshComponent> NearDrops;
+
 	UPROPERTY(VisibleAnywhere, Category = "Weather")
 	TObjectPtr<UInstancedStaticMeshComponent> AshFlakes;
 
@@ -86,6 +90,16 @@ private:
 		float Emissive = 1.f;
 		float Sway = 0.f;
 		float Glow = 0.f;
+		/** Rain readability (M_MythAmbientMote): pixel-width floor, soft edges, rim glint, near shrink (cm). */
+		float PixelCover = 0.f;
+		float Thickness = 1.f;
+		float SoftEdge = 0.f;
+		float Rim = 0.f;
+		float NearFade = 40.f;
+		/** Round mesh (cylinder) instead of a cube: soft edges need curved normals. */
+		bool bRound = false;
+		/** Rain layers use the rain brightness (sky light, lightning) and the rain colour. */
+		bool bRain = false;
 		/** World time of the last Offset/Velocity write (the material extrapolates from it). */
 		float Stamp = 0.f;
 		int32 Seed = 0;
@@ -114,6 +128,7 @@ private:
 	float DensityScale() const;
 
 	FMoteLayer DropLayer;
+	FMoteLayer NearDropLayer;
 	FMoteLayer AshLayer;
 	FMoteLayer MoteLayer;
 	FMoteLayer FireflyLayer;
@@ -142,6 +157,9 @@ private:
 	float SheetLevel = 0.f;
 	float DistantLevel = 0.f;
 	float Brightness = 1.f;
+	/** Rain is lit by the sky: brighter than the motes under clouds, flares with lightning. */
+	float RainBrightness = 1.f;
+	FLinearColor RainColor = FLinearColor(0.75f, 0.8f, 0.86f);
 	FVector2D Wind = FVector2D::ZeroVector;
 	FVector LastCamera = FVector::ZeroVector;
 };
