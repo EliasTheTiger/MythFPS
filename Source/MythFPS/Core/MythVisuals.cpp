@@ -528,26 +528,56 @@ UStaticMesh* MythVisuals::PropMesh(FName Id)
 	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!Mesh)
 	{
-		// The importer could not rename the mesh to <Id>: take the largest static mesh of the folder.
+		// The importer could not rename the mesh to <Id> (or a multi-part model was not combined):
+		// prefer SM_<Id> (the editor merge tool's naming), then the largest top-level static mesh;
+		// the originals kept in <Folder>/_Parts are only used when nothing else exists.
 		IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
 		TArray<FAssetData> Assets;
 		Registry.GetAssetsByPath(FName(*Folder), Assets, /*bRecursive=*/true);
+		const FName Prefixed(*FString::Printf(TEXT("SM_%s"), *Name));
+		UStaticMesh* Largest = nullptr;
+		UStaticMesh* LargestPart = nullptr;
 		double BestSize = -1.0;
+		double BestPartSize = -1.0;
+		int32 NumMeshes = 0;
 		for (const FAssetData& Asset : Assets)
 		{
 			if (Asset.AssetClassPath != UStaticMesh::StaticClass()->GetClassPathName())
 			{
 				continue;
 			}
+			++NumMeshes;
+			const bool bPart = Asset.PackagePath.ToString().Contains(TEXT("/_Parts"));
+			if (!bPart && Asset.AssetName == Prefixed)
+			{
+				Mesh = Cast<UStaticMesh>(Asset.GetAsset());
+				continue;
+			}
+			if (Mesh || Asset.AssetName == Prefixed)
+			{
+				continue;
+			}
 			if (UStaticMesh* Candidate = Cast<UStaticMesh>(Asset.GetAsset()))
 			{
 				const double Size = Candidate->GetBounds().BoxExtent.SizeSquared();
-				if (Size > BestSize)
+				double& Best = bPart ? BestPartSize : BestSize;
+				if (Size > Best)
 				{
-					BestSize = Size;
-					Mesh = Candidate;
+					Best = Size;
+					(bPart ? LargestPart : Largest) = Candidate;
 				}
 			}
+		}
+		if (!Mesh)
+		{
+			Mesh = Largest ? Largest : LargestPart;
+		}
+		static TSet<FName> Logged;
+		if (Mesh && NumMeshes > 1 && !Logged.Contains(Id))
+		{
+			Logged.Add(Id);
+			UE_LOG(LogTemp, Warning, TEXT("MythVisuals::PropMesh: %s has no combined mesh '%s' (%d static meshes): using %s"),
+				*Folder, *Name, NumMeshes, *Mesh->GetName());
 		}
 	}
 	if (!Mesh)
