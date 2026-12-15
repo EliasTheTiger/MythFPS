@@ -1,0 +1,1985 @@
+{
+  "generator": "Tools/fetch_cc0.py",
+  "license_note": "All assets are CC0 1.0 Universal (public domain dedication).",
+  "assets": [
+    {
+      "source": "PolyHaven",
+      "slug": "Lantern_01",
+      "name": "Lantern 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/Lantern_01",
+      "authors": [
+        "Rajil Jose Macatangay"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "light",
+      "size": "small",
+      "usage": "metal lantern",
+      "files": [
+        "PolyHaven/Lantern_01/Lantern_01_2k.gltf",
+        "PolyHaven/Lantern_01/textures/Lantern_01_brass_diff_2k.jpg",
+        "PolyHaven/Lantern_01/textures/Lantern_01_brass_nor_gl_2k.jpg",
+        "PolyHaven/Lantern_01/textures/Lantern_01_brass_arm_2k.jpg",
+        "PolyHaven/Lantern_01/Lantern_01.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "antique_ceramic_vase_01",
+      "name": "Antique Ceramic Vase 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/antique_ceramic_vase_01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [
+        "vase"
+      ],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "amphora-like vase (breakable)",
+      "files": [
+        "PolyHaven/antique_ceramic_vase_01/antique_ceramic_vase_01_2k.gltf",
+        "PolyHaven/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_nor_gl_2k.jpg",
+        "PolyHaven/antique_ceramic_vase_01/antique_ceramic_vase_01.bin",
+        "PolyHaven/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_arm_2k.jpg",
+        "PolyHaven/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "bark_brown_02",
+      "name": "Bark Brown 02",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/bark_brown_02",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "bark"
+      ],
+      "curated": true,
+      "role": "Bark A",
+      "surface": [
+        "Bark_A"
+      ],
+      "files": [
+        "PolyHaven/bark_brown_02/T_BarkBrown02_D.png",
+        "PolyHaven/bark_brown_02/T_BarkBrown02_N.png",
+        "PolyHaven/bark_brown_02/T_BarkBrown02_R.png",
+        "PolyHaven/bark_brown_02/T_BarkBrown02_AO.png",
+        "PolyHaven/bark_brown_02/T_BarkBrown02_ARM.png",
+        "PolyHaven/bark_brown_02/T_BarkBrown02_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "barrel_03",
+      "name": "Barrel 03",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/barrel_03",
+      "authors": [
+        "Serhii Khromov"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "barrel",
+      "files": [
+        "PolyHaven/barrel_03/barrel_03_2k.gltf",
+        "PolyHaven/barrel_03/textures/barrel_03_diff_2k.jpg",
+        "PolyHaven/barrel_03/textures/barrel_03_arm_2k.jpg",
+        "PolyHaven/barrel_03/barrel_03.bin",
+        "PolyHaven/barrel_03/textures/barrel_03_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "boulder_01",
+      "name": "Boulder 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/boulder_01",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [
+        "boulder"
+      ],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "boulder, cover in arenas",
+      "files": [
+        "PolyHaven/boulder_01/boulder_01_2k.gltf",
+        "PolyHaven/boulder_01/textures/boulder_01_nor_gl_2k.jpg",
+        "PolyHaven/boulder_01/textures/boulder_01_diff_2k.jpg",
+        "PolyHaven/boulder_01/boulder_01.bin",
+        "PolyHaven/boulder_01/textures/boulder_01_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "brass_candleholders",
+      "name": "Brass Candleholders",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/brass_candleholders",
+      "authors": [
+        "Tina"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "light",
+      "size": "small",
+      "usage": "candle holders, altars",
+      "files": [
+        "PolyHaven/brass_candleholders/brass_candleholders_2k.gltf",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_02_nor_gl_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_02_diff_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_03_nor_gl_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_02_arm_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_candles_nor_gl_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_01_diff_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_01_nor_gl_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_03_diff_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_01_arm_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_candles_diff_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_03_arm_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_candles_arm_2k.jpg",
+        "PolyHaven/brass_candleholders/textures/brass_candleholders_flame_diff_2k.jpg",
+        "PolyHaven/brass_candleholders/brass_candleholders.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "brass_pot_01",
+      "name": "Brass Pot 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/brass_pot_01",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "bronze pot",
+      "files": [
+        "PolyHaven/brass_pot_01/brass_pot_01_2k.gltf",
+        "PolyHaven/brass_pot_01/brass_pot_01.bin",
+        "PolyHaven/brass_pot_01/textures/brass_pot_01_arm_2k.jpg",
+        "PolyHaven/brass_pot_01/textures/brass_pot_01_nor_gl_2k.jpg",
+        "PolyHaven/brass_pot_01/textures/brass_pot_01_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "brass_vase_01",
+      "name": "Brass Vase 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/brass_vase_01",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "bronze offering vessel",
+      "files": [
+        "PolyHaven/brass_vase_01/brass_vase_01_2k.gltf",
+        "PolyHaven/brass_vase_01/textures/brass_vase_01_arm_2k.jpg",
+        "PolyHaven/brass_vase_01/brass_vase_01.bin",
+        "PolyHaven/brass_vase_01/textures/brass_vase_01_diff_2k.jpg",
+        "PolyHaven/brass_vase_01/textures/brass_vase_01_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "brown_mud_leaves_01",
+      "name": "Brown Mud Leaves 01",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Mud",
+      "surface": [
+        "Mud"
+      ],
+      "files": [
+        "PolyHaven/brown_mud_leaves_01/T_BrownMudLeaves01_D.png",
+        "PolyHaven/brown_mud_leaves_01/T_BrownMudLeaves01_N.png",
+        "PolyHaven/brown_mud_leaves_01/T_BrownMudLeaves01_R.png",
+        "PolyHaven/brown_mud_leaves_01/T_BrownMudLeaves01_AO.png",
+        "PolyHaven/brown_mud_leaves_01/T_BrownMudLeaves01_ARM.png",
+        "PolyHaven/brown_mud_leaves_01/T_BrownMudLeaves01_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "bull_head",
+      "name": "Bull Head",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/bull_head",
+      "authors": [
+        "Tina"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "statue",
+      "size": "small",
+      "usage": "bull head (Minoan/Mesopotamian motif)",
+      "files": [
+        "PolyHaven/bull_head/bull_head_2k.gltf",
+        "PolyHaven/bull_head/textures/bull_head_nor_gl_2k.jpg",
+        "PolyHaven/bull_head/textures/bull_head_diff_2k.jpg",
+        "PolyHaven/bull_head/textures/bull_head_arm_2k.jpg",
+        "PolyHaven/bull_head/bull_head.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "burned_ground_01",
+      "name": "Burned Ground 01",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/burned_ground_01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "dry grass"
+      ],
+      "curated": true,
+      "role": "Ground B (ash-burnt earth)",
+      "surface": [
+        "Ground_B"
+      ],
+      "files": [
+        "PolyHaven/burned_ground_01/T_BurnedGround01_D.png",
+        "PolyHaven/burned_ground_01/T_BurnedGround01_N.png",
+        "PolyHaven/burned_ground_01/T_BurnedGround01_R.png",
+        "PolyHaven/burned_ground_01/T_BurnedGround01_AO.png",
+        "PolyHaven/burned_ground_01/T_BurnedGround01_ARM.png",
+        "PolyHaven/burned_ground_01/T_BurnedGround01_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "ceramic_vase_01",
+      "name": "Ceramic Vase 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/ceramic_vase_01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "vase",
+      "files": [
+        "PolyHaven/ceramic_vase_01/ceramic_vase_01_2k.gltf",
+        "PolyHaven/ceramic_vase_01/textures/ceramic_vase_01_diff_2k.jpg",
+        "PolyHaven/ceramic_vase_01/textures/ceramic_vase_01_arm_2k.jpg",
+        "PolyHaven/ceramic_vase_01/textures/ceramic_vase_01_nor_gl_2k.jpg",
+        "PolyHaven/ceramic_vase_01/ceramic_vase_01.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "ceramic_vase_02",
+      "name": "Ceramic Vase 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/ceramic_vase_02",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "vase",
+      "files": [
+        "PolyHaven/ceramic_vase_02/ceramic_vase_02_2k.gltf",
+        "PolyHaven/ceramic_vase_02/textures/ceramic_vase_02_nor_gl_2k.jpg",
+        "PolyHaven/ceramic_vase_02/textures/ceramic_vase_02_rough_2k.jpg",
+        "PolyHaven/ceramic_vase_02/textures/ceramic_vase_02_diff_2k.jpg",
+        "PolyHaven/ceramic_vase_02/ceramic_vase_02.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "ceramic_vase_03",
+      "name": "Ceramic Vase 03",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/ceramic_vase_03",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "vase",
+      "files": [
+        "PolyHaven/ceramic_vase_03/ceramic_vase_03_2k.gltf",
+        "PolyHaven/ceramic_vase_03/textures/ceramic_vase_03_diff_2k.jpg",
+        "PolyHaven/ceramic_vase_03/textures/ceramic_vase_03_nor_gl_2k.jpg",
+        "PolyHaven/ceramic_vase_03/textures/ceramic_vase_03_rough_2k.jpg",
+        "PolyHaven/ceramic_vase_03/ceramic_vase_03.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "ceramic_vase_04",
+      "name": "Ceramic Vase 04",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/ceramic_vase_04",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "vase",
+      "files": [
+        "PolyHaven/ceramic_vase_04/ceramic_vase_04_2k.gltf",
+        "PolyHaven/ceramic_vase_04/ceramic_vase_04.bin",
+        "PolyHaven/ceramic_vase_04/textures/ceramic_vase_04_diff_2k.jpg",
+        "PolyHaven/ceramic_vase_04/textures/ceramic_vase_04_rough_2k.jpg",
+        "PolyHaven/ceramic_vase_04/textures/ceramic_vase_04_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "clay_roof_tiles",
+      "name": "Clay Roof Tiles",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/clay_roof_tiles",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "RoofTile",
+      "surface": [
+        "RoofTile"
+      ],
+      "files": [
+        "PolyHaven/clay_roof_tiles/T_ClayRoofTiles_D.png",
+        "PolyHaven/clay_roof_tiles/T_ClayRoofTiles_N.png",
+        "PolyHaven/clay_roof_tiles/T_ClayRoofTiles_R.png",
+        "PolyHaven/clay_roof_tiles/T_ClayRoofTiles_AO.png",
+        "PolyHaven/clay_roof_tiles/T_ClayRoofTiles_ARM.png",
+        "PolyHaven/clay_roof_tiles/T_ClayRoofTiles_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "cliff_side",
+      "name": "Cliff Side",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/cliff_side",
+      "authors": [
+        "Dario Barresi",
+        "James Ray Cock",
+        "Jenelle van Heerden"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Rock B (cliffs)",
+      "surface": [
+        "Rock_B"
+      ],
+      "files": [
+        "PolyHaven/cliff_side/T_CliffSide_D.png",
+        "PolyHaven/cliff_side/T_CliffSide_N.png",
+        "PolyHaven/cliff_side/T_CliffSide_R.png",
+        "PolyHaven/cliff_side/T_CliffSide_AO.png",
+        "PolyHaven/cliff_side/T_CliffSide_ARM.png",
+        "PolyHaven/cliff_side/T_CliffSide_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "coast_sand_rocks_02",
+      "name": "Coast Sand Rocks 02",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/coast_sand_rocks_02",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "rock"
+      ],
+      "curated": true,
+      "role": "Sand",
+      "surface": [
+        "Sand"
+      ],
+      "overlay": true,
+      "files": [
+        "PolyHaven/coast_sand_rocks_02/T_CoastSandRocks02_D.png",
+        "PolyHaven/coast_sand_rocks_02/T_CoastSandRocks02_N.png",
+        "PolyHaven/coast_sand_rocks_02/T_CoastSandRocks02_R.png",
+        "PolyHaven/coast_sand_rocks_02/T_CoastSandRocks02_AO.png",
+        "PolyHaven/coast_sand_rocks_02/T_CoastSandRocks02_ARM.png",
+        "PolyHaven/coast_sand_rocks_02/T_CoastSandRocks02_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "cobblestone_floor_04",
+      "name": "Cobblestone Floor 04",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/cobblestone_floor_04",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "cobblestone"
+      ],
+      "curated": true,
+      "role": "Cobble A/B",
+      "surface": [
+        "Cobble_A",
+        "Cobble_B"
+      ],
+      "files": [
+        "PolyHaven/cobblestone_floor_04/T_CobblestoneFloor04_D.png",
+        "PolyHaven/cobblestone_floor_04/T_CobblestoneFloor04_N.png",
+        "PolyHaven/cobblestone_floor_04/T_CobblestoneFloor04_R.png",
+        "PolyHaven/cobblestone_floor_04/T_CobblestoneFloor04_AO.png",
+        "PolyHaven/cobblestone_floor_04/T_CobblestoneFloor04_ARM.png",
+        "PolyHaven/cobblestone_floor_04/T_CobblestoneFloor04_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "damaged_plaster",
+      "name": "Damaged Plaster",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/damaged_plaster",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Plaster B",
+      "surface": [
+        "Plaster_B"
+      ],
+      "files": [
+        "PolyHaven/damaged_plaster/T_DamagedPlaster_D.png",
+        "PolyHaven/damaged_plaster/T_DamagedPlaster_N.png",
+        "PolyHaven/damaged_plaster/T_DamagedPlaster_R.png",
+        "PolyHaven/damaged_plaster/T_DamagedPlaster_AO.png",
+        "PolyHaven/damaged_plaster/T_DamagedPlaster_ARM.png",
+        "PolyHaven/damaged_plaster/T_DamagedPlaster_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "dark_rock",
+      "name": "Dark Rock",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/dark_rock",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Basalt (with generated ichor cracks)",
+      "surface": [
+        "Basalt"
+      ],
+      "files": [
+        "PolyHaven/dark_rock/T_DarkRock_D.png",
+        "PolyHaven/dark_rock/T_DarkRock_N.png",
+        "PolyHaven/dark_rock/T_DarkRock_R.png",
+        "PolyHaven/dark_rock/T_DarkRock_AO.png",
+        "PolyHaven/dark_rock/T_DarkRock_ARM.png",
+        "PolyHaven/dark_rock/T_DarkRock_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "dead_tree_trunk",
+      "name": "Dead Tree Trunk",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/dead_tree_trunk",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "tree",
+      "size": "large",
+      "usage": "fallen trunk, cover",
+      "files": [
+        "PolyHaven/dead_tree_trunk/dead_tree_trunk_2k.gltf",
+        "PolyHaven/dead_tree_trunk/textures/dead_tree_trunk_diff_2k.jpg",
+        "PolyHaven/dead_tree_trunk/textures/dead_tree_trunk_arm_2k.jpg",
+        "PolyHaven/dead_tree_trunk/textures/dead_tree_trunk_nor_gl_2k.jpg",
+        "PolyHaven/dead_tree_trunk/dead_tree_trunk.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "dead_tree_trunk_02",
+      "name": "Dead Tree Trunk 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/dead_tree_trunk_02",
+      "authors": [
+        "Jenelle van Heerden",
+        "Rico Cilliers"
+      ],
+      "keywords": [
+        "dead tree"
+      ],
+      "curated": true,
+      "category": "tree",
+      "size": "large",
+      "usage": "fallen trunk",
+      "files": [
+        "PolyHaven/dead_tree_trunk_02/dead_tree_trunk_02_2k.gltf",
+        "PolyHaven/dead_tree_trunk_02/textures/dead_tree_trunk_02_nor_gl_2k.jpg",
+        "PolyHaven/dead_tree_trunk_02/textures/dead_tree_trunk_02_diff_2k.jpg",
+        "PolyHaven/dead_tree_trunk_02/textures/dead_tree_trunk_02_arm_2k.jpg",
+        "PolyHaven/dead_tree_trunk_02/dead_tree_trunk_02.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "dry_branches_medium_01",
+      "name": "Dry Branches Medium 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/dry_branches_medium_01",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "foliage",
+      "size": "small",
+      "usage": "dead branches scatter",
+      "files": [
+        "PolyHaven/dry_branches_medium_01/dry_branches_medium_01_2k.gltf",
+        "PolyHaven/dry_branches_medium_01/textures/dry_branches_medium_01_nor_gl_2k.jpg",
+        "PolyHaven/dry_branches_medium_01/textures/dry_branches_medium_01_arm_2k.jpg",
+        "PolyHaven/dry_branches_medium_01/textures/dry_branches_medium_01_diff_2k.jpg",
+        "PolyHaven/dry_branches_medium_01/dry_branches_medium_01.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "dry_ground_rocks",
+      "name": "Dry Ground Rocks",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/dry_ground_rocks",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Ground A; dust overlay",
+      "surface": [
+        "Ground_A"
+      ],
+      "overlay": true,
+      "files": [
+        "PolyHaven/dry_ground_rocks/T_DryGroundRocks_D.png",
+        "PolyHaven/dry_ground_rocks/T_DryGroundRocks_N.png",
+        "PolyHaven/dry_ground_rocks/T_DryGroundRocks_R.png",
+        "PolyHaven/dry_ground_rocks/T_DryGroundRocks_AO.png",
+        "PolyHaven/dry_ground_rocks/T_DryGroundRocks_ARM.png",
+        "PolyHaven/dry_ground_rocks/T_DryGroundRocks_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "fern_02",
+      "name": "Fern 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/fern_02",
+      "authors": [
+        "Rico Cilliers",
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "foliage",
+      "size": "small",
+      "usage": "fern, forest floor",
+      "files": [
+        "PolyHaven/fern_02/fern_02_2k.gltf",
+        "PolyHaven/fern_02/textures/fern_02_diff_2k.jpg",
+        "PolyHaven/fern_02/textures/fern_02_arm_2k.jpg",
+        "PolyHaven/fern_02/fern_02.bin",
+        "PolyHaven/fern_02/textures/fern_02_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "forest_ground_04",
+      "name": "Forest Ground 04",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/forest_ground_04",
+      "authors": [
+        "Rico Cilliers",
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "forest ground"
+      ],
+      "curated": true,
+      "role": "moss overlay for rock and stone",
+      "surface": [],
+      "overlay": true,
+      "files": [
+        "PolyHaven/forest_ground_04/T_ForestGround04_D.png",
+        "PolyHaven/forest_ground_04/T_ForestGround04_N.png",
+        "PolyHaven/forest_ground_04/T_ForestGround04_R.png",
+        "PolyHaven/forest_ground_04/T_ForestGround04_AO.png",
+        "PolyHaven/forest_ground_04/T_ForestGround04_ARM.png",
+        "PolyHaven/forest_ground_04/T_ForestGround04_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "gothic_statue",
+      "name": "Gothic Statue",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/gothic_statue",
+      "authors": [
+        "Benny Weimer"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "statue",
+      "size": "large",
+      "usage": "statue (shrines)",
+      "files": [
+        "PolyHaven/gothic_statue/gothic_statue_2k.gltf",
+        "PolyHaven/gothic_statue/textures/gothic_statue_nor_gl_2k.jpg",
+        "PolyHaven/gothic_statue/textures/gothic_statue_diff_2k.jpg",
+        "PolyHaven/gothic_statue/textures/gothic_statue_arm_2k.jpg",
+        "PolyHaven/gothic_statue/gothic_statue.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "gravel_floor",
+      "name": "Gravel Floor",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/gravel_floor",
+      "authors": [
+        "Jenelle van Heerden",
+        "Matterfield"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Gravel",
+      "surface": [
+        "Gravel"
+      ],
+      "files": [
+        "PolyHaven/gravel_floor/T_GravelFloor_D.png",
+        "PolyHaven/gravel_floor/T_GravelFloor_N.png",
+        "PolyHaven/gravel_floor/T_GravelFloor_R.png",
+        "PolyHaven/gravel_floor/T_GravelFloor_AO.png",
+        "PolyHaven/gravel_floor/T_GravelFloor_ARM.png",
+        "PolyHaven/gravel_floor/T_GravelFloor_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "green_metal_rust",
+      "name": "Green Metal Rust",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/green_metal_rust",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "RustMetal B",
+      "surface": [
+        "RustMetal_B"
+      ],
+      "files": [
+        "PolyHaven/green_metal_rust/T_GreenMetalRust_D.png",
+        "PolyHaven/green_metal_rust/T_GreenMetalRust_N.png",
+        "PolyHaven/green_metal_rust/T_GreenMetalRust_R.png",
+        "PolyHaven/green_metal_rust/T_GreenMetalRust_AO.png",
+        "PolyHaven/green_metal_rust/T_GreenMetalRust_ARM.png",
+        "PolyHaven/green_metal_rust/T_GreenMetalRust_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "horse_head",
+      "name": "Horse Head",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/horse_head",
+      "authors": [
+        "Tina"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "statue",
+      "size": "small",
+      "usage": "horse head",
+      "files": [
+        "PolyHaven/horse_head/horse_head_2k.gltf",
+        "PolyHaven/horse_head/textures/horse_head_nor_gl_2k.jpg",
+        "PolyHaven/horse_head/textures/horse_head_diff_2k.jpg",
+        "PolyHaven/horse_head/textures/horse_head_arm_2k.jpg",
+        "PolyHaven/horse_head/horse_head.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "kite_shield",
+      "name": "Kite Shield",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/kite_shield",
+      "authors": [
+        "Ulan Cabanilla"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "shield (draugr camp dressing)",
+      "files": [
+        "PolyHaven/kite_shield/kite_shield_2k.gltf",
+        "PolyHaven/kite_shield/textures/kite_shield_clamps_trim_arm_2k.jpg",
+        "PolyHaven/kite_shield/textures/kite_shield_clamps_trim_diff_2k.jpg",
+        "PolyHaven/kite_shield/textures/kite_shield_clamps_trim_nor_gl_2k.jpg",
+        "PolyHaven/kite_shield/textures/kite_shield_body_diff_2k.jpg",
+        "PolyHaven/kite_shield/textures/kite_shield_body_arm_2k.jpg",
+        "PolyHaven/kite_shield/textures/kite_shield_body_nor_gl_2k.jpg",
+        "PolyHaven/kite_shield/kite_shield.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "large_castle_door",
+      "name": "Large Castle Door",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/large_castle_door",
+      "authors": [
+        "Tina"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "arch",
+      "size": "large",
+      "usage": "big wooden door",
+      "files": [
+        "PolyHaven/large_castle_door/large_castle_door_2k.gltf",
+        "PolyHaven/large_castle_door/textures/large_castle_door_diff_2k.jpg",
+        "PolyHaven/large_castle_door/large_castle_door.bin",
+        "PolyHaven/large_castle_door/textures/large_castle_door_nor_gl_2k.jpg",
+        "PolyHaven/large_castle_door/textures/large_castle_door_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "large_iron_gate",
+      "name": "Large Iron Gate",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/large_iron_gate",
+      "authors": [
+        "Josh Dean"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "arch",
+      "size": "large",
+      "usage": "iron gate",
+      "files": [
+        "PolyHaven/large_iron_gate/large_iron_gate_2k.gltf",
+        "PolyHaven/large_iron_gate/textures/large_iron_gate_diff_2k.jpg",
+        "PolyHaven/large_iron_gate/large_iron_gate.bin",
+        "PolyHaven/large_iron_gate/textures/large_iron_gate_nor_gl_2k.jpg",
+        "PolyHaven/large_iron_gate/textures/large_iron_gate_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "large_sandstone_blocks",
+      "name": "Large Sandstone Blocks",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/large_sandstone_blocks",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Ashlar / Stone (temple walls)",
+      "surface": [
+        "Ashlar"
+      ],
+      "files": [
+        "PolyHaven/large_sandstone_blocks/T_LargeSandstoneBlocks_D.png",
+        "PolyHaven/large_sandstone_blocks/T_LargeSandstoneBlocks_N.png",
+        "PolyHaven/large_sandstone_blocks/T_LargeSandstoneBlocks_R.png",
+        "PolyHaven/large_sandstone_blocks/T_LargeSandstoneBlocks_AO.png",
+        "PolyHaven/large_sandstone_blocks/T_LargeSandstoneBlocks_ARM.png",
+        "PolyHaven/large_sandstone_blocks/T_LargeSandstoneBlocks_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "lion_head",
+      "name": "Lion Head",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/lion_head",
+      "authors": [
+        "Tina"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "statue",
+      "size": "small",
+      "usage": "lion head relief",
+      "files": [
+        "PolyHaven/lion_head/lion_head_2k.gltf",
+        "PolyHaven/lion_head/textures/lion_head_nor_gl_2k.jpg",
+        "PolyHaven/lion_head/textures/lion_head_diff_2k.jpg",
+        "PolyHaven/lion_head/textures/lion_head_arm_2k.jpg",
+        "PolyHaven/lion_head/lion_head.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "marble_01",
+      "name": "Marble 01",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/marble_01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "marble"
+      ],
+      "curated": true,
+      "role": "Marble (polished temple marble)",
+      "surface": [
+        "Marble_A"
+      ],
+      "files": [
+        "PolyHaven/marble_01/T_Marble01_D.png",
+        "PolyHaven/marble_01/T_Marble01_N.png",
+        "PolyHaven/marble_01/T_Marble01_R.png",
+        "PolyHaven/marble_01/T_Marble01_AO.png",
+        "PolyHaven/marble_01/T_Marble01_ARM.png",
+        "PolyHaven/marble_01/T_Marble01_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "marble_bust_01",
+      "name": "Marble Bust 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/marble_bust_01",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [
+        "statue"
+      ],
+      "curated": true,
+      "category": "statue",
+      "size": "small",
+      "usage": "marble bust, temple",
+      "files": [
+        "PolyHaven/marble_bust_01/marble_bust_01_2k.gltf",
+        "PolyHaven/marble_bust_01/marble_bust_01.bin",
+        "PolyHaven/marble_bust_01/textures/marble_bust_01_rough_2k.jpg",
+        "PolyHaven/marble_bust_01/textures/marble_bust_01_diff_2k.jpg",
+        "PolyHaven/marble_bust_01/textures/marble_bust_01_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "marble_cliff_02",
+      "name": "Marble Cliff 02",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/marble_cliff_02",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Marble variant B (weathered marble cliff)",
+      "surface": [
+        "Marble_B"
+      ],
+      "files": [
+        "PolyHaven/marble_cliff_02/T_MarbleCliff02_D.png",
+        "PolyHaven/marble_cliff_02/T_MarbleCliff02_N.png",
+        "PolyHaven/marble_cliff_02/T_MarbleCliff02_R.png",
+        "PolyHaven/marble_cliff_02/T_MarbleCliff02_AO.png",
+        "PolyHaven/marble_cliff_02/T_MarbleCliff02_ARM.png",
+        "PolyHaven/marble_cliff_02/T_MarbleCliff02_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "medieval_wood",
+      "name": "Medieval Wood",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/medieval_wood",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Wood B",
+      "surface": [
+        "Wood_B"
+      ],
+      "files": [
+        "PolyHaven/medieval_wood/T_MedievalWood_D.png",
+        "PolyHaven/medieval_wood/T_MedievalWood_N.png",
+        "PolyHaven/medieval_wood/T_MedievalWood_R.png",
+        "PolyHaven/medieval_wood/T_MedievalWood_AO.png",
+        "PolyHaven/medieval_wood/T_MedievalWood_ARM.png",
+        "PolyHaven/medieval_wood/T_MedievalWood_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "monastery_stone_floor",
+      "name": "Monastery Stone Floor",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/monastery_stone_floor",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Paving A",
+      "surface": [
+        "Paving_A"
+      ],
+      "files": [
+        "PolyHaven/monastery_stone_floor/T_MonasteryStoneFloor_D.png",
+        "PolyHaven/monastery_stone_floor/T_MonasteryStoneFloor_N.png",
+        "PolyHaven/monastery_stone_floor/T_MonasteryStoneFloor_R.png",
+        "PolyHaven/monastery_stone_floor/T_MonasteryStoneFloor_AO.png",
+        "PolyHaven/monastery_stone_floor/T_MonasteryStoneFloor_ARM.png",
+        "PolyHaven/monastery_stone_floor/T_MonasteryStoneFloor_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "moss_01",
+      "name": "Moss 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/moss_01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "foliage",
+      "size": "small",
+      "usage": "moss clump",
+      "files": [
+        "PolyHaven/moss_01/moss_01_2k.gltf",
+        "PolyHaven/moss_01/textures/moss_01_nor_gl_2k.jpg",
+        "PolyHaven/moss_01/textures/moss_01_diff_2k.jpg",
+        "PolyHaven/moss_01/textures/moss_01_arm_2k.jpg",
+        "PolyHaven/moss_01/moss_01.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "mossy_rock",
+      "name": "Mossy Rock",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/mossy_rock",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Moss A",
+      "surface": [
+        "Moss_A"
+      ],
+      "files": [
+        "PolyHaven/mossy_rock/T_MossyRock_D.png",
+        "PolyHaven/mossy_rock/T_MossyRock_N.png",
+        "PolyHaven/mossy_rock/T_MossyRock_R.png",
+        "PolyHaven/mossy_rock/T_MossyRock_AO.png",
+        "PolyHaven/mossy_rock/T_MossyRock_ARM.png",
+        "PolyHaven/mossy_rock/T_MossyRock_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "namaqualand_boulder_02",
+      "name": "Namaqualand Boulder 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/namaqualand_boulder_02",
+      "authors": [
+        "Greg Zaal",
+        "Rico Cilliers"
+      ],
+      "keywords": [
+        "boulder"
+      ],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "desert boulder, Irsu necropolis",
+      "files": [
+        "PolyHaven/namaqualand_boulder_02/namaqualand_boulder_02_2k.gltf",
+        "PolyHaven/namaqualand_boulder_02/namaqualand_boulder_02.bin",
+        "PolyHaven/namaqualand_boulder_02/textures/namaqualand_boulder_02_diff_2k.jpg",
+        "PolyHaven/namaqualand_boulder_02/textures/namaqualand_boulder_02_arm_2k.jpg",
+        "PolyHaven/namaqualand_boulder_02/textures/namaqualand_boulder_02_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "namaqualand_cliff_01",
+      "name": "Namaqualand Cliff 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/namaqualand_cliff_01",
+      "authors": [
+        "Jenelle van Heerden",
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "desert cliff, necropolis borders",
+      "files": [
+        "PolyHaven/namaqualand_cliff_01/namaqualand_cliff_01_2k.gltf",
+        "PolyHaven/namaqualand_cliff_01/textures/namaqualand_cliff_01_arm_2k.jpg",
+        "PolyHaven/namaqualand_cliff_01/namaqualand_cliff_01.bin",
+        "PolyHaven/namaqualand_cliff_01/textures/namaqualand_cliff_01_diff_2k.jpg",
+        "PolyHaven/namaqualand_cliff_01/textures/namaqualand_cliff_01_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "pine_bark",
+      "name": "Pine Bark",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/pine_bark",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Bark B",
+      "surface": [
+        "Bark_B"
+      ],
+      "files": [
+        "PolyHaven/pine_bark/T_PineBark_D.png",
+        "PolyHaven/pine_bark/T_PineBark_N.png",
+        "PolyHaven/pine_bark/T_PineBark_R.png",
+        "PolyHaven/pine_bark/T_PineBark_AO.png",
+        "PolyHaven/pine_bark/T_PineBark_ARM.png",
+        "PolyHaven/pine_bark/T_PineBark_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "pine_roots",
+      "name": "Pine Roots",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/pine_roots",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "tree",
+      "size": "large",
+      "usage": "roots",
+      "files": [
+        "PolyHaven/pine_roots/pine_roots_2k.gltf",
+        "PolyHaven/pine_roots/textures/pine_roots_b_arm_2k.jpg",
+        "PolyHaven/pine_roots/textures/pine_roots_b_nor_gl_2k.jpg",
+        "PolyHaven/pine_roots/pine_roots.bin",
+        "PolyHaven/pine_roots/textures/pine_roots_a_diff_2k.jpg",
+        "PolyHaven/pine_roots/textures/pine_roots_a_nor_gl_2k.jpg",
+        "PolyHaven/pine_roots/textures/pine_roots_a_arm_2k.jpg",
+        "PolyHaven/pine_roots/textures/pine_roots_b_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "plastered_stone_wall",
+      "name": "Plastered Stone Wall",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/plastered_stone_wall",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Plaster A",
+      "surface": [
+        "Plaster_A"
+      ],
+      "files": [
+        "PolyHaven/plastered_stone_wall/T_PlasteredStoneWall_D.png",
+        "PolyHaven/plastered_stone_wall/T_PlasteredStoneWall_N.png",
+        "PolyHaven/plastered_stone_wall/T_PlasteredStoneWall_R.png",
+        "PolyHaven/plastered_stone_wall/T_PlasteredStoneWall_AO.png",
+        "PolyHaven/plastered_stone_wall/T_PlasteredStoneWall_ARM.png",
+        "PolyHaven/plastered_stone_wall/T_PlasteredStoneWall_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "red_sandstone_wall",
+      "name": "Red Sandstone Wall",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/red_sandstone_wall",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Sandstone B",
+      "surface": [
+        "Sandstone_B"
+      ],
+      "files": [
+        "PolyHaven/red_sandstone_wall/T_RedSandstoneWall_D.png",
+        "PolyHaven/red_sandstone_wall/T_RedSandstoneWall_N.png",
+        "PolyHaven/red_sandstone_wall/T_RedSandstoneWall_R.png",
+        "PolyHaven/red_sandstone_wall/T_RedSandstoneWall_AO.png",
+        "PolyHaven/red_sandstone_wall/T_RedSandstoneWall_ARM.png",
+        "PolyHaven/red_sandstone_wall/T_RedSandstoneWall_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_07",
+      "name": "Rock 07",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_07",
+      "authors": [
+        "Jenelle van Heerden"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "single rock, scatter on slopes",
+      "files": [
+        "PolyHaven/rock_07/rock_07_2k.gltf",
+        "PolyHaven/rock_07/rock_07.bin",
+        "PolyHaven/rock_07/textures/rock_07_arm_2k.jpg",
+        "PolyHaven/rock_07/textures/rock_07_diff_2k.jpg",
+        "PolyHaven/rock_07/textures/rock_07_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_09",
+      "name": "Rock 09",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_09",
+      "authors": [
+        "Jenelle van Heerden"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "single rock",
+      "files": [
+        "PolyHaven/rock_09/rock_09_2k.gltf",
+        "PolyHaven/rock_09/textures/rock_09_nor_gl_2k.jpg",
+        "PolyHaven/rock_09/textures/rock_09_diff_2k.jpg",
+        "PolyHaven/rock_09/rock_09.bin",
+        "PolyHaven/rock_09/textures/rock_09_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_face_01",
+      "name": "Rock Face 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_face_01",
+      "authors": [
+        "Dario Barresi"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "cliff face chunk, region borders",
+      "files": [
+        "PolyHaven/rock_face_01/rock_face_01_2k.gltf",
+        "PolyHaven/rock_face_01/textures/rock_face_01_arm_2k.jpg",
+        "PolyHaven/rock_face_01/rock_face_01.bin",
+        "PolyHaven/rock_face_01/textures/rock_face_01_nor_gl_2k.jpg",
+        "PolyHaven/rock_face_01/textures/rock_face_01_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_face_02",
+      "name": "Rock Face 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_face_02",
+      "authors": [
+        "Dario Barresi",
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "cliff face chunk",
+      "files": [
+        "PolyHaven/rock_face_02/rock_face_02_2k.gltf",
+        "PolyHaven/rock_face_02/textures/rock_face_02_arm_2k.jpg",
+        "PolyHaven/rock_face_02/textures/rock_face_02_diff_2k.jpg",
+        "PolyHaven/rock_face_02/textures/rock_face_02_nor_gl_2k.jpg",
+        "PolyHaven/rock_face_02/rock_face_02.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_face_03",
+      "name": "Rock Face 03",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_face_03",
+      "authors": [
+        "Dario Barresi",
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Rock A (cliffs)",
+      "surface": [
+        "Rock_A"
+      ],
+      "files": [
+        "PolyHaven/rock_face_03/T_RockFace03_D.png",
+        "PolyHaven/rock_face_03/T_RockFace03_N.png",
+        "PolyHaven/rock_face_03/T_RockFace03_R.png",
+        "PolyHaven/rock_face_03/T_RockFace03_AO.png",
+        "PolyHaven/rock_face_03/T_RockFace03_ARM.png",
+        "PolyHaven/rock_face_03/T_RockFace03_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_moss_set_01",
+      "name": "Rock Moss Set 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_moss_set_01",
+      "authors": [
+        "Kless Gyzen"
+      ],
+      "keywords": [
+        "rock"
+      ],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "mossy boulder cluster, Veles forest and cliff bases",
+      "files": [
+        "PolyHaven/rock_moss_set_01/rock_moss_set_01_2k.gltf",
+        "PolyHaven/rock_moss_set_01/rock_moss_set_01.bin",
+        "PolyHaven/rock_moss_set_01/textures/rock_moss_set_01_diff_2k.jpg",
+        "PolyHaven/rock_moss_set_01/textures/rock_moss_set_01_nor_gl_2k.jpg",
+        "PolyHaven/rock_moss_set_01/textures/rock_moss_set_01_rough_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_moss_set_02",
+      "name": "Rock Moss Set 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_moss_set_02",
+      "authors": [
+        "Kless Gyzen"
+      ],
+      "keywords": [
+        "rock"
+      ],
+      "curated": true,
+      "category": "rock",
+      "size": "large",
+      "usage": "mossy boulder cluster",
+      "files": [
+        "PolyHaven/rock_moss_set_02/rock_moss_set_02_2k.gltf",
+        "PolyHaven/rock_moss_set_02/textures/rock_moss_set_02_diff_2k.jpg",
+        "PolyHaven/rock_moss_set_02/rock_moss_set_02.bin",
+        "PolyHaven/rock_moss_set_02/textures/rock_moss_set_02_nor_gl_2k.jpg",
+        "PolyHaven/rock_moss_set_02/textures/rock_moss_set_02_rough_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rock_pitted_mossy",
+      "name": "Rock Pitted Mossy",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rock_pitted_mossy",
+      "authors": [
+        "Dimitrios Savva",
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Moss B",
+      "surface": [
+        "Moss_B"
+      ],
+      "files": [
+        "PolyHaven/rock_pitted_mossy/T_RockPittedMossy_D.png",
+        "PolyHaven/rock_pitted_mossy/T_RockPittedMossy_N.png",
+        "PolyHaven/rock_pitted_mossy/T_RockPittedMossy_R.png",
+        "PolyHaven/rock_pitted_mossy/T_RockPittedMossy_AO.png",
+        "PolyHaven/rock_pitted_mossy/T_RockPittedMossy_ARM.png",
+        "PolyHaven/rock_pitted_mossy/T_RockPittedMossy_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "root_cluster_01",
+      "name": "Root Cluster 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/root_cluster_01",
+      "authors": [
+        "Jenelle van Heerden",
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "tree",
+      "size": "large",
+      "usage": "roots, Veles forest",
+      "files": [
+        "PolyHaven/root_cluster_01/root_cluster_01_2k.gltf",
+        "PolyHaven/root_cluster_01/textures/root_cluster_01_nor_gl_2k.jpg",
+        "PolyHaven/root_cluster_01/textures/root_cluster_01_arm_2k.jpg",
+        "PolyHaven/root_cluster_01/textures/root_cluster_01_diff_2k.jpg",
+        "PolyHaven/root_cluster_01/root_cluster_01.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rough_wood",
+      "name": "Rough Wood",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rough_wood",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Wood A",
+      "surface": [
+        "Wood_A"
+      ],
+      "files": [
+        "PolyHaven/rough_wood/T_RoughWood_D.png",
+        "PolyHaven/rough_wood/T_RoughWood_N.png",
+        "PolyHaven/rough_wood/T_RoughWood_R.png",
+        "PolyHaven/rough_wood/T_RoughWood_AO.png",
+        "PolyHaven/rough_wood/T_RoughWood_ARM.png",
+        "PolyHaven/rough_wood/T_RoughWood_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "rusty_metal_02",
+      "name": "Rusty Metal 02",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/rusty_metal_02",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "rusty metal"
+      ],
+      "curated": true,
+      "role": "RustMetal A",
+      "surface": [
+        "RustMetal_A"
+      ],
+      "files": [
+        "PolyHaven/rusty_metal_02/T_RustyMetal02_D.png",
+        "PolyHaven/rusty_metal_02/T_RustyMetal02_N.png",
+        "PolyHaven/rusty_metal_02/T_RustyMetal02_R.png",
+        "PolyHaven/rusty_metal_02/T_RustyMetal02_AO.png",
+        "PolyHaven/rusty_metal_02/T_RustyMetal02_ARM.png",
+        "PolyHaven/rusty_metal_02/T_RustyMetal02_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "sandstone_blocks_08",
+      "name": "Sandstone Blocks 08",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/sandstone_blocks_08",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Sandstone A",
+      "surface": [
+        "Sandstone_A"
+      ],
+      "files": [
+        "PolyHaven/sandstone_blocks_08/T_SandstoneBlocks08_D.png",
+        "PolyHaven/sandstone_blocks_08/T_SandstoneBlocks08_N.png",
+        "PolyHaven/sandstone_blocks_08/T_SandstoneBlocks08_R.png",
+        "PolyHaven/sandstone_blocks_08/T_SandstoneBlocks08_AO.png",
+        "PolyHaven/sandstone_blocks_08/T_SandstoneBlocks08_ARM.png",
+        "PolyHaven/sandstone_blocks_08/T_SandstoneBlocks08_H.png"
+      ]
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "shrub_02",
+      "name": "Shrub 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/shrub_02",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "foliage",
+      "size": "small",
+      "usage": "shrub",
+      "files": [
+        "PolyHaven/shrub_02/shrub_02_2k.gltf",
+        "PolyHaven/shrub_02/shrub_02.bin",
+        "PolyHaven/shrub_02/textures/shrub_02_arm_2k.jpg",
+        "PolyHaven/shrub_02/textures/shrub_02_nor_gl_2k.jpg",
+        "PolyHaven/shrub_02/textures/shrub_02_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "shrub_03",
+      "name": "Shrub 03",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/shrub_03",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "foliage",
+      "size": "small",
+      "usage": "shrub",
+      "files": [
+        "PolyHaven/shrub_03/shrub_03_2k.gltf",
+        "PolyHaven/shrub_03/shrub_03.bin",
+        "PolyHaven/shrub_03/textures/shrub_03_nor_gl_2k.jpg",
+        "PolyHaven/shrub_03/textures/shrub_03_diff_2k.jpg",
+        "PolyHaven/shrub_03/textures/shrub_03_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "shrub_04",
+      "name": "Shrub 04",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/shrub_04",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "foliage",
+      "size": "small",
+      "usage": "shrub",
+      "files": [
+        "PolyHaven/shrub_04/shrub_04_2k.gltf",
+        "PolyHaven/shrub_04/textures/shrub_04_arm_2k.jpg",
+        "PolyHaven/shrub_04/shrub_04.bin",
+        "PolyHaven/shrub_04/textures/shrub_04_nor_gl_2k.jpg",
+        "PolyHaven/shrub_04/textures/shrub_04_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "stone_01",
+      "name": "Stone 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/stone_01",
+      "authors": [
+        "Dario Barresi",
+        "Rico Cilliers"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "rock",
+      "size": "small",
+      "usage": "small stone, ground scatter",
+      "files": [
+        "PolyHaven/stone_01/stone_01_2k.gltf",
+        "PolyHaven/stone_01/stone_01.bin",
+        "PolyHaven/stone_01/textures/stone_01_nor_gl_2k.jpg",
+        "PolyHaven/stone_01/textures/stone_01_arm_2k.jpg",
+        "PolyHaven/stone_01/textures/stone_01_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "stone_fire_pit",
+      "name": "Stone Fire Pit",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/stone_fire_pit",
+      "authors": [
+        "Sebastian Platen"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "fire pit / brazier base",
+      "files": [
+        "PolyHaven/stone_fire_pit/stone_fire_pit_2k.gltf",
+        "PolyHaven/stone_fire_pit/textures/stone_fire_pit_arm_2k.jpg",
+        "PolyHaven/stone_fire_pit/textures/stone_fire_pit_nor_gl_2k.jpg",
+        "PolyHaven/stone_fire_pit/stone_fire_pit.bin",
+        "PolyHaven/stone_fire_pit/textures/stone_fire_pit_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "treasure_chest",
+      "name": "Treasure Chest",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/treasure_chest",
+      "authors": [
+        "Rico Cilliers"
+      ],
+      "keywords": [
+        "crate"
+      ],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "chest (loot)",
+      "files": [
+        "PolyHaven/treasure_chest/treasure_chest_2k.gltf",
+        "PolyHaven/treasure_chest/textures/treasure_chest_arm_2k.jpg",
+        "PolyHaven/treasure_chest/textures/treasure_chest_diff_2k.jpg",
+        "PolyHaven/treasure_chest/treasure_chest.bin",
+        "PolyHaven/treasure_chest/textures/treasure_chest_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "tree_stump_01",
+      "name": "Tree Stump 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/tree_stump_01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [
+        "dead tree"
+      ],
+      "curated": true,
+      "category": "tree",
+      "size": "small",
+      "usage": "stump",
+      "files": [
+        "PolyHaven/tree_stump_01/tree_stump_01_2k.gltf",
+        "PolyHaven/tree_stump_01/tree_stump_01.bin",
+        "PolyHaven/tree_stump_01/textures/tree_stump_01_nor_gl_2k.jpg",
+        "PolyHaven/tree_stump_01/textures/tree_stump_01_diff_2k.jpg",
+        "PolyHaven/tree_stump_01/textures/tree_stump_01_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "tree_stump_02",
+      "name": "Tree Stump 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/tree_stump_02",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "tree",
+      "size": "small",
+      "usage": "stump",
+      "files": [
+        "PolyHaven/tree_stump_02/tree_stump_02_2k.gltf",
+        "PolyHaven/tree_stump_02/textures/tree_stump_02_diff_2k.jpg",
+        "PolyHaven/tree_stump_02/textures/tree_stump_02_arm_2k.jpg",
+        "PolyHaven/tree_stump_02/tree_stump_02.bin",
+        "PolyHaven/tree_stump_02/textures/tree_stump_02_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "vintage_oil_lamp",
+      "name": "Vintage Oil Lamp",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/vintage_oil_lamp",
+      "authors": [
+        "Monsta3D"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "light",
+      "size": "small",
+      "usage": "oil lamp",
+      "files": [
+        "PolyHaven/vintage_oil_lamp/vintage_oil_lamp_2k.gltf",
+        "PolyHaven/vintage_oil_lamp/textures/vintage_oil_lamp_glass_nor_gl_2k.jpg",
+        "PolyHaven/vintage_oil_lamp/textures/vintage_oil_lamp_diff_2k.jpg",
+        "PolyHaven/vintage_oil_lamp/textures/vintage_oil_lamp_glass_diff_2k.jpg",
+        "PolyHaven/vintage_oil_lamp/vintage_oil_lamp.bin",
+        "PolyHaven/vintage_oil_lamp/textures/vintage_oil_lamp_flame_diff_2k.jpg",
+        "PolyHaven/vintage_oil_lamp/textures/vintage_oil_lamp_glass_arm_2k.jpg",
+        "PolyHaven/vintage_oil_lamp/textures/vintage_oil_lamp_arm_2k.jpg",
+        "PolyHaven/vintage_oil_lamp/textures/vintage_oil_lamp_nor_gl_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "wicker_basket_01",
+      "name": "Wicker Basket 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/wicker_basket_01",
+      "authors": [
+        "Kuutti Siitonen"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "basket",
+      "files": [
+        "PolyHaven/wicker_basket_01/wicker_basket_01_2k.gltf",
+        "PolyHaven/wicker_basket_01/textures/wicker_basket_01_arm_2k.jpg",
+        "PolyHaven/wicker_basket_01/wicker_basket_01.bin",
+        "PolyHaven/wicker_basket_01/textures/wicker_basket_01_nor_gl_2k.jpg",
+        "PolyHaven/wicker_basket_01/textures/wicker_basket_01_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "wine_barrel_01",
+      "name": "Wine Barrel 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/wine_barrel_01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "wine barrel",
+      "files": [
+        "PolyHaven/wine_barrel_01/wine_barrel_01_2k.gltf",
+        "PolyHaven/wine_barrel_01/textures/wine_barrel_01_arm_2k.jpg",
+        "PolyHaven/wine_barrel_01/wine_barrel_01.bin",
+        "PolyHaven/wine_barrel_01/textures/wine_barrel_01_nor_gl_2k.jpg",
+        "PolyHaven/wine_barrel_01/textures/wine_barrel_01_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "wooden_barrels_01",
+      "name": "Wooden Barrels 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/wooden_barrels_01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "barrels",
+      "files": [
+        "PolyHaven/wooden_barrels_01/wooden_barrels_01_2k.gltf",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_barrel01_diff_2k.jpg",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_barrel02_diff_2k.jpg",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_pieces_diff_2k.jpg",
+        "PolyHaven/wooden_barrels_01/wooden_barrels_01.bin",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_barrel02_nor_gl_2k.jpg",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_pieces_nor_gl_2k.jpg",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_barrel01_nor_gl_2k.jpg",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_barrel01_arm_2k.jpg",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_barrel02_arm_2k.jpg",
+        "PolyHaven/wooden_barrels_01/textures/wooden_barrels_01_pieces_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "wooden_bucket_01",
+      "name": "Wooden Bucket 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/wooden_bucket_01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "bucket",
+      "files": [
+        "PolyHaven/wooden_bucket_01/wooden_bucket_01_2k.gltf",
+        "PolyHaven/wooden_bucket_01/textures/wooden_bucket_01_diff_2k.jpg",
+        "PolyHaven/wooden_bucket_01/textures/wooden_bucket_01_nor_gl_2k.jpg",
+        "PolyHaven/wooden_bucket_01/wooden_bucket_01.bin",
+        "PolyHaven/wooden_bucket_01/textures/wooden_bucket_01_arm_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "wooden_crate_01",
+      "name": "Wooden Crate 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/wooden_crate_01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [
+        "crate"
+      ],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "crate (breakable / loot)",
+      "files": [
+        "PolyHaven/wooden_crate_01/wooden_crate_01_2k.gltf",
+        "PolyHaven/wooden_crate_01/wooden_crate_01.bin",
+        "PolyHaven/wooden_crate_01/textures/wooden_crate_01_arm_2k.jpg",
+        "PolyHaven/wooden_crate_01/textures/wooden_crate_01_nor_gl_2k.jpg",
+        "PolyHaven/wooden_crate_01/textures/wooden_crate_01_diff_2k.jpg"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "wooden_crate_02",
+      "name": "Wooden Crate 02",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/wooden_crate_02",
+      "authors": [
+        "James Ray Cock",
+        "Jurita Burger"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "prop",
+      "size": "small",
+      "usage": "crate",
+      "files": [
+        "PolyHaven/wooden_crate_02/wooden_crate_02_2k.gltf",
+        "PolyHaven/wooden_crate_02/textures/wooden_crate_02_nor_gl_2k.jpg",
+        "PolyHaven/wooden_crate_02/textures/wooden_crate_02_arm_2k.jpg",
+        "PolyHaven/wooden_crate_02/textures/wooden_crate_02_diff_2k.jpg",
+        "PolyHaven/wooden_crate_02/wooden_crate_02.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "wooden_lantern_01",
+      "name": "Wooden Lantern 01",
+      "type": "model",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/wooden_lantern_01",
+      "authors": [
+        "James Ray Cock"
+      ],
+      "keywords": [],
+      "curated": true,
+      "category": "light",
+      "size": "small",
+      "usage": "lantern",
+      "files": [
+        "PolyHaven/wooden_lantern_01/wooden_lantern_01_2k.gltf",
+        "PolyHaven/wooden_lantern_01/textures/wooden_lantern_01_glass_arm_2k.jpg",
+        "PolyHaven/wooden_lantern_01/textures/wooden_lantern_01_diff_2k.jpg",
+        "PolyHaven/wooden_lantern_01/textures/wooden_lantern_01_nor_gl_2k.jpg",
+        "PolyHaven/wooden_lantern_01/textures/wooden_lantern_01_arm_2k.jpg",
+        "PolyHaven/wooden_lantern_01/textures/wooden_lantern_01_glass_nor_gl_2k.jpg",
+        "PolyHaven/wooden_lantern_01/textures/wooden_lantern_01_glass_diff_2k.jpg",
+        "PolyHaven/wooden_lantern_01/wooden_lantern_01.bin"
+      ],
+      "format": "gltf"
+    },
+    {
+      "source": "PolyHaven",
+      "slug": "worn_patterned_pavers",
+      "name": "Worn Patterned Pavers",
+      "type": "texture",
+      "license": "CC0",
+      "url": "https://polyhaven.com/a/worn_patterned_pavers",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "keywords": [],
+      "curated": true,
+      "role": "Paving B",
+      "surface": [
+        "Paving_B"
+      ],
+      "files": [
+        "PolyHaven/worn_patterned_pavers/T_WornPatternedPavers_D.png",
+        "PolyHaven/worn_patterned_pavers/T_WornPatternedPavers_N.png",
+        "PolyHaven/worn_patterned_pavers/T_WornPatternedPavers_R.png",
+        "PolyHaven/worn_patterned_pavers/T_WornPatternedPavers_AO.png",
+        "PolyHaven/worn_patterned_pavers/T_WornPatternedPavers_ARM.png",
+        "PolyHaven/worn_patterned_pavers/T_WornPatternedPavers_H.png"
+      ]
+    }
+  ]
+}
