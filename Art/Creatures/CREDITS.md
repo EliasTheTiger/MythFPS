@@ -12,5 +12,8 @@ game's credits.
 | Ushumgal (boss) | "Troll" (https://sketchfab.com/3d-models/bceb1cb47186457c8571a23e6aff1b8e) | SJunior3d | Sketchfab | CC-BY-4.0 |
 | Sentinel ("Часовой Гильдии") | "Armored King" (https://sketchfab.com/3d-models/e3978fb660cf47278485d44eeba488ef) | Calviking073 | Sketchfab | CC-BY-4.0 |
 | Harpy ("Пепельная гарпия") | "Wyvern animated" (https://sketchfab.com/3d-models/1dc70bbf15c2456a85290c8613b6c1ff) | CharlieCatling | Sketchfab | Sketchfab Free Standard |
+| Draugr ("Драугр") | "Skeletonzombie T Avelange" + Lite Sword And Shield Pack, Scary Zombie Pack | Adobe Mixamo | mixamo.com | Mixamo royalty-free (Adobe General Terms) |
+| Navka ("Навка") | "Zombiegirl W Kurniawan" + Scary Zombie Pack | Adobe Mixamo | mixamo.com | Mixamo royalty-free (Adobe General Terms) |
+| ScarabPriest ("Жрец скарабеев") | "Ganfaul M Aure" + Pro Magic Pack | Adobe Mixamo | mixamo.com | Mixamo royalty-free (Adobe General Terms) |
 
 CC-BY-4.0: http://creativecommons.org/licenses/by/4.0/ — models were re-exported (rig cleanup, clip renaming, decimation where noted) for the game.

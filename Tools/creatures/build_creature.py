@@ -249,13 +249,13 @@ def build(creature_id, recipe, src, out, render):
     print("[creature] %s: %s, %d tris, clips: %s" % (creature_id, fbx_path, tri_count(body), ", ".join(sorted(clips))))
 
     if render:
-        render_preview(creature_id, armature, body, clips, os.path.join(out, creature_id, "preview.png"))
+        render_preview(creature_id, armature, body, clips, os.path.join(out, creature_id, "preview.png"), recipe.get("preview_clip"))
     return sorted(clips)
 
 
-def render_preview(creature_id, armature, body, clips, path):
+def render_preview(creature_id, armature, body, clips, path, preview_clip=None):
     scene = bpy.context.scene
-    pose_action = clips.get("Idle") or next(iter(clips.values()), None)
+    pose_action = clips.get(preview_clip or "Idle") or clips.get("Idle") or next(iter(clips.values()), None)
     if pose_action:
         assign_action(armature, pose_action)
         start, end = pose_action.frame_range
