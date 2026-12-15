@@ -55,7 +55,8 @@ AMythWeapon_Blunderbuss::AMythWeapon_Blunderbuss()
 	DetailMesh->SetRelativeLocation(FVector(26.f, 0.f, 1.f));
 	DetailMesh->SetRelativeRotation(FRotator(90.f, 0.f, 0.f));
 	DetailMesh->SetRelativeScale3D(FVector(0.13f, 0.13f, 0.2f));
-	Muzzle->SetRelativeLocation(FVector(36.f, 0.f, 1.f));
+	// Bell mouth of the generated model (weapon_blunderbuss_*) is at X 36, barrel axis Z 2.2.
+	Muzzle->SetRelativeLocation(FVector(36.5f, 0.f, 2.2f));
 }
 
 void AMythWeapon_Blunderbuss::BeginPlay()

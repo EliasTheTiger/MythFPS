@@ -524,6 +524,48 @@ def gastro_metal():
     disc([-33.4,0,.32],Z,1.54,5.83,'gold',12)
     slab([37,0,.62],[2,6.5,4.57],'gold',.22,.6,0)
 
+def blunder_metal():
+    # Flared bronze bell-mouth barrel along +X, banded, on a lock plate (Guild work: bronze with gold bands).
+    turn([2,0,2.2],X,[(0,1.9),(6,1.85),(14,1.8),(22,1.95),(27,2.4),(30,3.1),(32,3.9),(33.2,4.3),(34,4.1)],'bronze',24)
+    turn([34.05,0,2.2],X,[(0,3.6),(.3,3.4),(.6,2.9)],'dark',24)
+    for x,r in [(3,2.25),(10,2.2),(18,2.25),(26.2,2.6)]:
+        band([x,0,2.2],X,r,1.1,.5,'gold',24)
+    turn([-1.5,0,2.2],X,[(0,1.4),(1.2,2.3),(3.6,2.3),(4.2,1.9)],'bronze',20)
+    slab([-3.5,0,.4],[9.5,1.2,4.6],'rust',.18,.5,1)
+    for s in (-1,1):
+        stud([-6,s*.65,1.4],s*Y,.45,'gold')
+        stud([-1.5,s*.65,.2],s*Y,.45,'gold')
+    # Hammer and frizzen.
+    sweep([[-7.5,1.1,2.0],[-8.6,1.1,3.6],[-7.8,1.1,4.6],[-6.6,1.1,4.4]],[.45,.4,.38,.42],'bronze',8)
+    slab([-3.6,1.1,3.7],[1.8,.7,2.2],'bronze',.1,.3)
+    # Trigger guard and trigger.
+    p=[V([-12+7*t,0,-2.6-2.4*sin(pi*t)]) for t in np.linspace(0,1,15)]
+    sweep(p,.32,'gold',8)
+    sweep([[-8.6,0,-1.1],[-8.9,0,-2.6],[-8.2,0,-3.4]],[.3,.26,.22],'bronze',8)
+    # Ramrod pipes under the barrel.
+    sweep([[0,0,-.2],[24,0,-.2]],.35,'bronze',8)
+    for x in (4,15):
+        disc([x,0,-.2],X,.75,.9,'gold',10)
+def blunder_wood():
+    # Stock: forend under the barrel, wrist and a short club butt.
+    polygon([(-31,-3.6),(-29,2.6),(-20,2.8),(-12,1.9),(-6,1.4),(22,1.4),(23,.3),(-6,-.6),(-10,-1.8),(-18,-3.3),(-26,-5.4),(-30,-5.6)],1,0,3.9,.45,'wood')
+    for x in [-17,-15.8,-14.6]:
+        sweep([[x,-2.05,-2.3],[x+.25,-2.07,-.85],[x+.5,-2.05,.6]],.22,'leather',12)
+        sweep([[x,2.05,-2.3],[x+.25,2.07,-.85],[x+.5,2.05,.6]],.22,'leather',12)
+    slab([-31,0,-1.5],[1.2,4.2,7.6],'bronze',.15,.4,0)
+    # Carved cheek rest and rope binding on the forend.
+    for s in (-1,1):
+        polygon([(-28,-2.2),(-27,1.4),(-21,1.6),(-20,-1.4)],1,s*2.15,.5,.12,'wood')
+    for x in np.linspace(6,20,8):
+        sweep([[x,-2.0,-.4],[x,-2.2,.6],[x,0,1.6],[x,2.2,.6],[x,2.0,-.4]],.16,'leather',10)
+def blunder_glow():
+    # Ichor vial set into the lock plate, feeding the shockwave.
+    turn([-11,1.6,1.0],Y,[(0,.2),(.2,1.2),(.8,1.32),(1.6,1.3),(1.9,.8)],'ichor',40)
+    band([-11,1.6+.95,1.0],Y,1.32,.5,.3,'ichor',40)
+    for a in angles(6):
+        d=X*cos(a)+Z*sin(a)
+        sweep([V([-11,1.7,1.0])+1.5*d,V([-11,1.7,1.0])+2.4*d],[.14,.06],'ichor',8,False)
+
 
 models=[
 ('horn_curved_L','Левый рог',lambda:horn(-1)),
@@ -539,7 +581,8 @@ models=[
 ('basalt_shoulder','Базальт',basalt),
 ('chthonian_face','Лицо стража',face),
 ('weapon_sling','Пращница Гильдии',dict(metal=sling_metal,wood=sling_wood,glow=sling_glow)),
-('weapon_gastraphetes','Гастрафет',dict(metal=gastro_metal,wood=gastro_wood))]
+('weapon_gastraphetes','Гастрафет',dict(metal=gastro_metal,wood=gastro_wood)),
+('weapon_blunderbuss','Мушкетон Гильдии',dict(metal=blunder_metal,wood=blunder_wood,glow=blunder_glow))]
 def build():
     global M
     for name,title,fn in models:
@@ -723,7 +766,7 @@ def render(data,view,w,h):
         halo=Image.fromarray(em).filter(ImageFilter.GaussianBlur(w*.023))
         result=Image.fromarray(np.uint8(np.minimum(255,pixels+np.asarray(halo)[:,:,None]*V([.012,.11,.105]))))
     return result
-views=[( .5,-1,.45),(.5,1,.45),(.32,-1,.23),(.65,-1,.46),(.73,1,.64),(1,-.41,.14),(1,-.36,.19),(-1,-.68,.37),(-1,.52,.33),(.58,1,.84),(.47,-1,.84),(1,-.32,.09),(.32,-1,.55),(.47,-1,.97)]
+views=[( .5,-1,.45),(.5,1,.45),(.32,-1,.23),(.65,-1,.46),(.73,1,.64),(1,-.41,.14),(1,-.36,.19),(-1,-.68,.37),(-1,.52,.33),(.58,1,.84),(.47,-1,.84),(1,-.32,.09),(.32,-1,.55),(.47,-1,.97),(.32,-1,.4)]
 def groups(name,fn,inspect):
     files=[name+'_'+s for s in fn] if isinstance(fn,dict) else [name]
     meshes,rows=zip(*(readmesh(f,inspect) for f in files))
@@ -755,6 +798,8 @@ def limits(name,q):
         assert np.all(lo>=[-27,-4.5,-5.5]) and np.all(hi<=[30,4.5,6])
     if name=='weapon_gastraphetes':
         assert np.all(lo>=[-35,-27,-4]) and np.all(hi<=[38,27,5])
+    if name=='weapon_blunderbuss':
+        assert np.all(lo>=[-32,-5,-6]) and np.all(hi<=[37,5,7])
     if name in ['crystal_cluster','horn_curved_L','horn_curved_R','horn_spike','pauldron','helm_sentinel','basalt_shoulder']:
         assert abs(lo[2])<1e-6
     if name=='helm_sentinel':
