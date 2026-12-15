@@ -1,6 +1,8 @@
 ﻿#include "World/Ambient/MythWeatherFX.h"
 #include "World/Ambient/MythWeatherWorld.h"
 #include "World/MythEnvironmentDirector.h"
+#include "World/Ambient/MythWaterBody.h"
+#include "Core/MythTypes.h"
 #include "Core/MythVisuals.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -94,10 +96,11 @@ AMythWeatherFX::AMythWeatherFX()
 	DistantSheets = MakeLayerMesh(TEXT("DistantSheets"));
 	Splashes = MakeLayerMesh(TEXT("Splashes"));
 	RainDrops = MakeLayerMesh(TEXT("RainDrops"));
+	NearDrops = MakeLayerMesh(TEXT("NearDrops"));
 	AshFlakes = MakeLayerMesh(TEXT("AshFlakes"));
 	Motes = MakeLayerMesh(TEXT("Motes"));
 	Fireflies = MakeLayerMesh(TEXT("Fireflies"));
-	for (UInstancedStaticMeshComponent* Mesh : { Splashes.Get(), RainDrops.Get(), AshFlakes.Get(), Motes.Get(), Fireflies.Get() })
+	for (UInstancedStaticMeshComponent* Mesh : { Splashes.Get(), RainDrops.Get(), NearDrops.Get(), AshFlakes.Get(), Motes.Get(), Fireflies.Get() })
 	{
 		Mesh->SetUsingAbsoluteLocation(true);
 		Mesh->SetUsingAbsoluteRotation(true);
@@ -156,14 +159,35 @@ void AMythWeatherFX::BeginPlay()
 	}
 
 	// Layer looks. Box half sizes are the wrap volume around the camera (cm).
+	// Rain: a dense box of thin streaks (kept >= ~1.2 px wide by the material, opacity conserved)
+	// and a near layer of a few big soft drops rushing past the lens.
 	DropLayer.Mesh = RainDrops;
-	DropLayer.BoxHalf = FVector(900.f, 900.f, 700.f);
-	DropLayer.InstanceScale = FVector(0.0035f, 0.0035f, 0.38f);
-	DropLayer.FallbackColor = FLinearColor(0.55f, 0.6f, 0.66f);
-	DropLayer.BaseCount = 1400;
-	DropLayer.Opacity = 0.28f;
-	DropLayer.Emissive = 0.9f;
+	DropLayer.BoxHalf = FVector(750.f, 750.f, 550.f);
+	DropLayer.InstanceScale = FVector(0.005f, 0.005f, 0.55f);
+	DropLayer.FallbackColor = FLinearColor(0.75f, 0.8f, 0.86f);
+	DropLayer.BaseCount = 2600;
+	DropLayer.Opacity = 0.55f;
+	DropLayer.Emissive = 2.2f;
+	DropLayer.PixelCover = 0.0022f;
+	DropLayer.Thickness = 0.5f;
+	DropLayer.Rim = 0.6f;
+	DropLayer.NearFade = 12.f;
+	DropLayer.bRain = true;
 	DropLayer.Seed = 11;
+
+	NearDropLayer.Mesh = NearDrops;
+	NearDropLayer.BoxHalf = FVector(230.f, 230.f, 260.f);
+	NearDropLayer.InstanceScale = FVector(0.011f, 0.011f, 0.75f);
+	NearDropLayer.FallbackColor = FLinearColor(0.75f, 0.8f, 0.86f);
+	NearDropLayer.BaseCount = 70;
+	NearDropLayer.Opacity = 0.3f;
+	NearDropLayer.Emissive = 2.6f;
+	NearDropLayer.SoftEdge = 1.f;
+	NearDropLayer.Rim = 1.2f;
+	NearDropLayer.NearFade = 6.f;
+	NearDropLayer.bRound = true;
+	NearDropLayer.bRain = true;
+	NearDropLayer.Seed = 13;
 
 	AshLayer.Mesh = AshFlakes;
 	AshLayer.BoxHalf = FVector(1200.f, 1200.f, 800.f);
@@ -211,7 +235,7 @@ void AMythWeatherFX::BuildAll()
 	bSheetMaterial = RainMaterial != nullptr;
 	bSplashMaterial = SplashMaterial != nullptr;
 
-	for (FMoteLayer* Layer : { &DropLayer, &AshLayer, &MoteLayer, &FireflyLayer })
+	for (FMoteLayer* Layer : { &DropLayer, &NearDropLayer, &AshLayer, &MoteLayer, &FireflyLayer })
 	{
 		if (!Layer->MID && Layer->Mesh)
 		{
@@ -235,6 +259,7 @@ void AMythWeatherFX::BuildAll()
 	BuildSheets();
 	BuildSplashes();
 	BuildLayer(DropLayer);
+	BuildLayer(NearDropLayer);
 	BuildLayer(AshLayer);
 	if (bMoteMaterial)
 	{
@@ -313,7 +338,7 @@ void AMythWeatherFX::BuildSplashes()
 	Splashes->SetStaticMesh(MythVisuals::Plane());
 	Splashes->SetMaterial(0, SplashMID);
 	Splashes->SetWorldLocation(FVector::ZeroVector);
-	const int32 Count = FMath::Clamp(FMath::RoundToInt(48.f * DensityScale()), 12, 64);
+	const int32 Count = FMath::Clamp(FMath::RoundToInt(110.f * DensityScale()), 32, 140);
 	TArray<FTransform> Transforms;
 	Transforms.Init(FTransform(FQuat::Identity, FVector(0.f, 0.f, -1.0e6f), FVector(0.001f)), Count);
 	Splashes->AddInstances(Transforms, false, true);
@@ -330,7 +355,7 @@ void AMythWeatherFX::BuildLayer(FMoteLayer& Layer)
 	Layer.CpuPositions.Reset();
 	Layer.CpuSpeed.Reset();
 	Layer.Cell = FIntVector(MAX_int32, MAX_int32, MAX_int32);
-	Mesh->SetStaticMesh(MythVisuals::Cube());
+	Mesh->SetStaticMesh(Layer.bRound && bMoteMaterial ? MythVisuals::Cylinder() : MythVisuals::Cube());
 	if (Layer.MID)
 	{
 		Mesh->SetMaterial(0, Layer.MID);
@@ -358,6 +383,11 @@ void AMythWeatherFX::BuildLayer(FMoteLayer& Layer)
 			Layer.MID->SetScalarParameterValue(TEXT("Emissive"), Layer.Emissive);
 			Layer.MID->SetScalarParameterValue(TEXT("Sway"), Layer.Sway);
 			Layer.MID->SetScalarParameterValue(TEXT("Glow"), Layer.Glow);
+			Layer.MID->SetScalarParameterValue(TEXT("PixelCover"), Layer.PixelCover);
+			Layer.MID->SetScalarParameterValue(TEXT("Thickness"), FMath::Max(Layer.Thickness, 0.01f));
+			Layer.MID->SetScalarParameterValue(TEXT("SoftEdge"), Layer.SoftEdge);
+			Layer.MID->SetScalarParameterValue(TEXT("Rim"), Layer.Rim);
+			Layer.MID->SetScalarParameterValue(TEXT("NearFade"), Layer.NearFade);
 			Layer.MID->SetVectorParameterValue(TEXT("Color"), Layer.FallbackColor);
 			Layer.MID->SetScalarParameterValue(TEXT("Level"), 0.f);
 		}
@@ -425,7 +455,11 @@ void AMythWeatherFX::UpdateLayer(FMoteLayer& Layer, const FVector& Camera, float
 		Layer.MID->SetScalarParameterValue(TEXT("TimeStamp"), Now);
 		Layer.MID->SetVectorParameterValue(TEXT("Velocity"), FLinearColor(Layer.Velocity.X, Layer.Velocity.Y, Layer.Velocity.Z, 0.f));
 		Layer.MID->SetScalarParameterValue(TEXT("Level"), Layer.Level);
-		Layer.MID->SetScalarParameterValue(TEXT("Brightness"), Brightness);
+		Layer.MID->SetScalarParameterValue(TEXT("Brightness"), Layer.bRain ? RainBrightness : Brightness);
+		if (Layer.bRain)
+		{
+			Layer.MID->SetVectorParameterValue(TEXT("Color"), RainColor);
+		}
 		// Streaks lean along their fall: the top of a drop trails behind it.
 		const FVector2D Tilt = Layer.Velocity.Z < -1.f ? FVector2D(Layer.Velocity.X, Layer.Velocity.Y) / Layer.Velocity.Z : FVector2D::ZeroVector;
 		Layer.MID->SetVectorParameterValue(TEXT("Tilt"), FLinearColor(Tilt.X, Tilt.Y, 0.f, 0.f));
@@ -505,20 +539,49 @@ void AMythWeatherFX::UpdateSplashes(const FVector& Camera)
 		}
 	}
 	// A few rings per update find new ground spots around the camera; the rest keep looping.
-	const int32 PerUpdate = FMath::Clamp(Count / 8, 2, 6);
+	// Most land close to the player (where they read), biased forward of the view.
+	const int32 PerUpdate = FMath::Clamp(Count / 8, 4, 14);
+	FVector Forward = FVector::ZeroVector;
+	if (APlayerController* ViewPC = World->GetFirstPlayerController())
+	{
+		if (ViewPC->PlayerCameraManager)
+		{
+			Forward = ViewPC->PlayerCameraManager->GetCameraRotation().Vector().GetSafeNormal2D();
+		}
+	}
 	for (int32 Step = 0; Step < PerUpdate; ++Step)
 	{
 		const int32 Index = NextSplash;
 		NextSplash = (NextSplash + 1) % Count;
 		const float Angle = FMath::FRandRange(0.f, 2.f * PI);
-		const float Distance = FMath::Sqrt(FMath::FRand()) * 850.f + 60.f;
-		const FVector Probe = Camera + FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
+		const float Distance = FMath::Square(FMath::FRand()) * 650.f + 40.f;
+		FVector Probe = Camera + FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.f);
+		if (FMath::FRand() < 0.5f)
+		{
+			// Half of them in front of the camera, where the player looks.
+			Probe += Forward * (Distance * 0.6f);
+		}
 		FHitResult Hit;
 		FTransform Transform(FQuat::Identity, FVector(0.f, 0.f, -1.0e6f), FVector(0.001f));
-		if (World->LineTraceSingleByChannel(Hit, Probe + FVector(0.f, 0.f, 120.f), Probe - FVector(0.f, 0.f, 1500.f), ECC_Visibility, Params)
-			&& Hit.ImpactNormal.Z > 0.6f && Hit.ImpactPoint.Z < Camera.Z - 30.f)
+		const FVector Top = Probe + FVector(0.f, 0.f, 120.f);
+		const FVector Bottom = Probe - FVector(0.f, 0.f, 1200.f);
+		bool bFound = World->LineTraceSingleByChannel(Hit, Top, Bottom, ECC_Visibility, Params)
+			&& Hit.ImpactNormal.Z > 0.6f && Hit.ImpactPoint.Z < Camera.Z - 30.f;
+		bool bWater = false;
+		// Water surfaces only block weapon traces: rings on ponds and rivers too.
+		FHitResult WaterHit;
+		if (World->LineTraceSingleByChannel(WaterHit, Top, Bottom, ECC_MythWeapon, Params)
+			&& Cast<AMythWaterBody>(WaterHit.GetActor()) && (!bFound || WaterHit.ImpactPoint.Z > Hit.ImpactPoint.Z)
+			&& WaterHit.ImpactPoint.Z < Camera.Z - 30.f)
 		{
-			const float Size = FMath::FRandRange(0.16f, 0.32f);
+			Hit = WaterHit;
+			Hit.ImpactNormal = FVector::UpVector;
+			bFound = true;
+			bWater = true;
+		}
+		if (bFound)
+		{
+			const float Size = FMath::FRandRange(0.22f, 0.45f) * (bWater ? 1.3f : 1.f);
 			Transform = FTransform(FRotator(0.f, FMath::FRandRange(0.f, 360.f), 0.f), Hit.ImpactPoint + Hit.ImpactNormal * 1.5f, FVector(Size, Size, 1.f));
 		}
 		Splashes->UpdateInstanceTransform(Index, Transform, true, false, true);
@@ -531,29 +594,42 @@ void AMythWeatherFX::UpdateMaterials()
 	const float Lean = 0.12f;
 	if (SheetMID)
 	{
-		SheetMID->SetScalarParameterValue(TEXT("Intensity"), SheetLevel * 0.55f);
-		SheetMID->SetScalarParameterValue(TEXT("Brightness"), Brightness);
-		SheetMID->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.62f, 0.66f, 0.72f));
+		// Near sheets: fine bright streaks around the player, fading out between ~2 and ~11 m overhead.
+		SheetMID->SetScalarParameterValue(TEXT("Intensity"), SheetLevel * 0.8f);
+		SheetMID->SetScalarParameterValue(TEXT("Brightness"), RainBrightness);
+		SheetMID->SetVectorParameterValue(TEXT("Color"), RainColor);
+		SheetMID->SetScalarParameterValue(TEXT("Threshold"), 0.52f);
+		SheetMID->SetScalarParameterValue(TEXT("Sharpness"), 5.f);
+		SheetMID->SetScalarParameterValue(TEXT("Haze"), 0.05f);
+		SheetMID->SetScalarParameterValue(TEXT("TopFade"), 1100.f);
 		SheetMID->SetVectorParameterValue(TEXT("Tilt"), FLinearColor(-Wind.X * Lean, -Wind.Y * Lean, 0.f, 0.f));
 	}
 	if (DistantMID && Director.IsValid())
 	{
 		// Rain curtains, or brown ash walls in an ash storm.
 		const float AshShare = Director->GetAshLevel() / FMath::Max(Director->GetAshLevel() + Director->GetRainIntensity(), 0.01f);
-		DistantMID->SetScalarParameterValue(TEXT("Intensity"), DistantLevel * 0.45f);
-		DistantMID->SetScalarParameterValue(TEXT("Brightness"), Brightness);
-		DistantMID->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(FLinearColor(0.5f, 0.54f, 0.6f), FLinearColor(0.3f, 0.27f, 0.24f), AshShare));
-		DistantMID->SetScalarParameterValue(TEXT("Speed"), FMath::Lerp(14.f, 2.f, AshShare));
-		DistantMID->SetScalarParameterValue(TEXT("Columns"), 0.25f);
-		DistantMID->SetScalarParameterValue(TEXT("Rows"), 0.02f);
+		// Soft grey-blue curtains: big, slow noise blobs (metres), mostly haze, no thin lines.
+		// Speed is in noise units: Rows 0.0009 * ~1000 cm/s fall = 0.9.
+		DistantMID->SetScalarParameterValue(TEXT("Intensity"), DistantLevel * 0.5f);
+		DistantMID->SetScalarParameterValue(TEXT("Brightness"), FMath::Lerp(RainBrightness, Brightness, AshShare));
+		DistantMID->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(FLinearColor(0.5f, 0.56f, 0.64f), FLinearColor(0.3f, 0.27f, 0.24f), AshShare));
+		DistantMID->SetScalarParameterValue(TEXT("Speed"), FMath::Lerp(0.9f, 0.12f, AshShare));
+		DistantMID->SetScalarParameterValue(TEXT("Columns"), 0.004f);
+		DistantMID->SetScalarParameterValue(TEXT("Rows"), 0.0009f);
+		DistantMID->SetScalarParameterValue(TEXT("Threshold"), 0.35f);
+		DistantMID->SetScalarParameterValue(TEXT("Sharpness"), 1.5f);
+		DistantMID->SetScalarParameterValue(TEXT("Haze"), 0.35f);
+		DistantMID->SetScalarParameterValue(TEXT("TopFade"), 100000.f);
 		DistantMID->SetVectorParameterValue(TEXT("Tilt"), FLinearColor(-Wind.X * Lean, -Wind.Y * Lean, 0.f, 0.f));
 	}
 	if (SplashMID)
 	{
 		SplashMID->SetScalarParameterValue(TEXT("Loop"), 1.f);
 		SplashMID->SetScalarParameterValue(TEXT("Spout"), 0.f);
-		SplashMID->SetScalarParameterValue(TEXT("Intensity"), RainLevel);
-		SplashMID->SetScalarParameterValue(TEXT("Brightness"), Brightness);
+		SplashMID->SetScalarParameterValue(TEXT("Intensity"), FMath::Min(RainLevel * 1.8f, 1.4f));
+		SplashMID->SetScalarParameterValue(TEXT("Brightness"), RainBrightness * 1.2f);
+		SplashMID->SetVectorParameterValue(TEXT("Color"), RainColor);
+		SplashMID->SetScalarParameterValue(TEXT("Rate"), 1.8f);
 	}
 }
 
@@ -625,13 +701,18 @@ void AMythWeatherFX::Tick(float DeltaSeconds)
 		}
 		const float Open = 1.f - Shelter;
 		Brightness = FMath::Lerp(0.1f, 1.f, Daylight) * FMath::Lerp(1.f, 0.6f, Overcast) + Flash * 0.8f;
+		// Rain catches sky light (it stays readable under clouds and at dusk) and flares with lightning.
+		RainBrightness = FMath::Lerp(0.18f, 1.f, Daylight) * FMath::Lerp(1.f, 0.8f, Overcast) + Flash * 1.5f;
+		RainColor = FMath::Lerp(FLinearColor(0.45f, 0.5f, 0.62f), FLinearColor(0.78f, 0.82f, 0.88f), Daylight);
 
-		RainLevel = FMath::FInterpConstantTo(RainLevel, Rain * Open, Step, 0.6f);
+		RainLevel = FMath::FInterpConstantTo(RainLevel, Rain * Open, Step, 1.f);
 		SheetLevel = RainLevel;
 		DistantLevel = FMath::FInterpConstantTo(DistantLevel, FMath::Max(Rain, Ash * 0.8f) * (1.f - 0.6f * Shelter), Step, 0.4f);
 
 		DropLayer.Target = Rain * Open;
 		DropLayer.Velocity = FVector(Wind.X * 350.f, Wind.Y * 350.f, -1050.f);
+		NearDropLayer.Target = DropLayer.Target;
+		NearDropLayer.Velocity = DropLayer.Velocity * 1.1f;
 		AshLayer.Target = Ash * (1.f - 0.7f * Shelter);
 		AshLayer.Velocity = FVector(Wind.X * 260.f, Wind.Y * 260.f, -70.f);
 		MoteLayer.Target = Daylight * (1.f - Rain) * (1.f - Ash) * (1.f - 0.6f * Overcast);
@@ -639,7 +720,7 @@ void AMythWeatherFX::Tick(float DeltaSeconds)
 		FireflyLayer.Target = (1.f - Daylight) * (1.f - Rain) * (1.f - Ash);
 		FireflyLayer.Velocity = FVector(Wind.X * 8.f, Wind.Y * 8.f, 0.f);
 
-		for (FMoteLayer* Layer : { &DropLayer, &AshLayer, &MoteLayer, &FireflyLayer })
+		for (FMoteLayer* Layer : { &DropLayer, &NearDropLayer, &AshLayer, &MoteLayer, &FireflyLayer })
 		{
 			UpdateLayer(*Layer, Camera, Step, true);
 		}
@@ -676,6 +757,7 @@ void AMythWeatherFX::Tick(float DeltaSeconds)
 			const float Step = MythWeatherFXLocal::CpuInterval - CpuTimer;
 			CpuTimer = MythWeatherFXLocal::CpuInterval;
 			UpdateCpuLayer(DropLayer, Camera, Step);
+			UpdateCpuLayer(NearDropLayer, Camera, Step);
 			UpdateCpuLayer(AshLayer, Camera, Step);
 			UpdateCpuLayer(FireflyLayer, Camera, Step);
 		}

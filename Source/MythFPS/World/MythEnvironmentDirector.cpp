@@ -185,6 +185,9 @@ void AMythEnvironmentDirector::AnnounceWeather(EMythWeather Next)
 void AMythEnvironmentDirector::ForceWeather(EMythWeather NewWeather)
 {
 	WeatherTimer = WeatherChangeIntervalSeconds;
+	// Console / scripted switches must show at once: ~3 s to full rain instead of ~30 s.
+	FastBlendTime = 6.f;
+	MaterialTimer = 0.f;
 	if (NewWeather != TargetWeather)
 	{
 		TargetWeather = NewWeather;
@@ -276,17 +279,22 @@ void AMythEnvironmentDirector::UpdateWeather(float DeltaSeconds)
 	default: break;
 	}
 	const float TargetOvercast = TargetWeather == EMythWeather::Clear ? 0.f : 1.f;
-	Overcast = FMath::FInterpConstantTo(Overcast, TargetOvercast, DeltaSeconds, 1.f / 20.f);
-	Ash = FMath::FInterpConstantTo(Ash, TargetAsh, DeltaSeconds, 1.f / 25.f);
-	Thunder = FMath::FInterpConstantTo(Thunder, TargetThunder, DeltaSeconds, 1.f / 20.f);
+	// After ForceWeather every layer blends about eight times faster and rain does not wait for clouds.
+	const bool bFast = FastBlendTime > 0.f;
+	FastBlendTime = FMath::Max(0.f, FastBlendTime - DeltaSeconds);
+	const float Speed = bFast ? 8.f : 1.f;
+	Overcast = FMath::FInterpConstantTo(Overcast, TargetOvercast, DeltaSeconds, Speed / 20.f);
+	Ash = FMath::FInterpConstantTo(Ash, TargetAsh, DeltaSeconds, Speed / 25.f);
+	Thunder = FMath::FInterpConstantTo(Thunder, TargetThunder, DeltaSeconds, Speed / 20.f);
 	// Rain waits for the clouds to gather, and stops a little faster than it starts.
-	const float RainGate = TargetRain > Rain ? FMath::Clamp((Overcast - 0.5f) * 2.f, 0.f, 1.f) : 1.f;
-	Rain = FMath::FInterpConstantTo(Rain, TargetRain * RainGate, DeltaSeconds, TargetRain > Rain ? 1.f / 18.f : 1.f / 12.f);
+	const float RainGate = (TargetRain > Rain && !bFast) ? FMath::Clamp((Overcast - 0.5f) * 2.f, 0.f, 1.f) : 1.f;
+	Rain = FMath::FInterpConstantTo(Rain, TargetRain * RainGate, DeltaSeconds, bFast ? 0.45f : (TargetRain > Rain ? 1.f / 18.f : 1.f / 12.f));
 	Storminess = FMath::Max3(Ash, Thunder * 0.75f, Rain * 0.25f);
-	// Wet in about 40 s of heavy rain; dries over a few minutes (faster under a clear sky).
+	// Soaks fast: ~0.6 after 20 s of rain (0.6), full in ~35 s; dries over a few minutes
+	// (faster under a clear sky).
 	if (Rain > 0.05f)
 	{
-		Wetness = FMath::Min(1.f, Wetness + DeltaSeconds * Rain / 40.f);
+		Wetness = FMath::Min(1.f, Wetness + DeltaSeconds * FMath::Min(Rain * 1.7f, 1.f) / 33.f);
 	}
 	else
 	{

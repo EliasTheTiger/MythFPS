@@ -747,7 +747,7 @@ def make_pbr_master():
     ov_color = g.vector("OverlayColor", (1, 1, 1))
     cavity = g.scalar("CavityStrength", 0.6)
     puddle_amount = g.scalar("PuddleAmount", 0.5)
-    wet_dark = g.scalar("WetDarkening", 0.45)
+    wet_dark = g.scalar("WetDarkening", 0.6)
     emissive_color = g.vector("EmissiveColor", (0.1, 0.95, 0.8))
     emissive_strength = g.scalar("EmissiveStrength", 0.0)
     pulse_speed = g.scalar("PulseSpeed", 1.0)
@@ -871,17 +871,45 @@ def make_pbr_master():
     # ---- wetness: darker, glossier; puddles collect in low spots of up-facing ground
     wet = wetness_terms(g, world_params, nz)
     if wet is not None:
+        # Soaked porous surfaces: much darker (x0.4 at full wetness) and near-mirror gloss (~0.1).
         color = g.mul(color, g.lerp(1.0, g.sub(1.0, wet_dark), wet))
-        rough = g.lerp(rough, g.mul(rough, 0.3), wet)
+        rough = g.lerp(rough, g.binary(unreal.MaterialExpressionMin, rough, g_const(g, 0.1)), wet)
         metal = g.lerp(metal, g.mul(metal, 0.8), wet)
-        h = g.mask(g_sample(g, tex_h, uv_z, ST.SAMPLERTYPE_LINEAR_GRAYSCALE), r=True)
         flat = g_sat(g, g.mul(g.sub(nz, 0.85), 8.0))
+        # Puddles: in the height map's low spots (bPuddles), otherwise in low patches of the
+        # macro noise, so every flat floor collects some water in rain.
+        h = g.mask(g_sample(g, tex_h, uv_z, ST.SAMPLERTYPE_LINEAR_GRAYSCALE), r=True)
         level = g.add(g.mul(g.mul(wet, puddle_amount), 0.9), g.mul(g.sub(m_g, 0.5), 0.5))
         puddle_on = g.mul(g_sat(g, g.mul(g.sub(level, h), 10.0)), g.mul(flat, wet))
-        puddle = g_switch(g, "bPuddles", puddle_on, g_const(g, 0.0))
+        macro_level = g.mul(g.mul(wet, puddle_amount), 0.6)
+        puddle_macro = g.mul(g_sat(g, g.mul(g.sub(macro_level, g.mul(m_r, 0.8)), 12.0)), g.mul(flat, wet))
+        puddle = g_switch(g, "bPuddles", puddle_on, puddle_macro)
         color = g.lerp(color, g.mul(color, 0.6), puddle)
-        rough = g.lerp(rough, 0.04, puddle)
+        rough = g.lerp(rough, 0.03, puddle)
         normal = g.unary(unreal.MaterialExpressionNormalize, g.lerp(normal, nrm, puddle))
+
+        # Rain ripples on up-facing ground while it rains: one expanding ring per 22 cm cell with
+        # a hashed phase (no noise lookups), strongest in puddles. Skipped in bCheapMode.
+        rain_now = g_mpc(g, world_params, "RainIntensity")
+        r_time = g.node(unreal.MaterialExpressionTime, -1800)
+        # Wrapped every 256 cells (56 m) first: plain floats from here on, precise anywhere.
+        cell = g.mul(g.unary(unreal.MaterialExpressionFrac, g.div(g.mask(wp, r=True, g=True), 22.0 * 256.0)), 256.0)
+        cell_id = g.unary(unreal.MaterialExpressionFloor, cell)
+        local = g.sub(g.unary(unreal.MaterialExpressionFrac, cell), 0.5)
+        hash_in = g.add(g.mul(g.mask(cell_id, r=True), 12.9898), g.mul(g.mask(cell_id, g=True), 78.233))
+        rnd = g.unary(unreal.MaterialExpressionFrac,
+                      g.mul(g.unary(unreal.MaterialExpressionSine, hash_in, period=6.283185), 43758.55))
+        phase = g.unary(unreal.MaterialExpressionFrac, g.add(g.mul(r_time, 1.4), g.mul(rnd, 7.0)))
+        dist = g.node(unreal.MaterialExpressionDistance)
+        g.link(local, dist, "A")
+        g.link(g_const2(g, 0.0, 0.0), dist, "B")
+        ring = g.mul(g_sat(g, g.sub(1.0, g.mul(g.unary(unreal.MaterialExpressionAbs, g.sub(dist, g.mul(phase, 0.42))), 14.0))),
+                     g.sub(1.0, phase))
+        active = g_sat(g, g.mul(g.sub(g.mul(rain_now, 1.3), rnd), 4.0))
+        strength = g.mul(g.mul(active, flat), g.add(g.mul(puddle, 0.6), 0.4))
+        ripple_xy = g.mul(g.div(local, g.add(dist, 0.03)), g.mul(g.mul(ring, strength), 0.7))
+        normal_rippled = g.unary(unreal.MaterialExpressionNormalize, g.add(normal, g.append(ripple_xy, g_const(g, 0.0))))
+        normal = g_switch(g, "bCheapMode", normal, normal_rippled)
 
     # ---- emissive (ichor cracks on basalt), dominant projection
     emis = g_sample(g, tex_e, uv_dom, ST.SAMPLERTYPE_LINEAR_GRAYSCALE)

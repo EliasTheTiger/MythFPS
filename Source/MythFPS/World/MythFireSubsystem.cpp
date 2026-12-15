@@ -6,6 +6,10 @@
 #include "Core/MythAudio.h"
 #include "World/Ambient/MythLifeBanner.h"
 #include "World/Ambient/MythLifeLights.h"
+#include "World/MythEnvironmentDirector.h"
+#include "Core/MythFx.h"
+#include "EngineUtils.h"
+#include "CollisionQueryParams.h"
 
 UMythFireSubsystem* UMythFireSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -103,4 +107,54 @@ int32 UMythFireSubsystem::GetBurningCellCount() const
 		}
 	}
 	return Count;
+}
+
+float UMythFireSubsystem::GetRainDouse(const FVector& Location, const AActor* IgnoreActor) const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return 0.f;
+	}
+	if (!CachedDirector.IsValid())
+	{
+		for (TActorIterator<AMythEnvironmentDirector> It(World); It; ++It)
+		{
+			CachedDirector = *It;
+			break;
+		}
+	}
+	const AMythEnvironmentDirector* Director = CachedDirector.Get();
+	const float Rain = Director ? Director->GetRainIntensity() : 0.f;
+	if (Rain <= RainDouseThreshold)
+	{
+		return 0.f;
+	}
+	// Under a roof, a bridge or an overhang the fire stays dry.
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(MythFireRainShelter), false, IgnoreActor);
+	FHitResult Hit;
+	const FVector Start = Location + FVector(0.f, 0.f, 60.f);
+	if (World->LineTraceSingleByChannel(Hit, Start, Start + FVector(0.f, 0.f, 3000.f), ECC_Visibility, Params))
+	{
+		return 0.f;
+	}
+	// 0.6 (Rain weather) already counts as a full douse; just above the threshold still slows fire.
+	return FMath::Clamp((Rain - RainDouseThreshold) / 0.3f, 0.2f, 1.f);
+}
+
+void UMythFireSubsystem::NotifyDoused(const FVector& Location, float Size)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	AMythSteamPuff::Spawn(World, Location, FMath::Clamp(Size, 20.f, 120.f));
+	const float Now = static_cast<float>(World->GetTimeSeconds());
+	if (Now - LastHissTime > 0.35f)
+	{
+		LastHissTime = Now;
+		// The geyser jet is band-passed white noise: quiet and pitched up it reads as a steam hiss.
+		UMythAudioSubsystem::PlayAt(this, TEXT("GeyserErupt"), Location, 0.35f, 1.6f);
+	}
 }

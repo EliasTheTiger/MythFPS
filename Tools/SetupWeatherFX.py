@@ -294,6 +294,7 @@ def make_rain(world, names):
     sharp = g.scalar("Sharpness", 6.0)
     haze = g.scalar("Haze", 0.04)
     near_fade = g.scalar("NearFade", 60.0)
+    top_fade = g.scalar("TopFade", 100000.0)
     tilt = g.vector("Tilt", (0.0, 0.0, 0.0))
 
     # World position modulo 20 m around the camera: precise floats anywhere in the world.
@@ -313,7 +314,9 @@ def make_rain(world, names):
     edge = g.mul(edge_u, edge_v)
     depth = g.node(unreal.MaterialExpressionPixelDepth, -1600)
     near = g.sat(g.div(g.sub(depth, near_fade), 200.0))
-    opacity = g.mul(g.mul(g.mul(g.add(streak, haze), intensity), edge), near)
+    # Near rings fade out above TopFade (cm over the camera): rain is seen around, not overhead.
+    top = g.sat(g.div(g.sub(top_fade, g.mask(g.sub(wp, cam), b=True)), 900.0))
+    opacity = g.mul(g.mul(g.mul(g.mul(g.add(streak, haze), intensity), edge), near), top)
 
     lit = g.mul(color, brightness)
     g.out(lit, MP.MP_EMISSIVE_COLOR)
@@ -351,6 +354,13 @@ def make_mote(world, names):
     glow = g.scalar("Glow", 0.0)
     tilt = g.vector("Tilt", (0.0, 0.0, 0.0))
     near_fade = g.scalar("NearFade", 40.0)
+    # Rain readability (0 = off for ash, motes, fireflies): PixelCover is the cm a pixel spans per
+    # cm of distance; a streak thinner than that (Thickness, cm) is widened in the vertex shader and
+    # its opacity divided by the same factor, so far drops neither vanish nor shimmer.
+    pixel_cover = g.scalar("PixelCover", 0.0)
+    thickness = g.scalar("Thickness", 1.0)
+    soft_edge = g.scalar("SoftEdge", 0.0)
+    rim = g.scalar("Rim", 0.0)
 
     # Camera-relative first (large world coordinates stay precise).
     rel = g.sub(op, cam)
@@ -375,14 +385,26 @@ def make_mote(world, names):
     local = g.sub(wp, op)
     shrink = g.mul(local, g.sub(scale, 1.0))
     lean = g.mul(g.mul(g.mask(local, b=True), scale), tilt)
-    g.out(g.add(g.add(move, shrink), lean), MP.MP_WORLD_POSITION_OFFSET)
+    widen_v = g.maxf(g.div(g.mul(dist, pixel_cover), thickness), 1.0)
+    local_xy = g.append(g.mask(local, r=True, g=True), g.const(0.0))
+    widen = g.mul(g.mul(local_xy, g.sub(widen_v, 1.0)), scale)
+    g.out(g.add(g.add(g.add(move, shrink), lean), widen), MP.MP_WORLD_POSITION_OFFSET)
 
     # Fireflies blink (Glow = 1); everything else glows steadily.
     blink = g.sat(g.sub(g.mul(g.sine(g.add(g.mul(time, 2.1), g.mul(rnd, 37.0))), 2.0), 0.4))
     pulse = g.lerp(1.0, blink, glow)
-    emissive = g.mul(g.mul(g.mul(color, emissive_p), brightness), pulse)
+    # Edge terms from the facing ratio (round drop meshes: soft borders, bright glinting rims).
+    ndv_dot = g.node(unreal.MaterialExpressionDotProduct)
+    g.link(g.node(unreal.MaterialExpressionVertexNormalWS, -1600), ndv_dot, "A")
+    g.link(g.node(unreal.MaterialExpressionCameraVectorWS, -1600), ndv_dot, "B")
+    ndv = g.absf(ndv_dot)
+    soft = g.lerp(1.0, g.sat(g.mul(ndv, 1.6)), soft_edge)
+    rim_term = g.add(g.mul(g.one_minus(ndv), rim), 1.0)
+    widen_p = g.maxf(g.div(g.mul(g.node(unreal.MaterialExpressionPixelDepth, -1600), pixel_cover), thickness), 1.0)
+
+    emissive = g.mul(g.mul(g.mul(g.mul(color, emissive_p), brightness), pulse), rim_term)
     g.out(emissive, MP.MP_EMISSIVE_COLOR)
-    g.out(g.sat(g.mul(opacity_p, level)), MP.MP_OPACITY)
+    g.out(g.sat(g.div(g.mul(g.mul(opacity_p, level), soft), widen_p)), MP.MP_OPACITY)
     return m
 
 
@@ -412,7 +434,8 @@ def make_splash(world, names):
     ring = g.mul(g.sat(g.one_minus(g.mul(g.absf(g.sub(d, p)), 9.0))), fade)
     ring2 = g.mul(g.mul(g.sat(g.one_minus(g.mul(g.absf(g.sub(d, g.mul(p, 0.55))), 12.0))), fade), 0.6)
     inside = g.sat(g.mul(g.one_minus(d), 6.0))
-    rings = g.mul(g.add(ring, ring2), inside)
+    impact = g.mul(g.sat(g.one_minus(g.mul(d, 3.0))), g.sat(g.one_minus(g.mul(p, 4.0))))
+    rings = g.add(g.mul(g.add(ring, ring2), inside), g.mul(impact, 0.9))
     spout_op = g.mul(fade, 0.55)
     opacity = g.mul(g.lerp(rings, spout_op, spout), intensity)
 

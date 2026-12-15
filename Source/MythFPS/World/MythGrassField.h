@@ -33,6 +33,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fire") float SpreadChancePerSecond = 0.9f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fire") float DamagePerSecond = 14.f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fire") int32 MaxFlames = 36;
+	/** Burn speed multiplier under a full downpour (cells burn out this much faster; no spreading in rain). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Fire") float RainBurnoutMultiplier = 3.5f;
 
 	void IgniteSphere(const FVector& Location, float Radius, AController* InInstigator);
 	int32 GetBurningCellCount() const { return BurningCount; }
@@ -71,4 +73,7 @@ private:
 	float DamageAccumulator = 0.f;
 	TWeakObjectPtr<AController> LastInstigator;
 	bool bVisualsDirty = false;
+	/** Rain on the field (UMythFireSubsystem::GetRainDouse), polled every 0.5 s while burning. */
+	float RainDouse = 0.f;
+	float RainCheckTimer = 0.f;
 };

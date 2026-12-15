@@ -326,3 +326,104 @@ void AMythFlame::Tick(float DeltaSeconds)
 	Light->SetIntensity(Size * 160.f * LightFlicker * Fade);
 	Light->SetRelativeLocation(FVector(0.f, 0.f, Size * 0.8f));
 }
+
+// ---------------------------------------------------------------------------
+// Steam (fire put out by rain)
+// ---------------------------------------------------------------------------
+
+int32 AMythSteamPuff::Active = 0;
+
+AMythSteamPuff::AMythSteamPuff()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	RootComponent = Root;
+	for (int32 Index = 0; Index < 2; ++Index)
+	{
+		UStaticMeshComponent* Quad = CreateDefaultSubobject<UStaticMeshComponent>(*FString::Printf(TEXT("Steam%d"), Index));
+		Quad->SetupAttachment(Root);
+		MythFxPrivate::MakeFxOnly(Quad);
+		Quad->SetRelativeRotation(FRotator(0.f, 30.f + Index * 90.f, 90.f));
+		Quad->SetRelativeScale3D(FVector(0.01f));
+		Quads.Add(Quad);
+	}
+}
+
+AMythSteamPuff* AMythSteamPuff::Spawn(UWorld* World, const FVector& Location, float InSize, float InDuration)
+{
+	if (!World || World->GetNetMode() == NM_DedicatedServer || Active >= MaxActive)
+	{
+		return nullptr;
+	}
+	UMaterialInterface* SmokeMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Myth/Materials/M_MythSmoke.M_MythSmoke"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!SmokeMaterial || !MythVisuals::Plane())
+	{
+		// No smoke material: a short pale puff instead (no light).
+		AMythBurst::Spawn(World, Location + FVector(0.f, 0.f, InSize * 0.5f), FLinearColor(0.16f, 0.17f, 0.18f), InSize * 0.8f, 0.7f, 0.f);
+		return nullptr;
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AMythSteamPuff* Puff = World->SpawnActor<AMythSteamPuff>(AMythSteamPuff::StaticClass(), FTransform(Location), Params);
+	if (!Puff)
+	{
+		return nullptr;
+	}
+	++Active;
+	Puff->bCounted = true;
+	Puff->Size = FMath::Max(InSize, 10.f);
+	Puff->Duration = FMath::Max(InDuration, 0.3f);
+	const float Seed = FMath::FRandRange(0.f, 100.f);
+	for (int32 Index = 0; Index < Puff->Quads.Num(); ++Index)
+	{
+		UStaticMeshComponent* Quad = Puff->Quads[Index];
+		Quad->SetStaticMesh(MythVisuals::Plane());
+		UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(SmokeMaterial, Puff);
+		Mid->SetScalarParameterValue(TEXT("Seed"), Seed + Index * 4.7f);
+		Mid->SetScalarParameterValue(TEXT("RiseSpeed"), 120.f);
+		Mid->SetScalarParameterValue(TEXT("Opacity"), 0.f);
+		// Pale steam, not the dark soot of a fire.
+		Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.42f, 0.44f, 0.46f));
+		Quad->SetMaterial(0, Mid);
+		Puff->Mids.Add(Mid);
+	}
+	Puff->SetLifeSpan(Puff->Duration + 0.1f);
+	return Puff;
+}
+
+void AMythSteamPuff::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (bCounted)
+	{
+		bCounted = false;
+		Active = FMath::Max(Active - 1, 0);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void AMythSteamPuff::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	const float T = FMath::Clamp(Age / Duration, 0.f, 1.f);
+	// Fast billow, slow fade while it swells and rises.
+	const float Fade = FMath::Clamp(T * 8.f, 0.f, 1.f) * (1.f - T) * (1.f - T);
+	const float Width = Size * (1.4f + 2.2f * T);
+	const float Height = Size * (2.2f + 3.5f * T);
+	for (int32 Index = 0; Index < Quads.Num(); ++Index)
+	{
+		Quads[Index]->SetRelativeScale3D(FVector(Width / 100.f, Height / 100.f, 1.f));
+		Quads[Index]->SetRelativeLocation(FVector(0.f, 0.f, Height * 0.5f + Size * 0.6f * T));
+	}
+	for (UMaterialInstanceDynamic* Mid : Mids)
+	{
+		if (Mid)
+		{
+			Mid->SetScalarParameterValue(TEXT("Opacity"), 0.9f * Fade);
+		}
+	}
+	if (Age >= Duration)
+	{
+		Destroy();
+	}
+}

@@ -266,8 +266,10 @@ void AMythBanner::Ignite(AController* InInstigator)
 		return;
 	}
 	bBurning = true;
-	Burn = 0.f;
+	// Burn is kept: a banner the rain put out goes on burning from its charred edge.
 	BurnInstigator = InInstigator;
+	// In the rain the flame still catches, but only for about half a second.
+	RainCheckTimer = 0.6f;
 	Flutter = FMath::Max(Flutter, 2.f);
 	// Fire climbs from the bottom hem.
 	const FVector Hem = GetActorLocation() - GetActorUpVector() * (Length * 0.92f);
@@ -420,6 +422,17 @@ void AMythBanner::UpdateCpuWave(float DeltaSeconds)
 
 void AMythBanner::UpdateBurn(float DeltaSeconds)
 {
+	RainCheckTimer -= DeltaSeconds;
+	if (RainCheckTimer <= 0.f)
+	{
+		RainCheckTimer = 0.5f;
+		UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this);
+		if (Fire && Fire->GetRainDouse(GetClothCenter(), this) > 0.f)
+		{
+			DouseBurn();
+			return;
+		}
+	}
 	Burn = FMath::Clamp(Burn + DeltaSeconds / FMath::Max(BurnDuration, 0.5f), 0.f, 1.f);
 
 	if (bGpuWave && ClothMaterial)
@@ -487,6 +500,21 @@ void AMythBanner::UpdateBurn(float DeltaSeconds)
 	{
 		FinishBurn();
 	}
+}
+
+void AMythBanner::DouseBurn()
+{
+	bBurning = false;
+	if (AMythFlame* Flame = BurnFlame.Get())
+	{
+		if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this))
+		{
+			Fire->NotifyDoused(Flame->GetActorLocation(), FMath::Clamp(Width * 0.35f, 25.f, 60.f));
+		}
+		Flame->Extinguish(0.4f);
+	}
+	BurnFlame.Reset();
+	UpdateTickRate();
 }
 
 void AMythBanner::FinishBurn()

@@ -64,6 +64,8 @@ protected:
 	void UpdateCpuWave(float DeltaSeconds);
 	void UpdateBurn(float DeltaSeconds);
 	void FinishBurn();
+	/** Rain put the fire out: the cloth stays half-charred and can be lit again. */
+	void DouseBurn();
 	void UpdateTickRate();
 
 	UPROPERTY(VisibleAnywhere, Category = "Banner") TObjectPtr<USceneComponent> Root;
@@ -98,6 +100,7 @@ protected:
 	float Seed = 0.f;
 	float CpuAccumulator = 0.f;
 	float RateTimer = 0.f;
+	float RainCheckTimer = 0.f;
 	float AppliedTickInterval = -1.f;
 	bool bNear = false;
 };

@@ -1004,6 +1004,7 @@ void AMythBreakable::Ignite(AController* InInstigator)
 	}
 	bBurning = true;
 	FireInstigator = InInstigator;
+	RainExposure = 0.f;
 	const float H = GetEffectiveHeight();
 	Flame = AMythFlame::Spawn(GetWorld(), GetActorLocation() + FVector(0.f, 0.f, H * 0.3f), GetEffectiveWidth() * 0.2f, true);
 	Health->SetComponentTickEnabled(true);
@@ -1019,6 +1020,23 @@ void AMythBreakable::Ignite(AController* InInstigator)
 
 void AMythBreakable::CheckBurning()
 {
+	// Rain (open sky, > 0.3) puts a burning barricade out after ~2 s: steam and a hiss.
+	if (!bBroken && Health && Health->IsBurning())
+	{
+		if (UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this))
+		{
+			if (Fire->GetRainDouse(GetActorLocation(), this) > 0.f)
+			{
+				RainExposure += 0.5f;
+				if (RainExposure >= 2.f)
+				{
+					const FVector Where = Flame ? Flame->GetActorLocation() : GetActorLocation() + FVector(0.f, 0.f, GetEffectiveHeight() * 0.4f);
+					Fire->NotifyDoused(Where, GetEffectiveWidth() * 0.25f);
+					Health->ExtinguishBurn();
+				}
+			}
+		}
+	}
 	if (bBroken || !Health || !Health->IsBurning())
 	{
 		GetWorld()->GetTimerManager().ClearTimer(BurnTimer);
@@ -1043,6 +1061,8 @@ void AMythBreakable::SpillCoals()
 		return;
 	}
 	UMythFireSubsystem* Fire = UMythFireSubsystem::Get(this);
+	// Coals spilled into the rain only flicker for a moment.
+	const bool bRainOnCoals = Fire && Fire->GetRainDouse(GetActorLocation(), this) > 0.f;
 	for (UStaticMeshComponent* Coal : Coals)
 	{
 		if (!IsValid(Coal))
@@ -1066,7 +1086,7 @@ void AMythBreakable::SpillCoals()
 				{
 					Burning->Extinguish(1.f);
 				}
-			}), FMath::FRandRange(5.f, 8.f), false);
+			}), bRainOnCoals ? FMath::FRandRange(1.2f, 2.f) : FMath::FRandRange(5.f, 8.f), false);
 		}
 	}
 	UMythAudioSubsystem::PlayAt(this, TEXT("FireIgnite"), GetActorLocation());
