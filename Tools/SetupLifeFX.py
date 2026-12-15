@@ -2,10 +2,11 @@
 Пепел Олимпа / MythFPS: materials of the "living world" layer (banners, birds).
 
 Builds, under /Game/Myth/Materials/Life (the C++ looks there via MythLifeUtil::LifeMaterial):
-  M_MythBanner  two-sided masked cloth: wind waves in world position offset (amplitude grows with the
-                distance from the pole, driven by MPC_MythWorld WindStrength / WindDirection), an
-                original procedural border and rayed emblem per pantheon, burn-away dissolve with a
-                glowing edge (parameter Burn 0..1).
+  M_MythBanner  two-sided masked cloth (two-sided foliage shading, DefaultLit fallback): wind waves in
+                world position offset (amplitude grows with the distance from the pole, driven by
+                MPC_MythWorld WindStrength / WindDirection), folds shaded from the wave phase, a fine
+                basket weave (roughness + normal), uneven dye, an original procedural border and rayed
+                emblem per pantheon, burn-away dissolve with a glowing edge (parameter Burn 0..1).
   M_MythBird    two-sided wing material for instanced birds: the wing tips beat in world position
                 offset (per-instance custom data 0 = flap amount, 1 = phase).
 
@@ -190,14 +191,29 @@ def load_world_params():
     return None
 
 
+def set_cloth_shading(m):
+    """Two-sided lit cloth: foliage two-sided shading lets sun through the fabric (it glows with
+    its dye from behind instead of going black); plain DefaultLit two-sided when unavailable."""
+    model = getattr(unreal.MaterialShadingModel, "MSM_TWO_SIDED_FOLIAGE", None)
+    if model is not None and try_set(m, "shading_model", model):
+        return True
+    model = getattr(unreal.MaterialShadingModel, "MSM_DEFAULT_LIT", None)
+    if model is not None:
+        try_set(m, "shading_model", model)
+    return False
+
+
 def make_banner(world_params):
     m = new_asset("M_MythBanner", unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
     try_set(m, "two_sided", True)
     try_set(m, "opacity_mask_clip_value", 0.333)
+    try_set(m, "tangent_space_normal", True)
+    foliage = set_cloth_shading(m)
     set_usage(m, instanced=False)
     g = Graph(m)
 
+    # Parameter names are the ones AMythBanner::ApplyLook sets (MythLifeBanner.cpp): keep in sync.
     field = g.vector("FieldColor", (0.2, 0.035, 0.22))
     trim = g.vector("TrimColor", (0.85, 0.62, 0.2))
     emblem_color = g.vector("EmblemColor", (0.92, 0.7, 0.25))
@@ -211,14 +227,23 @@ def make_banner(world_params):
     flutter = g.scalar("Flutter", 1.0)
     burn = g.scalar("Burn", 0.0)
     seed = g.scalar("Seed", 0.0)
+    thread = g.scalar("ThreadSize", 1.4)          # cm per weave cell
+    fold_shade = g.scalar("FoldShade", 0.28)      # darkening in the wave troughs
 
     uv = g.node(unreal.MaterialExpressionTextureCoordinate, -1600, coordinate_index=0)
     u = g.mask(uv, r=True)
     v = g.mask(uv, g=True)  # 0 at the pole, 1 at the hem
     time = g.node(unreal.MaterialExpressionTime, -1600)
-    world = g.node(unreal.MaterialExpressionWorldPosition, -1600)
+
+    # Cloth-space position in cm (stable on the moving cloth, unlike the world position).
+    width_cm = g.mul(aspect, cloth_length)
+    su = g.mul(u, width_cm)
+    sv = g.mul(v, cloth_length)
+    cloth_pos = g.append(g.append(su, sv), g.mul(seed, 37.0))
 
     # --- Wind waves (vertex shader): travelling waves whose amplitude grows away from the pole ---
+    # Only vertex-safe inputs here (UV, Time, MPC, vertex normal); the pixel shader gets the wave
+    # state through a VertexInterpolator (same pattern as the M_MythBird fix, commit 65bd544).
     strength = g.mpc(world_params, "WindStrength", 0.35)
     direction = g.mpc(world_params, "WindDirection", (0.9, 0.3, 0.0))
     reach = g.add(g.mul(g.mul(v, v), 0.7), g.mul(v, 0.3))
@@ -231,6 +256,15 @@ def make_banner(world_params):
     lean_len = g.mul(g.mul(g.mul(strength, reach), g.mul(cloth_length, 0.12)), exposure)
     lean = g.append(g.mul(g.mask(direction, r=True, g=True), lean_len), g.const(0.0))
     wpo = g.add(ripple, lean)
+
+    # Surface slope along the cloth (d offset / d length): tilts the shading normal so the folds read.
+    cos_phase = g.sine(g.add(phase, 1.570796))
+    slope = g.div(g.mul(g.mul(g.mul(cos_phase, amp), reach), g.mul(frequency, 6.283185)), g.max(cloth_length, 1.0))
+    wave_state = g.append(g.append(g.mul(wave, reach), slope), reach)
+    wave_ps = g.node(unreal.MaterialExpressionVertexInterpolator, -1200)
+    g.link(wave_state, wave_ps)
+    fold_wave = g.mask(wave_ps, r=True)
+    fold_slope = g.mask(wave_ps, g=True)
 
     # --- Emblem: rays around a ring and a disc (ray count per pantheon), measured in widths ---
     ny = g.div(v, aspect)
@@ -245,6 +279,8 @@ def make_banner(world_params):
     ring = g.sat(g.one_minus(g.mul(g.abs(g.sub(r, 0.25)), 45.0)))
     disc = g.sat(g.mul(g.sub(0.1, r), 60.0))
     emblem = g.max(g.max(ring, disc), ray_mask)
+    # Dark stitched outline around the whole emblem so it reads on light and dark fields alike.
+    halo = g.mul(g.sat(g.mul(g.sub(0.37, r), 40.0)), g.sat(g.mul(g.sub(r, 0.345), 40.0)))
 
     # --- Border: solid edge band, a thin inner line and a slanted hatch band between them ---
     edge_u = g.min(u, g.one_minus(u))
@@ -255,13 +291,26 @@ def make_banner(world_params):
     hatch_zone = g.mul(g.sat(g.mul(g.sub(0.1, edge), 100.0)), g.sat(g.mul(g.sub(edge, 0.075), 100.0)))
     hatch = g.mul(hatch_zone, g.sat(g.mul(g.sine(g.mul(g.add(u, ny), 60.0)), 4.0)))
     trim_mask = g.max(g.max(band, line), hatch)
+    embroidery = g.max(trim_mask, emblem)  # gold / dyed thread: a bit glossier than the field
 
-    # Woven fibre variation.
-    weave = g.add(g.mul(g.noise(g.mul(world, 0.35), levels=2), 0.3), 0.85)
-    cloth = g.mul(g.lerp(g.lerp(field, trim, trim_mask), emblem_color, emblem), weave)
+    # --- Weave: a fine basket weave (warp x weft) plus uneven dye, all in cloth space ---
+    cell = g.div(6.283185, g.max(thread, 0.2))
+    warp = g.sine(g.mul(su, cell))
+    weft = g.sine(g.mul(sv, cell))
+    weave = g.add(g.mul(g.mul(warp, weft), 0.5), 0.5)          # 0..1 over-under pattern
+    dye = g.noise(g.mul(cloth_pos, 0.04), levels=3)              # blotchy dye, ~25 cm patches
+    slub = g.noise(g.mul(cloth_pos, 0.35), levels=2)             # thread thickness variation
+    fibre = g.add(g.add(g.mul(dye, 0.22), g.mul(slub, 0.1)), g.add(g.mul(weave, 0.08), 0.8))
+    # Sun-faded toward the hem, richer near the pole.
+    fade = g.sub(1.0, g.mul(v, 0.12))
+    design = g.lerp(g.lerp(field, trim, trim_mask), emblem_color, emblem)
+    design = g.lerp(design, g.mul(field, 0.25), g.mul(halo, 0.85))
+    # Folds: the troughs of the wave sit a little in their own shade.
+    fold = g.sub(1.0, g.mul(g.sat(g.mul(fold_wave, -0.75)), fold_shade))
+    cloth = g.mul(g.mul(design, fibre), g.mul(fade, fold))
 
     # --- Burn-away: the fire eats upward from the hem along a noisy front ---
-    n = g.noise(g.mul(world, 0.02), levels=3)
+    n = g.noise(g.mul(cloth_pos, 0.02), levels=3)
     burn_field = g.add(g.mul(n, 0.35), g.mul(g.one_minus(v), 0.65))
     diff = g.sub(burn_field, g.mul(burn, 1.15))
     burning = g.sat(g.mul(burn, 30.0))
@@ -274,12 +323,26 @@ def make_banner(world_params):
     notch = g.sat(g.mul(g.sub(g.add(g.mul(g.abs(dx), 0.2), 0.9), v), 200.0))
     opacity = g.min(notch, g.sat(g.add(g.mul(diff, 30.0), 0.5)))
 
+    # Tangent-space normal: weave bumps (derivatives of the warp/weft waves) + the fold slope.
+    bump_x = g.mul(g.mul(g.sine(g.add(g.mul(su, cell), 1.570796)), weft), 0.12)
+    bump_y = g.add(g.mul(g.mul(warp, g.sine(g.add(g.mul(sv, cell), 1.570796))), 0.12), g.mul(fold_slope, -0.6))
+    tnormal = g.unary(unreal.MaterialExpressionNormalize, g.append(g.append(bump_x, bump_y), g.const(1.0)))
+
+    roughness = g.sub(g.add(g.mul(weave, 0.1), 0.86), g.mul(embroidery, 0.3))   # ~0.9 wool, ~0.6 thread
+    roughness = g.lerp(roughness, 1.0, char)
+    specular = g.add(g.mul(embroidery, 0.25), 0.3)
+
     g.out(base, MP.MP_BASE_COLOR)
-    g.out(g.const(0.9), MP.MP_ROUGHNESS)
-    g.out(g.const(0.25), MP.MP_SPECULAR)
+    g.out(roughness, MP.MP_ROUGHNESS)
+    g.out(specular, MP.MP_SPECULAR)
+    g.out(tnormal, MP.MP_NORMAL)
+    g.out(g.sub(1.0, g.mul(g.sat(g.mul(fold_wave, -0.75)), 0.35)), MP.MP_AMBIENT_OCCLUSION)
     g.out(emissive, MP.MP_EMISSIVE_COLOR)
     g.out(opacity, MP.MP_OPACITY_MASK)
     g.out(wpo, MP.MP_WORLD_POSITION_OFFSET)
+    if foliage:
+        # Light through the fabric: the dye seen against the sun (no subsurface = black backs).
+        g.out(g.mul(g.lerp(design, g.mul(field, 0.2), char), 0.55), MP.MP_SUBSURFACE_COLOR)
     return m
 
 

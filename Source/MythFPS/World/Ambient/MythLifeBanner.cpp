@@ -34,8 +34,8 @@ namespace MythBannerLocal
 		{
 		case 1: // Mesopotamian: lapis lazuli and gold, an eight-pointed star.
 			return { FLinearColor(0.035f, 0.07f, 0.36f), FLinearColor(0.85f, 0.6f, 0.18f), FLinearColor(0.95f, 0.72f, 0.25f), 8.f };
-		case 2: // Norse: blood red with black, a three-armed whirl.
-			return { FLinearColor(0.36f, 0.025f, 0.02f), FLinearColor(0.018f, 0.016f, 0.015f), FLinearColor(0.02f, 0.018f, 0.016f), 3.f };
+		case 2: // Norse: blood red with a black border, a bone-white three-armed whirl.
+			return { FLinearColor(0.34f, 0.028f, 0.02f), FLinearColor(0.025f, 0.022f, 0.02f), FLinearColor(0.62f, 0.55f, 0.4f), 3.f };
 		case 3: // Slavic: bleached linen with red embroidery, a six-petalled thunder sign.
 			return { FLinearColor(0.78f, 0.75f, 0.66f), FLinearColor(0.5f, 0.035f, 0.025f), FLinearColor(0.55f, 0.04f, 0.03f), 6.f };
 		case 4: // Egyptian: ochre with turquoise, a twelve-rayed disc.
@@ -121,10 +121,12 @@ void AMythBanner::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void AMythBanner::ApplyLook()
 {
 	const MythBannerLocal::FPantheonLook Look = MythBannerLocal::Look(Pantheon);
-	if (UMaterialInterface* BannerMaterial = MythLifeUtil::LifeMaterial(TEXT("M_MythBanner")))
+	UMaterialInterface* BannerMaterial = MythLifeUtil::LifeMaterial(TEXT("M_MythBanner"));
+	UMaterialInstanceDynamic* BannerMID = BannerMaterial ? UMaterialInstanceDynamic::Create(BannerMaterial, this) : nullptr;
+	if (BannerMID)
 	{
 		bGpuWave = true;
-		ClothMaterial = UMaterialInstanceDynamic::Create(BannerMaterial, this);
+		ClothMaterial = BannerMID;
 		ClothMaterial->SetVectorParameterValue(TEXT("FieldColor"), Look.Field);
 		ClothMaterial->SetVectorParameterValue(TEXT("TrimColor"), Look.Trim);
 		ClothMaterial->SetVectorParameterValue(TEXT("EmblemColor"), Look.Emblem);
@@ -141,9 +143,22 @@ void AMythBanner::ApplyLook()
 	}
 	else
 	{
-		// No cloth material: plain tinted surface, waved on the CPU, burnt by shrinking.
+		// No cloth material: lit, tinted surface (never black), waved on the CPU, burnt by shrinking.
 		bGpuWave = false;
-		ClothMaterial = MythVisuals::MakeSurface(this, EMythSurface::Plain, Look.Field);
+		// Dyed cloth still reads in shade: keep the albedo out of the near-black range.
+		const FLinearColor Dyed(FMath::Max(Look.Field.R, 0.05f), FMath::Max(Look.Field.G, 0.05f), FMath::Max(Look.Field.B, 0.05f), 1.f);
+		ClothMaterial = MythVisuals::MakeSurface(this, EMythSurface::Plain, Dyed);
+		FallbackTint = Dyed;
+		if (ClothMaterial)
+		{
+			// MakeSurface may hand back a textured master whose "Color" is a tint relative to the
+			// texture: remember what it set so the burn darkens that value, not an absolute colour.
+			FLinearColor Current;
+			if (ClothMaterial->GetVectorParameterValue(FName(TEXT("Color")), Current) && Current.R + Current.G + Current.B > 0.03f)
+			{
+				FallbackTint = Current;
+			}
+		}
 	}
 }
 
@@ -187,13 +202,17 @@ void AMythBanner::BuildCloth()
 				const int32 B = A + 1;
 				const int32 C = A + Cols;
 				const int32 D = C + 1;
+				// Unreal's front face is the one whose normal is (V2 - V0) x (V1 - V0) (same order as
+				// UKismetProceduralMeshLibrary::GenerateBoxMesh). The winding must agree with the
+				// supplied normals: when it did not, the sheet was lit from behind and the two-sided
+				// material flipped the normal away from the viewer, so the banner rendered black.
 				if (Sheet == 0)
 				{
-					Triangles.Append({ A, C, B, B, C, D });
+					Triangles.Append({ A, B, C, B, D, C }); // faces +X, matches Normal (+1, 0, 0)
 				}
 				else
 				{
-					Triangles.Append({ A, B, C, B, D, C });
+					Triangles.Append({ A, C, B, B, C, D }); // faces -X, matches Normal (-1, 0, 0)
 				}
 			}
 		}
@@ -433,8 +452,11 @@ void AMythBanner::UpdateBurn(float DeltaSeconds)
 		Cloth->SetRelativeScale3D(FVector(1.f, 1.f, FMath::Max(1.f - Burn, 0.02f)));
 		if (ClothMaterial)
 		{
-			const FLinearColor Field = MythBannerLocal::Look(Pantheon).Field;
-			ClothMaterial->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Field, MythPalette::Soot, FMath::Min(Burn * 1.6f, 1.f)));
+			// Char toward a dark (never zero) soot tone of the same tint.
+			const FLinearColor Charred = FallbackTint * 0.12f + FLinearColor(0.01f, 0.009f, 0.008f, 0.f);
+			FLinearColor Tint = FMath::Lerp(FallbackTint, Charred, FMath::Min(Burn * 1.6f, 1.f));
+			Tint.A = 1.f;
+			ClothMaterial->SetVectorParameterValue(TEXT("Color"), Tint);
 		}
 	}
 

@@ -87,6 +87,8 @@ protected:
 	int32 GridRows = 12;
 	int32 ClothVertexCount = 0;
 
+	/** CPU fallback only: the "Color" value of the plain lit MID (the burn darkens it, never to zero). */
+	FLinearColor FallbackTint = FLinearColor::White;
 	bool bGpuWave = false;
 	bool bBurning = false;
 	bool bBurnt = false;
