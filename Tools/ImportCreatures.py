@@ -51,6 +51,25 @@ def legacy_fbx_options():
     return ui
 
 
+def interchange_options():
+    """Default Interchange pipeline with clips snapped to whole frames.
+
+    Without it, a take whose length is not a whole number of frames at the import rate
+    (Mixamo / Blender exports at 30 fps imported at 24: 4.8 s, 1.933 s...) fails with
+    "animation length ... must be snapped to the closest frame boundary" and the clip is
+    dropped (Chthonian lost all 13, Ushumgal and Worker most of theirs)."""
+    try:
+        pipeline = unreal.InterchangeGenericAssetsPipeline()
+        anim = pipeline.get_editor_property("animation_pipeline")
+        anim.set_editor_property("frame_alignment", unreal.InterchangeFrameAlignment.SNAP_TO_CLOSEST)
+        override = unreal.InterchangePipelineStackOverride()
+        override.add_pipeline(pipeline)
+        return override
+    except Exception as exc:
+        warn("Interchange options unavailable (%s): importing with the project defaults" % exc)
+        return None
+
+
 def run_import(fbx, dest, options=None):
     task = unreal.AssetImportTask()
     task.filename = fbx
@@ -101,7 +120,7 @@ def import_creature(creature_id, fbx):
         EAL.delete_directory(dest)
     EAL.make_directory(dest)
 
-    run_import(fbx, dest)
+    run_import(fbx, dest, interchange_options())
     found = assets_in(dest)
     if not any(class_name(d) == "SkeletalMesh" for d in found):
         warn("%s: default import produced no skeletal mesh, retrying with the classic FBX importer" % creature_id)
