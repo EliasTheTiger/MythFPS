@@ -1,8 +1,61 @@
 {
-  "_comment": "Source files are downloaded into a folder passed as --src (not committed). Clip specs: <file> or <file>#<action name part>. See build_creature.py.",
-  "_example": {
-    "model": "Worker/model.glb",
-    "clips": { "Idle": "Worker/model.glb#idle", "Run": "Worker/anims/Run.fbx" },
-    "max_tris": 60000
+ "Worker": {
+  "model": "worker/scene.gltf",
+  "clips": {
+   "Idle": "worker/scene.gltf#Idle",
+   "Walk": "worker/scene.gltf#Walk_InPlace",
+   "Run": "worker/scene.gltf#Run_InPlace",
+   "Attack1": "worker/scene.gltf#Attack",
+   "Death1": "worker/scene.gltf#FallingBack",
+   "Death2": "worker/scene.gltf#FallingForward"
   }
+ },
+ "Chthonian": {
+  "model": "chthonian/scene.gltf",
+  "clips": {
+   "Idle": "chthonian/scene.gltf#Idle1_Action",
+   "Walk": "chthonian/scene.gltf#Walk1_Action",
+   "Run": "chthonian/scene.gltf#Walk2_Action",
+   "Attack1": "chthonian/scene.gltf#Punch_Action",
+   "Attack2": "chthonian/scene.gltf#Bite_Action",
+   "Hit1": "chthonian/scene.gltf#Damage_Action",
+   "Death1": "chthonian/scene.gltf#Death_Action",
+   "Roar": "chthonian/scene.gltf#Roar_Action",
+   "Jump": "chthonian/scene.gltf#JumpIn_Action",
+   "Stunned": "chthonian/scene.gltf#Crouch_Action"
+  }
+ },
+ "Ushumgal": {
+  "model": "ushumgal/scene.gltf",
+  "clips": {
+   "Idle": "ushumgal/scene.gltf#idle",
+   "Walk": "ushumgal/scene.gltf#walk",
+   "Run": "ushumgal/scene.gltf#run",
+   "Attack1": "ushumgal/scene.gltf#attack1",
+   "Attack2": "ushumgal/scene.gltf#attack2",
+   "Hit1": "ushumgal/scene.gltf#take_damage",
+   "Death1": "ushumgal/scene.gltf#death",
+   "Roar": "ushumgal/scene.gltf#idle_break"
+  }
+ },
+ "Sentinel": {
+  "model": "sentinel/scene.gltf",
+  "clips": {
+   "Idle": "sentinel/scene.gltf#FIGHTIDLE",
+   "Walk": "sentinel/scene.gltf#WALK_player",
+   "Run": "sentinel/scene.gltf#run_player",
+   "Ranged": "sentinel/scene.gltf#FIGHTIDLE"
+  },
+  "yaw": 180
+ },
+ "Harpy": {
+  "model": "harpy/scene.gltf",
+  "clips": {
+   "Fly": "harpy/scene.gltf#flying",
+   "Idle": "harpy/scene.gltf#idol",
+   "Walk": "harpy/scene.gltf#walk",
+   "Attack1": "harpy/scene.gltf#flaping",
+   "Jump": "harpy/scene.gltf#take off"
+  }
+ }
 }

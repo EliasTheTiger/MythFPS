@@ -120,6 +120,32 @@ def tri_count(obj):
     return len(mesh.loop_triangles)
 
 
+def bake_to_world(obj):
+    """Unparents an object, keeping where it is in the world."""
+    world = obj.matrix_world.copy()
+    obj.parent = None
+    obj.matrix_world = world
+
+
+def bind_rigid(obj, armature, bone_name):
+    """Turns a bone-parented prop into a mesh skinned 100% to that bone."""
+    world = obj.matrix_world.copy()
+    obj.parent = None
+    obj.matrix_world = world
+    group = obj.vertex_groups.new(name=bone_name)
+    group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    mod = obj.modifiers.new("Armature", "ARMATURE")
+    mod.object = armature
+
+
+def assign_action(armature, action):
+    armature.animation_data_create()
+    armature.animation_data.action = action
+    slots = getattr(action, "slots", None)
+    if slots and getattr(armature.animation_data, "action_slot", None) is None and len(slots) > 0:
+        armature.animation_data.action_slot = slots[0]
+
+
 # --------------------------------------------------------------------------- build
 def build(creature_id, recipe, src, out, render):
     reset_scene()
@@ -155,10 +181,24 @@ def build(creature_id, recipe, src, out, render):
         action.name = "MYTH_" + clip
         action.use_fake_user = True
 
+    # Free the rig from helper parents (glTF roots carry the axis/scale fix) keeping its world transform.
+    bake_to_world(armature)
+    # Props bolted to a bone (weapons, shields, helmets) become rigid skinned parts of that bone.
+    for obj in list(bpy.data.objects):
+        if obj.type != "MESH" or any(m.type == "ARMATURE" for m in obj.modifiers):
+            continue
+        node = obj
+        while node is not None and not (node.parent == armature and node.parent_type == "BONE" and node.parent_bone):
+            node = node.parent
+        if node is not None:
+            bind_rigid(obj, armature, node.parent_bone)
     # One skinned mesh: join every part bound to the rig, drop the rest (props, helpers).
     meshes = skinned_meshes(armature)
     if not meshes:
         raise RuntimeError("no skinned mesh on the armature")
+    for obj in meshes:
+        if obj.parent != armature:
+            bake_to_world(obj)
     for obj in list(bpy.data.objects):
         if obj is not armature and obj not in meshes:
             if obj.type in ("MESH", "EMPTY", "CAMERA", "LIGHT", "CURVE"):
@@ -187,9 +227,11 @@ def build(creature_id, recipe, src, out, render):
     armature.name = "Armature"  # Unreal skips a root named "Armature"
     armature.data.name = "Armature"
     if recipe.get("yaw"):
-        armature.rotation_euler.z += math.radians(recipe["yaw"])
-    armature.animation_data_create()
-    armature.animation_data.action = clips.get("Idle") or next(iter(clips.values()), None)
+        from mathutils import Matrix
+        armature.matrix_world = Matrix.Rotation(math.radians(recipe["yaw"]), 4, "Z") @ armature.matrix_world
+    first = clips.get("Idle") or next(iter(clips.values()), None)
+    if first:
+        assign_action(armature, first)
 
     os.makedirs(os.path.join(out, creature_id), exist_ok=True)
     fbx_path = os.path.join(out, creature_id, creature_id + ".fbx")
@@ -215,7 +257,7 @@ def render_preview(creature_id, armature, body, clips, path):
     scene = bpy.context.scene
     pose_action = clips.get("Idle") or next(iter(clips.values()), None)
     if pose_action:
-        armature.animation_data.action = pose_action
+        assign_action(armature, pose_action)
         start, end = pose_action.frame_range
         scene.frame_set(int(start + (end - start) * 0.35))
     bpy.context.view_layer.update()
