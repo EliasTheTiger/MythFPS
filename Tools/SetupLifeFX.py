@@ -304,7 +304,12 @@ def make_bird():
     # Darker roots, glossy blue-black sheen toward the tips, a few streaks.
     world = g.node(unreal.MaterialExpressionWorldPosition, -1600)
     streak = g.noise(g.mul(world, 0.4), levels=2)
-    base = g.mul(color, g.add(g.mul(span, 0.6), g.add(g.mul(streak, 0.3), 0.6)))
+    # PreSkinnedPosition exists only in the vertex shader: hand the span to the pixel
+    # shader through a vertex interpolator (used directly, the SM5/SM6 compile fails and
+    # the birds render with the default material).
+    span_ps = g.node(unreal.MaterialExpressionVertexInterpolator, -1200)
+    g.link(span, span_ps)
+    base = g.mul(color, g.add(g.mul(span_ps, 0.6), g.add(g.mul(streak, 0.3), 0.6)))
     g.out(base, MP.MP_BASE_COLOR)
     g.out(g.const(0.55), MP.MP_ROUGHNESS)
     g.out(g.const(0.4), MP.MP_SPECULAR)
