@@ -1190,8 +1190,8 @@ void AMythEnemy::PlayBodyAnim(UAnimSequence* Sequence, float DesiredDuration)
 	if (UMythCreatureAnimInstance* Creature = Cast<UMythCreatureAnimInstance>(AnimInstance))
 	{
 		// Creature skeletons only play their own clips (mannequin anims don't fit them).
-		const USkeletalMesh* Mesh = Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset());
-		if (Mesh && Sequence->GetSkeleton() == Mesh->GetSkeleton())
+		const USkeletalMesh* SkelMesh = Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset());
+		if (SkelMesh && Sequence->GetSkeleton() == SkelMesh->GetSkeleton())
 		{
 			Creature->PlayAction(Sequence, DesiredDuration);
 		}
@@ -1329,12 +1329,12 @@ bool AMythEnemy::SetupCreatureBody()
 void AMythEnemy::BuildCreatureLook()
 {
 	const FMythCreatureProfile* Profile = MythCreatures::Find(GetCreatureId());
-	const USkeletalMesh* Mesh = GetMesh() ? Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()) : nullptr;
-	if (!Profile || !Mesh)
+	const USkeletalMesh* SkelMesh = GetMesh() ? Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()) : nullptr;
+	if (!Profile || !SkelMesh)
 	{
 		return;
 	}
-	const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
+	const FReferenceSkeleton& RefSkeleton = SkelMesh->GetRefSkeleton();
 	const FName HeadBone = MythCreatures::FindFirstBone(RefSkeleton, Profile->HeadBones);
 	const FName ChestBone = MythCreatures::FindFirstBone(RefSkeleton, Profile->ChestBones);
 	const FName WeakBone = MythCreatures::FindFirstBone(RefSkeleton, Profile->WeakPointBones);
@@ -1401,12 +1401,12 @@ FName AMythEnemy::ResolveBone(FName Bone) const
 	{
 		return Bone;
 	}
-	const USkeletalMesh* Mesh = GetMesh() ? Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()) : nullptr;
-	if (!Mesh)
+	const USkeletalMesh* SkelMesh = GetMesh() ? Cast<USkeletalMesh>(GetMesh()->GetSkinnedAsset()) : nullptr;
+	if (!SkelMesh)
 	{
 		return Bone;
 	}
-	const FReferenceSkeleton& RefSkeleton = Mesh->GetRefSkeleton();
+	const FReferenceSkeleton& RefSkeleton = SkelMesh->GetRefSkeleton();
 	if (RefSkeleton.FindBoneIndex(Bone) != INDEX_NONE)
 	{
 		return Bone;

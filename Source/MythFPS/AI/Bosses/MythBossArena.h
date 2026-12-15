@@ -11,6 +11,7 @@ class UStaticMeshComponent;
 class UStaticMesh;
 class UPointLightComponent;
 class AMythBoss;
+class AMythEnemy;
 class AMythFlame;
 
 /**

@@ -360,14 +360,14 @@ void UMythFlickerLightComponent::EndPlay(const EEndPlayReason::Type EndPlayReaso
 	Super::EndPlay(EndPlayReason);
 }
 
-void UMythFlickerLightComponent::ApplyBudget(bool bVisible, bool bShadows, float Distance)
+void UMythFlickerLightComponent::ApplyBudget(bool bInVisible, bool bShadows, float Distance)
 {
 	ViewDistance = Distance;
-	if (bVisible != bBudgetVisible)
+	if (bInVisible != bBudgetVisible)
 	{
-		bBudgetVisible = bVisible;
-		SetVisibility(bVisible);
-		SetComponentTickEnabled(bVisible);
+		bBudgetVisible = bInVisible;
+		SetVisibility(bInVisible);
+		SetComponentTickEnabled(bInVisible);
 	}
 	if (bShadows != bBudgetShadows)
 	{

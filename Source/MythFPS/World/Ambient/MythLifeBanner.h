@@ -46,7 +46,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Banner") float BurnDuration = 3.f;
 
 	/** Sets the cloth on fire (no effect if already burning or burnt). */
-	void Ignite(AController* Instigator);
+	void Ignite(AController* InInstigator);
 	bool IsBurning() const { return bBurning; }
 	bool IsBurnt() const { return bBurnt; }
 	/** A shot or a blast: the cloth snaps and flutters for a moment. */

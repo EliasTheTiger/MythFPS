@@ -259,7 +259,7 @@ void AMythBanner::Disturb(float Amount)
 	AppliedTickInterval = -1.f;
 }
 
-void AMythBanner::Ignite(AController* Instigator)
+void AMythBanner::Ignite(AController* InInstigator)
 {
 	if (bBurning || bBurnt)
 	{
@@ -267,7 +267,7 @@ void AMythBanner::Ignite(AController* Instigator)
 	}
 	bBurning = true;
 	Burn = 0.f;
-	BurnInstigator = Instigator;
+	BurnInstigator = InInstigator;
 	Flutter = FMath::Max(Flutter, 2.f);
 	// Fire climbs from the bottom hem.
 	const FVector Hem = GetActorLocation() - GetActorUpVector() * (Length * 0.92f);

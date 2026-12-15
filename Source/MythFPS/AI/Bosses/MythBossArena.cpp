@@ -293,7 +293,7 @@ void AMythBossArena::Build()
 		}
 	}
 	// Living world (World/Ambient): torches and cedar-gold banners on the wall between the braziers, birds over the court.
-	if (UWorld* World = GetWorld())
+	if (UWorld* AmbientWorld = GetWorld())
 	{
 		const FTransform& ArenaTransform = GetActorTransform();
 		for (int32 Index = 0; Index < 6; ++Index)
@@ -301,10 +301,10 @@ void AMythBossArena::Build()
 			const float Angle = 2.f * PI * (Index + 0.5f) / 6.f;
 			const FVector Dir(FMath::Cos(Angle), FMath::Sin(Angle), 0.f);
 			const float Yaw = ArenaTransform.Rotator().Yaw + FMath::RadiansToDegrees(Angle) + 180.f;
-			MythLife::SpawnWallTorch(World, ArenaTransform.TransformPosition(Dir * (R + 40.f) + FVector(0.f, 0.f, 300.f)), FRotator(0.f, Yaw, 0.f));
-			MythLife::SpawnBanner(World, ArenaTransform.TransformPosition(Dir * (R + 30.f) + FVector(0.f, 0.f, WallHeight - 40.f)), FRotator(0.f, Yaw, 0.f), 140.f, 260.f, 1);
+			MythLife::SpawnWallTorch(AmbientWorld, ArenaTransform.TransformPosition(Dir * (R + 40.f) + FVector(0.f, 0.f, 300.f)), FRotator(0.f, Yaw, 0.f));
+			MythLife::SpawnBanner(AmbientWorld, ArenaTransform.TransformPosition(Dir * (R + 30.f) + FVector(0.f, 0.f, WallHeight - 40.f)), FRotator(0.f, Yaw, 0.f), 140.f, 260.f, 1);
 		}
-		MythLife::SpawnBirdFlock(World, ArenaTransform.TransformPosition(FVector(0.f, 0.f, 2200.f)), 12);
+		MythLife::SpawnBirdFlock(AmbientWorld, ArenaTransform.TransformPosition(FVector(0.f, 0.f, 2200.f)), 12);
 	}
 }
 

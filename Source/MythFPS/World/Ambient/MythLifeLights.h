@@ -125,7 +125,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flicker") bool bAllowBudgetShadows = true;
 
 	/** Called by the manager. */
-	void ApplyBudget(bool bVisible, bool bShadows, float Distance);
+	void ApplyBudget(bool bInVisible, bool bShadows, float Distance);
 
 	/** A hit or a gust: the flame gutters for a moment (0..1). */
 	void Disturb(float Amount);
