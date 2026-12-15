@@ -13,6 +13,7 @@ class UPointLightComponent;
 class AMythBoss;
 class AMythEnemy;
 class AMythFlame;
+class AMythDressingActor;
 
 /**
  * A ring of glowing stone that carries the heroine to a destination when she steps in.
@@ -114,6 +115,8 @@ protected:
 	virtual void BeginPlay() override;
 
 	void Build();
+	/** Guardians, planters, fallen drums and debris around the court (instanced on Dressing). */
+	void DressCourt(AMythDressingActor* Dressing, FRandomStream& Random);
 	UStaticMeshComponent* AddPart(UStaticMesh* Mesh, const FVector& LocalCenter, const FVector& SizeCm, const FRotator& Rotation, EMythSurface Surface, const FLinearColor& Color, bool bCollision = true);
 	bool IsUnlocked() const;
 	bool IsPlayerInside() const;
